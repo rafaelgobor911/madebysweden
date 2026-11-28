@@ -1,17 +1,17 @@
 # Progresso
 
-| Fase | Escopo                                            | Situação                                     |
-| ---- | ------------------------------------------------- | -------------------------------------------- |
-| 0    | Reconhecimento, arquitetura e decisões            | entregue em 28/11/2026, aguardando aprovação |
-| 1    | Identidade visual e design system                 | —                                            |
-| 2    | Portal de conteúdo e painel                       | —                                            |
-| 3    | Pipeline de press releases                        | —                                            |
-| 4    | Contas, perfis e garagem                          | —                                            |
-| 5    | Fórum (núcleo)                                    | —                                            |
-| 6    | Moderação, antispam e reputação                   | —                                            |
-| 7    | Classificados de peças e integração com o BMV     | —                                            |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                            |
-| 9    | Pré-lançamento e lançamento                       | —                                            |
+| Fase | Escopo                                            | Situação                        |
+| ---- | ------------------------------------------------- | ------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026          |
+| 1    | Identidade visual e design system                 | em andamento (branch `phase-1`) |
+| 2    | Portal de conteúdo e painel                       | —                               |
+| 3    | Pipeline de press releases                        | —                               |
+| 4    | Contas, perfis e garagem                          | —                               |
+| 5    | Fórum (núcleo)                                    | —                               |
+| 6    | Moderação, antispam e reputação                   | —                               |
+| 7    | Classificados de peças e integração com o BMV     | —                               |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                               |
+| 9    | Pré-lançamento e lançamento                       | —                               |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -34,9 +34,9 @@
 
 - [x] P1–P9 respondidas e incorporadas (`ARQUITETURA.md`, seção 16; `DECISOES.md`, D-04 a D-23).
 
-### Pendências
+### Fechamento (28/11/2026)
 
-- OK explícito para hospedar na Vercel (D-04).
-- Permissão de envio para `rafaelgobor911/madebysweden`: a conta do GitHub ligada ao Claude não tem acesso de escrita. Até resolver, o código só existe nesta sessão.
-- E-mail de exemplo de press release (antes da Fase 3).
-- Aprovação da Fase 0.
+- [x] Hospedagem na Vercel aprovada (D-04).
+- [x] Código no GitHub: `rafaelgobor911/madebysweden`, branch `phase-0`, com merge na `main`.
+- [x] E-mail de exemplo de press release recebido, anonimizado e guardado em `fixtures/releases/` (D-24).
+- [x] Fase 0 aprovada pelo Rafa.

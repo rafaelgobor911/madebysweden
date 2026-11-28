@@ -1,7 +1,6 @@
 # Arquitetura do Made by Sweden
 
-> **Status:** proposta da Fase 0, de 28/11/2026. Respostas do Rafa às perguntas P1–P9 incorporadas no mesmo dia (seção 16); falta a aprovação da fase.
-> Os itens marcados com **⚑** dependem de uma resposta dele (lista na seção 16).
+> **Status:** aprovada pelo Rafa em 28/11/2026 (Fase 0), com as respostas às perguntas P1–P9 incorporadas (seção 16).
 > As decisões e os motivos ficam em [`DECISOES.md`](DECISOES.md).
 
 ## 1. Visão geral
@@ -74,7 +73,7 @@ Dependências novas só com justificativa em `DECISOES.md` (hospedagem com recur
 
 ## 4. Hospedagem e ambientes
 
-### Proposta ⚑: Vercel + Supabase, como o BMV
+### Decisão: Vercel + Supabase, como o BMV (aprovada em 28/11/2026)
 
 O plano previa a Hostinger, mas o BMV não roda nela: roda na Vercel e no Supabase, e a Hostinger guarda só o DNS. Para manter "a mesma stack e as mesmas convenções", proponho o mesmo para o MBS.
 
@@ -86,7 +85,7 @@ O plano previa a Hostinger, mas o BMV não roda nela: roda na Vercel e no Supaba
 
 Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com o **e-mail** (`releases@`, lido por IMAP, e talvez o envio por SMTP).
 
-**Hostinger (respostas P1 e P2):** o plano é provavelmente o **Business**, que inclui e-mail (a caixa `releases@` ainda não foi criada). O site em madebysweden.com.br existe na Hostinger, mas **não tem nada publicado**: não há conteúdo, usuários nem endereços para migrar. O plano Business também roda Node.js, então a opção B é viável; a recomendação continua sendo a A, pelo alinhamento com o BMV. ⚑ Falta o OK explícito para hospedar na Vercel.
+**Hostinger (respostas P1 e P2):** o plano é provavelmente o **Business**, que inclui e-mail (a caixa `releases@` ainda não foi criada). O site em madebysweden.com.br existe na Hostinger, mas **não tem nada publicado**: não há conteúdo, usuários nem endereços para migrar. O plano Business também roda Node.js, então a opção B é viável; a recomendação continua sendo a A, pelo alinhamento com o BMV. O Rafa aprovou a opção A em 28/11/2026.
 
 ### Ambientes
 
@@ -303,6 +302,7 @@ Publicar agendado não depende só da tarefa: a página trata `scheduled` com da
 ## 11. E-mail
 
 - **Recebimento:** caixa `releases@madebysweden.com.br` na Hostinger, lida por IMAP (TLS, porta 993) pela tarefa `read-releases`. Credenciais só em variáveis de ambiente.
+- **Formato dos releases (exemplo real em `fixtures/releases/`, anonimizado):** chegam de `Volvo Cars Global <mail@distribution.cision.com>` (distribuição da Cision), com o **texto completo** em texto puro e HTML, o link do original em `news.cision.com` e as fotos hospedadas em `mb.cision.com` (com variações de tamanho, como `_800x800ar.jpg`). O HTML traz um pixel de rastreamento e links que passam por um redirecionador: o pipeline nunca carrega o pixel e lê as imagens direto do `mb.cision.com`.
 - **Envio:** confirmação de cadastro, recuperação de senha, notificações e resumo diário, aviso de rascunhos novos ao Rafa, expiração de anúncios. Opções: SMTP da Hostinger (já pago, mas com limite de envio por hora) ou um serviço transacional (Resend, Brevo; planos gratuitos de 3.000 a 9.000 por mês). Decisão na Fase 4, com o volume esperado.
 - SPF, DKIM e DMARC configurados no DNS da Hostinger (Fase 8).
 
@@ -337,35 +337,35 @@ Sem anúncios por enquanto (resposta P9). A ideia é ligar quando houver conteú
 
 ### Riscos
 
-| Risco                                                    | Mitigação                                                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fórum vazio no lançamento                                | Subfóruns enxutos, tópicos de boas-vindas, "Discuta no fórum" em cada matéria, chamadas no Instagram                                                    |
-| E-mail de release só com resumo, sem o texto inteiro     | Ver os exemplos reais (P6) antes da Fase 3; se for o caso, ler a página pública do release (conferindo termos e `robots.txt`); colar à mão como reserva |
-| Formato do e-mail da Volvo muda                          | Parser testado com fixtures reais; release que falha vira alerta e pode ser colado à mão                                                                |
-| Banco compartilhado com o BMV                            | Schema próprio, teste que barra `public.`, staging antes de produção, backup separado                                                                   |
-| Limites dos planos gratuitos (fotos do fórum no Storage) | Compressão e cota por usuário; acompanhar o uso; Supabase Pro (US$ 25/mês) quando passar de 1 GB                                                        |
-| Vercel Hobby e uso comercial                             | Pro quando houver receita (anúncios, patrocínio), como já previsto no BMV                                                                               |
-| Spam e moderação                                         | Fase 6 completa antes de abrir o cadastro ao público                                                                                                    |
-| Supabase gratuito sem backup baixável                    | `pg_dump` diário do schema `mbs` e cópia do Storage (Fase 9), com restauração testada                                                                   |
-| Next 16 diferente do que os modelos conhecem             | Ler `node_modules/next/dist/docs/` antes de usar cada API (regra no `CLAUDE.md`)                                                                        |
+| Risco                                                    | Mitigação                                                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Fórum vazio no lançamento                                | Subfóruns enxutos, tópicos de boas-vindas, "Discuta no fórum" em cada matéria, chamadas no Instagram                    |
+| E-mail de release só com resumo                          | Descartado: o exemplo real traz o texto completo. Se a Volvo mudar isso, ler a página pública do release ou colar à mão |
+| Formato do e-mail da Volvo muda                          | Parser testado com fixtures reais; release que falha vira alerta e pode ser colado à mão                                |
+| Banco compartilhado com o BMV                            | Schema próprio, teste que barra `public.`, staging antes de produção, backup separado                                   |
+| Limites dos planos gratuitos (fotos do fórum no Storage) | Compressão e cota por usuário; acompanhar o uso; Supabase Pro (US$ 25/mês) quando passar de 1 GB                        |
+| Vercel Hobby e uso comercial                             | Pro quando houver receita (anúncios, patrocínio), como já previsto no BMV                                               |
+| Spam e moderação                                         | Fase 6 completa antes de abrir o cadastro ao público                                                                    |
+| Supabase gratuito sem backup baixável                    | `pg_dump` diário do schema `mbs` e cópia do Storage (Fase 9), com restauração testada                                   |
+| Next 16 diferente do que os modelos conhecem             | Ler `node_modules/next/dist/docs/` antes de usar cada API (regra no `CLAUDE.md`)                                        |
 
 ### Respostas do Rafa (28/11/2026)
 
-| #   | Pergunta           | Resposta                                                                                                      |
-| --- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| P1  | Site atual         | Existe na Hostinger, sem nada publicado. Nada a migrar                                                        |
-| P2  | Plano da Hostinger | Provavelmente Business, com e-mail; a caixa `releases@` ainda não existe                                      |
-| P3  | Conta única        | Aprovada: mesmo projeto Supabase do BMV                                                                       |
-| P4  | Repositório        | `rafaelgobor911/madebysweden`, público                                                                        |
-| P5  | Logo               | Ainda não existe: a Fase 1 propõe um nome tipográfico provisório                                              |
-| P6  | Press releases     | O Rafa vai enviar o e-mail mais recente                                                                       |
-| P7  | Fórum              | Estrutura aprovada sem o V90; técnico: Câmbio e tração, Híbridos só T8 e uma área dos 4 cilindros da era Ford |
-| P8  | Chave da Anthropic | Chave própria para o MBS                                                                                      |
-| P9  | Receita            | Sem anúncios por enquanto, mas deixar preparado (seção 14)                                                    |
+| #   | Pergunta           | Resposta                                                                                                                       |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| P1  | Site atual         | Existe na Hostinger, sem nada publicado. Nada a migrar                                                                         |
+| P2  | Plano da Hostinger | Provavelmente Business, com e-mail; a caixa `releases@` ainda não existe                                                       |
+| P3  | Conta única        | Aprovada: mesmo projeto Supabase do BMV                                                                                        |
+| P4  | Repositório        | `rafaelgobor911/madebysweden`, público                                                                                         |
+| P5  | Logo               | Ainda não existe: a Fase 1 propõe um nome tipográfico provisório                                                               |
+| P6  | Press releases     | Recebido: chega pela Cision (`mail@distribution.cision.com`) com o texto completo; exemplo anonimizado em `fixtures/releases/` |
+| P7  | Fórum              | Estrutura aprovada sem o V90; técnico: Câmbio e tração, Híbridos só T8 e uma área dos 4 cilindros da era Ford                  |
+| P8  | Chave da Anthropic | Chave própria para o MBS                                                                                                       |
+| P9  | Receita            | Sem anúncios por enquanto, mas deixar preparado (seção 14)                                                                     |
 
-### Ainda em aberto
+### Fechamento da Fase 0 (28/11/2026)
 
-1. **Hospedagem:** OK explícito para hospedar na Vercel (D-04)?
-2. **Acesso de envio ao GitHub:** a conta do GitHub ligada ao Claude não tem permissão no `rafaelgobor911/madebysweden`.
-3. **E-mail de exemplo** de press release (o arquivo não chegou na conversa). Necessário antes da Fase 3.
-4. **Aprovação da Fase 0** para seguir para a Fase 1.
+- Hospedagem na Vercel aprovada (D-04).
+- Acesso de envio ao GitHub resolvido; código em `rafaelgobor911/madebysweden`.
+- E-mail de exemplo recebido e analisado (seção 11).
+- Fase 0 aprovada; a Fase 1 começou.
