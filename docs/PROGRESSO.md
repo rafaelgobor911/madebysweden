@@ -1,17 +1,17 @@
 # Progresso
 
-| Fase | Escopo                                            | Situação                                          |
-| ---- | ------------------------------------------------- | ------------------------------------------------- |
-| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026                            |
-| 1    | Identidade visual e design system                 | aprovada em 28/11/2026                            |
-| 2    | Portal de conteúdo e painel                       | entregue, aguardando aprovação (branch `phase-2`) |
-| 3    | Pipeline de press releases                        | —                                                 |
-| 4    | Contas, perfis e garagem                          | —                                                 |
-| 5    | Fórum (núcleo)                                    | —                                                 |
-| 6    | Moderação, antispam e reputação                   | —                                                 |
-| 7    | Classificados de peças e integração com o BMV     | —                                                 |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                 |
-| 9    | Pré-lançamento e lançamento                       | —                                                 |
+| Fase | Escopo                                            | Situação                        |
+| ---- | ------------------------------------------------- | ------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026          |
+| 1    | Identidade visual e design system                 | aprovada em 28/11/2026          |
+| 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026          |
+| 3    | Pipeline de press releases                        | em andamento (branch `phase-3`) |
+| 4    | Contas, perfis e garagem                          | —                               |
+| 5    | Fórum (núcleo)                                    | —                               |
+| 6    | Moderação, antispam e reputação                   | —                               |
+| 7    | Classificados de peças e integração com o BMV     | —                               |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                               |
+| 9    | Pré-lançamento e lançamento                       | —                               |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -95,3 +95,9 @@
 - O pipeline de press releases (Fase 3) vai gravar rascunhos nas mesmas tabelas de posts.
 - Script de conferência da taxonomia com o BMV (D-09) foi para a Fase 7, junto com o teste de contrato do adaptador dos carros (D-08).
 - Avisos do Next em desenvolvimento sobre a navegação instantânea (`partialPrefetching`): as páginas de detalhe leem o endereço fora de `<Suspense>`, então a navegação para elas espera o servidor em vez de mostrar o esqueleto na hora. Funciona; otimização da Fase 8.
+
+### Fechamento (28/11/2026)
+
+- [x] Staging no ar (Vercel + Supabase de staging); o Rafa escreveu e publicou uma matéria com imagens e a viu no site.
+- [x] Respostas: o editor publica direto; login com Google fica para a Fase 4; sem domínio próprio para o staging.
+- [x] Fase 2 aprovada pelo Rafa, com merge na `main` (sem deploy de produção, D-53).
