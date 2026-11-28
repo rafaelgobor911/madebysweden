@@ -1,17 +1,17 @@
 # Progresso
 
-| Fase | Escopo                                            | Situação                        |
-| ---- | ------------------------------------------------- | ------------------------------- |
-| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026          |
-| 1    | Identidade visual e design system                 | em andamento (branch `phase-1`) |
-| 2    | Portal de conteúdo e painel                       | —                               |
-| 3    | Pipeline de press releases                        | —                               |
-| 4    | Contas, perfis e garagem                          | —                               |
-| 5    | Fórum (núcleo)                                    | —                               |
-| 6    | Moderação, antispam e reputação                   | —                               |
-| 7    | Classificados de peças e integração com o BMV     | —                               |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                               |
-| 9    | Pré-lançamento e lançamento                       | —                               |
+| Fase | Escopo                                            | Situação                                          |
+| ---- | ------------------------------------------------- | ------------------------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026                            |
+| 1    | Identidade visual e design system                 | aprovada em 28/11/2026                            |
+| 2    | Portal de conteúdo e painel                       | entregue, aguardando aprovação (branch `phase-2`) |
+| 3    | Pipeline de press releases                        | —                                                 |
+| 4    | Contas, perfis e garagem                          | —                                                 |
+| 5    | Fórum (núcleo)                                    | —                                                 |
+| 6    | Moderação, antispam e reputação                   | —                                                 |
+| 7    | Classificados de peças e integração com o BMV     | —                                                 |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                 |
+| 9    | Pré-lançamento e lançamento                       | —                                                 |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -61,3 +61,35 @@
 - [x] `/direcoes` removido.
 - [x] `npm run check` e `npm run test:e2e`: 72 testes, com axe em todas as telas nos temas claro e escuro, no desktop e no celular.
 - [x] Prévia publicada: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4 (com botão de tema).
+- [x] Fase 1 aprovada pelo Rafa (28/11/2026), com merge na `main`.
+
+## Fase 2 (branch `phase-2`)
+
+### 2a: banco e portal público (28/11/2026)
+
+- [x] Schema `mbs` (migration `20261129120000_mbs_content.sql`): perfis e papéis, modelos e gerações (taxonomia do BMV + clássicos), mídia, categorias, tags, posts (notícia, matéria, guia, página), relações com tags e modelos, histórico de versões, redirecionamentos, configurações, registro de auditoria (só acrescenta), travas e execuções de tarefas. RLS em tudo (D-38).
+- [x] Ferramentas de banco `npm run db:*` com proteção contra o banco do BMV (D-36) e seed com conteúdo de exemplo (posts, agendados, rascunho, em revisão, 6 páginas institucionais).
+- [x] Páginas públicas lendo do banco: home, notícias, matérias, guias, categorias, tags, autores, arquivo por mês, busca tolerante a erros (D-47), modelos e hub de cada modelo, Sobre, Contato, Privacidade, Termos, Cookies e Regras do fórum (rascunhos para advogado).
+- [x] RSS (`/feed.xml`), sitemap, metadados, Open Graph, dados estruturados (organização, artigo, trilha), compartilhar.
+- [x] Publicação agendada: tarefa `publish-scheduled` em `/api/cron/<job>`, chamada pelo GitHub Actions a cada 15 min (D-41, D-49).
+
+### 2b: painel (28/11/2026)
+
+- [x] Entrar com Google ou link por e-mail (Supabase Auth); login de teste para o e2e e o staging (D-42, D-43).
+- [x] Início com contagens, próximas publicações, rascunhos e revisões.
+- [x] Posts e páginas: lista com busca e filtros; editor rico (títulos, negrito, itálico, links, listas, citação, separador, imagem, galeria, YouTube, Instagram, desfazer); situações rascunho, em revisão, agendado e publicado; campos de SEO com contador; imagem destacada e para redes; crédito e fonte; press release; modelos e tags relacionados; destaque da home; histórico de versões com restauração (D-37, D-40).
+- [x] Biblioteca de mídia: envio de várias imagens, texto alternativo, legenda, crédito e fonte; AVIF e WebP em três tamanhos, sem EXIF/GPS (D-44).
+- [x] Categorias e tags, modelos (texto e motores do hub), pessoas e papéis, configurações (liga/desliga dos anúncios, D-20).
+- [x] Painel no celular sem rolagem horizontal, com "Sair" visível.
+- [x] Staging preparado no código: senha do site (D-12), faixa de dados fictícios, workflows de migrations e tarefas (D-49). **Falta o Rafa criar o projeto na Vercel e o Supabase de staging** (passo a passo no relatório da fase).
+
+### Testes
+
+- [x] Unidade e integração (Vitest, com Postgres local): corpo do texto, datas, acesso e login de teste, agendamento, formulário do post, imagens, variáveis, migrations (nunca `public.`), RLS, tarefas, posts do painel (versões, redirecionamentos, auditoria, perfis simultâneos).
+- [x] E2E (Playwright, desktop e celular, axe nos temas claro e escuro): todas as telas públicas; no painel, escrever, ilustrar e publicar uma matéria que aparece no site, agendar uma notícia que só aparece na hora marcada, acessibilidade de todas as telas do painel e layout do celular.
+
+### Pendências conhecidas
+
+- Endereço inexistente responde 404 com status 200 e `noindex` (D-48), Fase 8.
+- Fórum e carros do BMV ainda fictícios na home e nos hubs (D-51), Fases 5 e 7.
+- O pipeline de press releases (Fase 3) vai gravar rascunhos nas mesmas tabelas de posts.

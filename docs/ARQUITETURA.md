@@ -97,7 +97,8 @@ Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com 
 
 - O site inteiro fica `noindex` (e o `robots.txt` bloqueia tudo) enquanto `NEXT_PUBLIC_ALLOW_INDEXING` não for `true`. Isso já está no esqueleto.
 - Migrations de produção por workflow manual, como o `db-migrate.yml` do BMV; o seed fictício nunca vai para produção.
-- Build de produção que falha com configuração perigosa (modo de prévia, login de teste, segredo faltando), como o `lib/env/production.ts` do BMV.
+- Build de produção que falha com configuração perigosa (modo de demonstração, login de teste, segredo faltando), como o `lib/env/production.ts` do BMV: feito na Fase 2 (D-52).
+- Staging (Fase 2): `NEXT_PUBLIC_DEMO_MODE=true` (faixa "dados fictícios" e login de teste do painel), `STAGING_PASSWORD` (senha do site inteiro) e banco Supabase próprio com o seed. Passo a passo no relatório da Fase 2.
 - Git: um branch por fase (`phase-0`, `phase-1`…), merge na `main` depois da aprovação.
 
 ## 5. Um app, e o que se compartilha com o BMV
@@ -254,7 +255,7 @@ Todas as tabelas no schema `mbs`, com RLS ligada, `anon` com grants por coluna s
 
 **Conteúdo**
 
-- `posts`: tipo (`news`, `feature`, `guide`, `page`), estado (`draft`, `in_review`, `scheduled`, `published`, `archived`), slug, título, linha fina, corpo (JSON do editor + HTML sanitizado), imagem destacada, autor, datas (agendada, publicada, atualizada), SEO (título, descrição, imagem social), crédito e fonte, `is_press_release`, tópico do fórum vinculado; no guia, aplicabilidade e última revisão.
+- `posts`: tipo (`news`, `feature`, `guide`, `page`), estado (`draft`, `in_review`, `scheduled`, `published`, `archived`), slug, título, linha fina, corpo (JSON do editor, desenhado por um renderizador que só aceita os blocos conhecidos, D-37; mais o texto puro para a busca), imagem destacada, autor, datas (agendada, publicada, atualizada), SEO (título, descrição, imagem social), crédito e fonte, `is_press_release`, tópico do fórum vinculado; no guia, aplicabilidade e última revisão.
 - `post_revisions` (histórico de versões), `categories`/`post_categories`, `tags`/`post_tags`, `post_models` (modelos relacionados).
 - `media`: arquivo, larguras geradas, alt, crédito, link da fonte, quem enviou.
 - `redirects`: endereço antigo → novo.
@@ -311,10 +312,11 @@ Publicar agendado não depende só da tarefa: a página trata `scheduled` com da
 - Upload pelo servidor, que confere tipo real, tamanho e cota do usuário, gira pela orientação, **remove EXIF e GPS** e grava WebP e AVIF em três larguras (como o BMV, que grava WebP em duas).
 - Supabase Storage, bucket próprio do MBS; as páginas usam `<picture>` com `srcset` e `loading="lazy"`.
 - Imagens de press releases: crédito "Foto: Volvo Cars / divulgação" e link para a fonte, gravados junto com a mídia.
+- **Feito na Fase 2** (D-44): o navegador reduz a foto para até 2400 px antes de enviar; o servidor (`src/lib/media/process.ts`) gera AVIF e WebP em 480, 960 e 1600 px, sem metadados, e grava no bucket `mbs-media`. No desenvolvimento e nos testes, sem Supabase, as imagens ficam em `.data/media` e saem pela rota `/media/...`.
 
 ## 13. Busca
 
-Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) + `unaccent` + trigram para erros de digitação, como no BMV. Uma busca para conteúdo e outra para o fórum, com filtros (modelo, motor, categoria, resolvido). Meilisearch ou similar só se o Postgres não der conta.
+Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) + `unaccent` + trigram para erros de digitação, como no BMV. **Feito na Fase 2 para o portal** (D-47): configuração `mbs.pt_unaccent`, coluna `search_vector` gerada (título com peso maior que a linha fina e o texto) e semelhança de palavras (`<%`) do `pg_trgm`. Uma busca para conteúdo e outra para o fórum, com filtros (modelo, motor, categoria, resolvido). Meilisearch ou similar só se o Postgres não der conta.
 
 ## 14. Anúncios: preparados, desligados
 
@@ -369,3 +371,24 @@ Sem anúncios por enquanto (resposta P9). A ideia é ligar quando houver conteú
 - Acesso de envio ao GitHub resolvido; código em `rafaelgobor911/madebysweden`.
 - E-mail de exemplo recebido e analisado (seção 11).
 - Fase 0 aprovada; a Fase 1 começou.
+
+## 17. Fase 2: portal e painel
+
+**Dados.** Migration `supabase/migrations/20261129120000_mbs_content.sql`, aplicada por `npm run db:migrate` (local) ou pelo workflow "Banco: migrations" (staging e produção). Tabelas: `profiles`, `vehicle_models`, `vehicle_generations`, `media`, `categories`, `tags`, `posts`, `post_tags`, `post_models`, `post_revisions`, `redirects`, `app_settings`, `audit_log`, `job_locks`, `job_runs`. Os modelos começam com a taxonomia do BMV (`src/lib/taxonomy/bmv-data.ts`, cópia do `data.ts` dele) mais os clássicos (Amazon, PV, P1800, 140, 164, 260).
+
+**Leitura pública.** `src/lib/content/queries.ts`: funções com `"use cache"` que leem como `anon` (D-38, D-39). Um post aparece quando está publicado ou agendado com a hora vencida (`mbs.post_is_public`), então o agendado entra no ar na hora mesmo se a tarefa atrasar. Endereço antigo de um post cai num redirecionamento (`redirects`).
+
+**Painel (`/admin`).** Fora do grupo `(site)`, com layout próprio e `noindex`. Toda página e toda Server Action chamam `requireStaff(área)` (`src/lib/admin/auth.ts`); o layout sozinho não protege nada. Escritas em `src/lib/admin/posts.ts` e `catalog.ts`, sempre com registro no `audit_log`. Ao salvar, `updateTag("content")` limpa o cache das páginas públicas.
+
+| Papel         | Pode abrir                                                 |
+| ------------- | ---------------------------------------------------------- |
+| Administrador | tudo, inclusive pessoas e papéis e configurações           |
+| Editor        | início, posts e páginas, mídia, categorias e tags, modelos |
+| Moderador     | início (as ferramentas de moderação chegam na Fase 6)      |
+| Usuário       | nada no painel                                             |
+
+**Entrar.** Supabase Auth com Google ou link por e-mail (`/admin/entrar`, retorno em `/admin/auth/callback`). Quem está em `ADMIN_EMAILS` é sempre administrador; o perfil em `mbs.profiles` é criado no primeiro login (D-42, D-46). Login de teste só com modo de demonstração e fora da produção (D-43, D-52).
+
+**Rotas de apoio.** `/feed.xml` (RSS das notícias, matérias e guias), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`, `/api/cron/<job>` (tarefas, D-13), `/media/...` (imagens locais no desenvolvimento), `/admin/midia/upload` e `/admin/midia/lista` (painel).
+
+**Testes.** Integração com Postgres de verdade (`TEST_DATABASE_URL`, recriado a cada execução de `npm test`): migrations, RLS, tarefas e posts do painel. O e2e recria o banco local com o seed antes de rodar e percorre o fluxo inteiro do Rafa: entrar, escrever, enviar imagem, publicar, ver no site; agendar e ver aparecer só na hora.

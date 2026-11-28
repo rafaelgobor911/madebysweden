@@ -39,17 +39,24 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 
 ## Comandos
 
-| Comando                                          | O que faz                                                                |
-| ------------------------------------------------ | ------------------------------------------------------------------------ |
-| `npm run dev`                                    | Servidor de desenvolvimento (http://localhost:3000)                      |
-| `npm run build`                                  | Build de produção                                                        |
-| `npm run lint`                                   | ESLint (`lint:fix` corrige)                                              |
-| `npm run format`                                 | Prettier com ordenação de classes Tailwind (`format:check` só verifica)  |
-| `npm run typecheck`                              | Gera os tipos de rota e roda `tsc --noEmit`                              |
-| `npm test`                                       | Vitest (`test:watch` em modo watch)                                      |
-| `npm run test:e2e`                               | Playwright, desktop + celular                                            |
-| `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase) |
-| `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando            |
+| Comando                                          | O que faz                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Servidor de desenvolvimento (http://localhost:3000)                                     |
+| `npm run build`                                  | Build de produção                                                                       |
+| `npm run lint`                                   | ESLint (`lint:fix` corrige)                                                             |
+| `npm run format`                                 | Prettier com ordenação de classes Tailwind (`format:check` só verifica)                 |
+| `npm run typecheck`                              | Gera os tipos de rota e roda `tsc --noEmit`                                             |
+| `npm test`                                       | Vitest (`test:watch` em modo watch)                                                     |
+| `npm run test:e2e`                               | Playwright, desktop + celular                                                           |
+| `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase)                |
+| `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando                           |
+| `npm run db:status`                              | Migrations aplicadas e pendentes do banco em `DATABASE_URL`                             |
+| `npm run db:migrate`                             | Aplica as migrations pendentes (`supabase/migrations/`)                                 |
+| `npm run db:seed`                                | Dados de exemplo (recusa o banco do BMV; remoto só com `MBS_ALLOW_REMOTE_SEED=staging`) |
+| `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                               |
+| `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                          |
+
+A partir da Fase 2, o build, o `npm test` e o e2e precisam de um Postgres 16 local: `DATABASE_URL` (com `npm run db:setup` uma vez) e `TEST_DATABASE_URL` (banco descartável, recriado pelos testes de integração). O e2e recria o banco local com o seed antes de rodar e sobe o servidor com o modo de demonstração e o login de teste (`playwright.config.ts`).
 
 Na nuvem do Claude Code, o e2e usa o Chromium pré-instalado:
 
@@ -61,17 +68,30 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 
 ```
 src/
-  app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, modelos, fórum, peças, perfil, estilo e as páginas "chega na Fase N"), 404, robots.txt
-  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (componentes do design system)
+  app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, categorias, tags, autores, arquivo, busca, modelos, institucionais, fórum, peças, perfil, estilo), admin/ (painel), api/cron/, feed.xml, sitemap, robots, media/
+  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system e renderizador do texto), admin/ (editor, seletor de mídia, formulário do post)
   lib/
-    env/            validação das variáveis (schema.ts, public.ts, server.ts)
+    env/            validação das variáveis (schema.ts, public.ts, server.ts) e trava de produção (production.ts)
+    db/             cliente Postgres: db() e asAnon() (leitura pública com RLS)
+    content/        consultas públicas com cache, texto do editor (body.ts), datas
+    admin/          acesso e papéis, login, posts, catálogo, perfis
+    media/          processamento (sharp), armazenamento, biblioteca
+    jobs/           tarefas agendadas (runner + publish-scheduled)
+    seo/            metadados e dados estruturados
+    taxonomy/       modelos do BMV (cópia) + clássicos
     site.ts         nome, endereços, menus e aviso de independência
-    sample/         dados fictícios das telas da Fase 1 (o banco substitui a partir da Fase 2)
+    sample/         dados fictícios do fórum, peças e carros (até as Fases 5 e 7)
+  proxy.ts          senha do staging, sessão do painel, noindex do /admin
+scripts/db/         CLI do banco (migrate, seed, reset)
+supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
 tests/
-  e2e/              Playwright (desktop + celular)
+  e2e/              Playwright (desktop + celular), inclusive o fluxo do painel
+  integration/      Vitest com Postgres de verdade (TEST_DATABASE_URL)
+  unit/             testes que não cabem ao lado do código
   stubs/            módulos vazios para os testes
+fixtures/releases/  e-mails de press release anonimizados (Fase 3)
 docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md
-.github/workflows/  ci.yml
+.github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
 ```
 
 ## Variáveis de ambiente
@@ -80,6 +100,14 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Públicas (`NEXT_PUBLIC_*`) passam por `src/lib/env/public.ts`, com referência literal (o Next precisa disso para inlinar). Segredos passam por `serverEnv()` em `src/lib/env/server.ts`, que importa `server-only`.
 - Cada módulo exige o que usa com `requireKeys(serverEnv(), [...])`, que lista com clareza o que falta.
 - `NEXT_PUBLIC_ALLOW_INDEXING=true` só em produção, no lançamento. Sem ela, o site inteiro é `noindex` e o `robots.txt` bloqueia tudo.
+- `NEXT_PUBLIC_DEMO_MODE` e `ADMIN_TEST_LOGIN_EMAIL` só em local, e2e e staging. O build de produção da Vercel falha se estiverem ligados ou se faltar algo obrigatório (`src/lib/env/production.ts`).
+
+## Painel e conteúdo
+
+- Toda página e toda Server Action do painel chamam `requireStaff(área)`; o layout sozinho não protege.
+- Toda escrita do painel registra no `audit_log` e chama `updateTag("content")` para limpar o cache público.
+- O texto dos posts é JSON do TipTap, desenhado por `src/components/mbs/body.tsx`, que só aceita blocos conhecidos. Bloco novo no editor exige o bloco correspondente no renderizador e em `src/lib/content/body.ts`.
+- Leituras públicas sempre por `asAnon()` (RLS do papel `anon`), nunca pelo `db()` direto.
 
 ## Regras inegociáveis
 
