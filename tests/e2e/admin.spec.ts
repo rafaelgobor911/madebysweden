@@ -123,3 +123,27 @@ test.describe("painel (escritas só no desktop)", () => {
     }
   });
 });
+
+test("painel no celular: sem rolagem horizontal e com saída visível", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Verificação de layout do celular.");
+  await signIn(page);
+  for (const path of [
+    "/admin",
+    "/admin/posts",
+    "/admin/midia",
+    "/admin/categorias",
+    "/admin/usuarios",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await a11y(page);
+});

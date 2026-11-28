@@ -31,9 +31,9 @@ export function AdminNav({
           className="inline-flex flex-col leading-[0.95] font-extrabold tracking-[-0.035em]"
         >
           <span className="text-[0.8125rem] font-medium tracking-normal opacity-70">Painel</span>
-          <span className="text-[1.375rem]">Made by Sweden</span>
+          <span className="text-[1.375rem] whitespace-nowrap">Made by Sweden</span>
         </Link>
-        <p className="text-meta text-muted-foreground lg:mt-4">
+        <p className="text-right text-meta text-muted-foreground lg:mt-4 lg:text-left">
           {name} · {ROLE_LABEL[role]}
         </p>
       </div>
@@ -51,7 +51,7 @@ export function AdminNav({
           ))}
         </ul>
       </nav>
-      <div className="hidden gap-1 border-t border-border px-6 py-4 lg:grid">
+      <div className="flex gap-6 border-t border-border px-4 lg:grid lg:gap-1 lg:px-6 lg:py-4">
         <Link href="/" className="flex min-h-11 items-center text-meta hover:text-primary">
           Ver o site
         </Link>
