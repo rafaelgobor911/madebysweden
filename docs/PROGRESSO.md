@@ -30,7 +30,13 @@
 - [x] Prévia publicada para revisão sem terminal: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4 (gerada por `npm run preview:export`).
 - [x] Arquitetura publicada como página para leitura no celular: https://claude.ai/artifact/SgWco8TUB59TwDeTUVChdx (versão de `docs/ARQUITETURA.md` e `docs/DECISOES.md`).
 
+### Respostas do Rafa (28/11/2026)
+
+- [x] P1–P9 respondidas e incorporadas (`ARQUITETURA.md`, seção 16; `DECISOES.md`, D-04 a D-23).
+
 ### Pendências
 
-- Respostas do Rafa às perguntas P1–P9 (`ARQUITETURA.md`, seção 15).
-- Enviar o código para o repositório do GitHub (P4). Até lá, ele só existe nesta sessão.
+- OK explícito para hospedar na Vercel (D-04).
+- Permissão de envio para `rafaelgobor911/madebysweden`: a conta do GitHub ligada ao Claude não tem acesso de escrita. Até resolver, o código só existe nesta sessão.
+- E-mail de exemplo de press release (antes da Fase 3).
+- Aprovação da Fase 0.

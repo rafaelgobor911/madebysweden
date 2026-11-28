@@ -1,7 +1,7 @@
 # Arquitetura do Made by Sweden
 
-> **Status:** proposta da Fase 0, de 28/11/2026, aguardando a aprovação do Rafa.
-> Os itens marcados com **⚑** dependem de uma resposta dele (lista na seção 15).
+> **Status:** proposta da Fase 0, de 28/11/2026. Respostas do Rafa às perguntas P1–P9 incorporadas no mesmo dia (seção 16); falta a aprovação da fase.
+> Os itens marcados com **⚑** dependem de uma resposta dele (lista na seção 16).
 > As decisões e os motivos ficam em [`DECISOES.md`](DECISOES.md).
 
 ## 1. Visão geral
@@ -18,7 +18,7 @@
              SQL direto │              │ /api/cron/<job>   │
                         ▼              │ (agendador)       │
         ┌───────────────────────────────────────────────────▼─────┐
-        │ Supabase  (proposta ⚑: o mesmo projeto do BMV)           │
+        │ Supabase  (aprovado: o mesmo projeto do BMV)             │
         │  auth.users: conta única do ecossistema                  │
         │  schema mbs: todas as tabelas do MBS                     │
         │  schema public: tabelas do BMV (o MBS só lê anúncios     │
@@ -61,7 +61,7 @@ Mesma stack e mesmas convenções do BMV (regra principal do plano). O fórum n�
 | App         | Next.js 16.4.5, React 19.3, TypeScript estrito                                                  | Mesmas versões do BMV (o `package-lock.json` partiu do dele)              |
 | Estilo      | Tailwind v4 + shadcn/ui `base-nova` (Base UI)                                                   | shadcn entra na Fase 1, com o design system                               |
 | Banco       | Postgres no Supabase, SQL direto com `postgres`, migrations em `supabase/migrations/`           | Todas as tabelas no schema `mbs` (seção 5)                                |
-| Contas      | Supabase Auth: e-mail e senha com confirmação, Google                                           | Conta única com o BMV (seção 5) ⚑                                         |
+| Contas      | Supabase Auth: e-mail e senha com confirmação, Google                                           | Conta única com o BMV (seção 5)                                           |
 | Busca       | Postgres full-text + `unaccent` + `pg_trgm`                                                     | Como no BMV; filtros por modelo, motor, categoria, "resolvido"            |
 | Editor rico | TipTap (ProseMirror), carregado só no painel e no editor do fórum                               | Conteúdo em JSON, HTML sanitizado gerado no servidor. Confirmar na Fase 2 |
 | Imagens     | `sharp` no upload (WebP + AVIF, 3 larguras, sem EXIF), Supabase Storage, `<picture>`/`srcset`   | Não depende da otimização de imagens da Vercel (limite no plano gratuito) |
@@ -86,7 +86,7 @@ O plano previa a Hostinger, mas o BMV não roda nela: roda na Vercel e no Supaba
 
 Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com o **e-mail** (`releases@`, lido por IMAP, e talvez o envio por SMTP).
 
-**Não consegui levantar o plano da Hostinger:** a rede desta sessão não alcança a Hostinger, e não tenho acesso ao hPanel. O que conferir está na pergunta P2 (seção 15). Um detalhe importante: o `docs/PROMPT.md` do BMV diz que **madebysweden.com.br já existe em WordPress, com classificados** (P1).
+**Hostinger (respostas P1 e P2):** o plano é provavelmente o **Business**, que inclui e-mail (a caixa `releases@` ainda não foi criada). O site em madebysweden.com.br existe na Hostinger, mas **não tem nada publicado**: não há conteúdo, usuários nem endereços para migrar. O plano Business também roda Node.js, então a opção B é viável; a recomendação continua sendo a A, pelo alinhamento com o BMV. ⚑ Falta o OK explícito para hospedar na Vercel.
 
 ### Ambientes
 
@@ -94,7 +94,7 @@ Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com 
 | -------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
 | Local    | `npm run dev`                                                                 | Postgres 16 local com o bootstrap dos papéis do Supabase | —                                                 |
 | Staging  | Prévia da Vercel do branch da fase, com domínio `staging.madebysweden.com.br` | Projeto Supabase separado, só com dados fictícios        | Senha (Basic Auth no `proxy.ts`) e `noindex`      |
-| Produção | Vercel, branch `main`, `madebysweden.com.br`                                  | Supabase de produção ⚑                                   | Deploy em produção **só com autorização do Rafa** |
+| Produção | Vercel, branch `main`, `madebysweden.com.br`                                  | Supabase de produção (o do BMV)                          | Deploy em produção **só com autorização do Rafa** |
 
 - O site inteiro fica `noindex` (e o `robots.txt` bloqueia tudo) enquanto `NEXT_PUBLIC_ALLOW_INDEXING` não for `true`. Isso já está no esqueleto.
 - Migrations de produção por workflow manual, como o `db-migrate.yml` do BMV; o seed fictício nunca vai para produção.
@@ -105,9 +105,9 @@ Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com 
 
 **Um app só** para portal, fórum, peças, contas e painel. Dividir em vários apps duplicaria sessão, layout e deploy sem ganho. O fórum fica em **`madebysweden.com.br/forum`** (diretório, melhor para SEO; não há motivo técnico para subdomínio).
 
-### Conta única ⚑ (decisão que envolve o BMV)
+### Conta única (aprovada pelo Rafa em 28/11/2026)
 
-**Proposta: o MBS usa o mesmo projeto Supabase do BMV.**
+**Decisão: o MBS usa o mesmo projeto Supabase do BMV.**
 
 - Um só `auth.users` para os dois sites: a mesma pessoa tem um só cadastro (e-mail e senha ou Google). O BMV já liga o vendedor ao usuário por `sellers.auth_user_id`.
 - O login vale por domínio (cookies não atravessam domínios): a pessoa entra em cada site com a mesma conta. Um login "de um clique" entre os sites (redirecionamento assinado) pode vir na Fase 7, se aprovado.
@@ -225,15 +225,17 @@ Apresentações · Dia a dia e viagens · Encontros e eventos · Geral
 | **Linha atual**     | XC40                                                           | `xc40` (combustão e híbridos)                 |
 |                     | XC60 (desde 2018)                                              | `xc60` (2ª)                                   |
 |                     | XC90 (desde 2015)                                              | `xc90` (2ª)                                   |
-|                     | S60, V60, S90 e V90                                            | `s60` (3ª), `v60`, `s90`, `v90`               |
+|                     | S60, V60 e S90                                                 | `s60` (3ª), `v60`, `s90`                      |
 | **Elétricos**       | EX30                                                           | `ex30`                                        |
 |                     | EX40, EC40, EX90 e ES90 (inclui XC40 e C40 Recharge elétricos) | `ex40`, `ec40`, `c40`, `ex90`, `es90`         |
 
-São muitos subfóruns para um fórum que começa vazio. Se preferir, lançamos com uma versão enxuta (uma categoria por família, com filtro de modelo dentro) e dividimos quando houver movimento. ⚑
+Aprovado pelo Rafa em 28/11/2026, sem o V90 (não foi vendido no Brasil). Os subfóruns continuam editáveis no painel.
 
 ### Técnico por motor e plataforma
 
-Clássicos (redblock e afins) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T6/T8) · Elétricos · Elétrica e eletrônica · Suspensão, freios e rodas · **sugestão: Câmbio e tração** (Geartronic, Powershift, AWD) ⚑
+Clássicos (redblock e afins) · **4 cilindros da era Ford** (Duratec e EcoBoost: S40, V50, C30, V40, S60/V60/XC60 T4 e T5 de 2011 a 2015) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T8; o T6 híbrido não veio ao Brasil) · Elétricos · **Câmbio e tração** (Geartronic, Powershift, AWD) · Elétrica e eletrônica · Suspensão, freios e rodas
+
+Ajustes do Rafa em 28/11/2026: Câmbio e tração aprovado, Híbridos só com o T8 e a área dos 4 cilindros da era Ford. Quais motores entram nessa área (o nome proposto cita Duratec e EcoBoost) se confirma na Fase 5, com a taxonomia.
 
 ### Demais áreas
 
@@ -294,7 +296,7 @@ Mesmo padrão do BMV: rota `/api/cron/<job>` com `Authorization: Bearer <CRON_SE
 | `expire-part-listings` | diária     | 7    |
 | `backup`               | diária     | 9    |
 
-**Agendador ⚑:** a Vercel gratuita só roda cron 1 vez por dia. No BMV, quem chama as rotas é o GitHub Actions. A cada 15 minutos são ~2.900 execuções por mês: num repositório **público**, sem custo; num **privado**, passa dos 2.000 minutos grátis da conta. Proposta: GitHub Actions se o repositório do MBS for público; se for privado, o **Supabase Cron** (`pg_cron` + `pg_net`, incluídos no plano gratuito) chama as rotas.
+**Agendador:** a Vercel gratuita só roda cron 1 vez por dia. Como no BMV, quem chama as rotas é o **GitHub Actions**: o repositório `rafaelgobor911/madebysweden` é público, então as ~2.900 execuções por mês (a cada 15 minutos) não têm custo. Se um dia ele virar privado, o Supabase Cron (`pg_cron` + `pg_net`) assume.
 
 Publicar agendado não depende só da tarefa: a página trata `scheduled` com data vencida como publicado, e a tarefa só confirma o estado e limpa o cache.
 
@@ -314,7 +316,16 @@ Publicar agendado não depende só da tarefa: a página trata `scheduled` com da
 
 Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) + `unaccent` + trigram para erros de digitação, como no BMV. Uma busca para conteúdo e outra para o fórum, com filtros (modelo, motor, categoria, resolvido). Meilisearch ou similar só se o Postgres não der conta.
 
-## 14. Segurança e LGPD
+## 14. Anúncios: preparados, desligados
+
+Sem anúncios por enquanto (resposta P9). A ideia é ligar quando houver conteúdo e visitas. Para não refazer nada depois:
+
+- **Fase 1:** o design system define os espaços de anúncio (formatos, onde aparecem e como se distinguem do conteúdo), desligados por padrão.
+- **Fase 2:** o painel ganha a configuração para ligar os espaços, sem novo deploy.
+- **Fase 8:** o banner de cookies já nasce com a categoria "publicidade" (como no BMV, que pede o consentimento de novo quando ela é ligada) e com a rota `ads.txt` pronta.
+- **Ao ligar:** a Vercel passa para o plano Pro (US$ 20/mês), porque o gratuito é só para uso não comercial.
+
+## 15. Segurança e LGPD
 
 - RLS em todas as tabelas, leituras públicas como `anon`, escritas só no servidor; toda ação de admin e moderação no `audit_log`.
 - Senhas e sessões com o Supabase Auth; papéis checados no servidor em toda página e ação (`requireRole()`), nunca só no layout.
@@ -322,7 +333,7 @@ Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) +
 - Exportar meus dados, excluir minha conta (posts anonimizados como "usuário removido"), preferências de e-mail, consentimento de cookies antes de qualquer analytics.
 - Textos jurídicos como rascunho para revisão de advogado, como no BMV.
 
-## 15. Riscos e perguntas
+## 16. Riscos e perguntas
 
 ### Riscos
 
@@ -338,14 +349,23 @@ Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) +
 | Supabase gratuito sem backup baixável                    | `pg_dump` diário do schema `mbs` e cópia do Storage (Fase 9), com restauração testada                                                                   |
 | Next 16 diferente do que os modelos conhecem             | Ler `node_modules/next/dist/docs/` antes de usar cada API (regra no `CLAUDE.md`)                                                                        |
 
-### Perguntas para o Rafa
+### Respostas do Rafa (28/11/2026)
 
-1. **WordPress atual (P1):** o `docs/PROMPT.md` do BMV diz que madebysweden.com.br já existe em WordPress, com classificados. Ele está no ar? Há posts, usuários ou anúncios para migrar, ou endereços que precisam de redirecionamento?
-2. **Hostinger (P2):** no hPanel, em **Hospedagem**, qual é o nome do plano? Ele inclui e-mail (a caixa `releases@` já existe)? Concorda em hospedar o site na Vercel, como o BMV, deixando na Hostinger só o DNS e o e-mail?
-3. **Conta única (P3):** autoriza o MBS a usar o mesmo projeto Supabase do BMV (tabelas no schema `mbs`, sem tocar nas do BMV)?
-4. **Repositório (P4):** qual o nome do repositório que você criou? Ele vai ser público (como o BMV) ou privado? Isso define o agendador da seção 10.
-5. **Logo (P5):** o @madebysweden.br já tem logo? Se tiver, envie o arquivo (de preferência SVG).
-6. **Press releases (P6):** de qual endereço eles chegam hoje? Pode encaminhar de 3 a 5 exemplos (ou salvar como `.eml`)? Preciso ver se o texto vem completo no e-mail.
-7. **Fórum (P7):** aprova os 15 subfóruns por modelo ou prefere lançar com a versão enxuta? E o subfórum técnico "Câmbio e tração"?
-8. **Chave da Anthropic (P8):** uma chave própria para o MBS (custo separado do BMV) ou a mesma?
-9. **Receita (P9):** há plano de anúncios ou patrocínio no MBS? Se houver, a Vercel precisa do plano Pro.
+| #   | Pergunta           | Resposta                                                                                                      |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| P1  | Site atual         | Existe na Hostinger, sem nada publicado. Nada a migrar                                                        |
+| P2  | Plano da Hostinger | Provavelmente Business, com e-mail; a caixa `releases@` ainda não existe                                      |
+| P3  | Conta única        | Aprovada: mesmo projeto Supabase do BMV                                                                       |
+| P4  | Repositório        | `rafaelgobor911/madebysweden`, público                                                                        |
+| P5  | Logo               | Ainda não existe: a Fase 1 propõe um nome tipográfico provisório                                              |
+| P6  | Press releases     | O Rafa vai enviar o e-mail mais recente                                                                       |
+| P7  | Fórum              | Estrutura aprovada sem o V90; técnico: Câmbio e tração, Híbridos só T8 e uma área dos 4 cilindros da era Ford |
+| P8  | Chave da Anthropic | Chave própria para o MBS                                                                                      |
+| P9  | Receita            | Sem anúncios por enquanto, mas deixar preparado (seção 14)                                                    |
+
+### Ainda em aberto
+
+1. **Hospedagem:** OK explícito para hospedar na Vercel (D-04)?
+2. **Acesso de envio ao GitHub:** a conta do GitHub ligada ao Claude não tem permissão no `rafaelgobor911/madebysweden`.
+3. **E-mail de exemplo** de press release (o arquivo não chegou na conversa). Necessário antes da Fase 3.
+4. **Aprovação da Fase 0** para seguir para a Fase 1.
