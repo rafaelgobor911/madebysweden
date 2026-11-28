@@ -1,0 +1,125 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import sharp from "sharp";
+
+const a11y = async (page: Page) => {
+  // The panel streams its metadata: wait for the <title> before checking.
+  await expect(page).toHaveTitle(/\S/);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+};
+
+async function signIn(page: Page) {
+  await page.goto("/admin/entrar");
+  await page.getByRole("button", { name: "Entrar com o login de teste" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+test("visitante sem login vai para a tela de entrar", async ({ page }) => {
+  await page.goto("/admin/posts");
+  await expect(page).toHaveURL(/\/admin\/entrar$/);
+  await expect(page.getByRole("heading", { name: "Entrar no painel" })).toBeVisible();
+  await a11y(page);
+});
+
+test.describe("painel (escritas só no desktop)", () => {
+  test.skip(({ isMobile }) => isMobile, "As escritas rodam uma vez, no desktop.");
+  test.describe.configure({ mode: "serial" });
+
+  test("escreve, ilustra e publica uma matéria, que aparece no site", async ({ page }) => {
+    await signIn(page);
+    await a11y(page);
+    await page.goto("/admin/posts");
+    await page.getByRole("button", { name: "Nova matéria" }).click();
+    await expect(page).toHaveURL(/\/admin\/posts\/[0-9a-f-]{36}$/);
+
+    await page
+      .getByRole("textbox", { name: "Título", exact: true })
+      .fill("V60 Cross Country: um teste de ponta a ponta");
+    await page.getByLabel("Linha fina").fill("Escrita no painel, publicada no site.");
+    const editor = page.getByRole("textbox", { name: "Texto" });
+    await editor.click();
+    await page.keyboard.type("Primeiro parágrafo escrito no editor.");
+    await page.getByRole("button", { name: "Título", exact: true }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+
+    // Featured image: upload through the picker.
+    const jpeg = await sharp({
+      create: { width: 1800, height: 1200, channels: 3, background: { r: 30, g: 80, b: 70 } },
+    })
+      .jpeg()
+      .toBuffer();
+    await page.getByRole("button", { name: "Escolher imagem destacada" }).click();
+    const dialog = page.getByRole("dialog", { name: "Escolher imagem" });
+    await dialog.getByText("Enviar novas imagens").click();
+    await dialog
+      .getByLabel("Imagens")
+      .setInputFiles({ name: "teste.jpg", mimeType: "image/jpeg", buffer: jpeg });
+    await dialog.getByLabel("Texto alternativo").fill("Volvo verde numa estrada de teste");
+    await dialog.getByLabel("Crédito").fill("Foto: teste automatizado");
+    await dialog.getByRole("button", { name: "Enviar" }).click();
+    await expect(
+      dialog.getByRole("button", { name: "Volvo verde numa estrada de teste", pressed: true }),
+    ).toBeVisible({ timeout: 30_000 });
+    await dialog.getByRole("button", { name: "Usar esta imagem" }).click();
+    await expect(
+      page.getByRole("img", { name: "Volvo verde numa estrada de teste" }),
+    ).toBeVisible();
+
+    await page.getByLabel("Categoria").selectOption({ label: "Mercado Brasil" });
+    await page.getByRole("button", { name: "Publicar agora" }).click();
+    await expect(page.getByText(/Publicado\. Já está no site\./)).toBeVisible();
+
+    await page.goto("/materias/v60-cross-country-um-teste-de-ponta-a-ponta");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "V60 Cross Country: um teste de ponta a ponta" }),
+    ).toBeVisible();
+    await expect(page.getByText("Primeiro parágrafo escrito no editor.")).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Volvo verde numa estrada de teste" }),
+    ).toBeVisible();
+    await expect(page.getByText("Foto: teste automatizado")).toBeVisible();
+    await page.goto("/materias");
+    await expect(
+      page.getByRole("link", { name: "V60 Cross Country: um teste de ponta a ponta" }).first(),
+    ).toBeVisible();
+  });
+
+  test("agenda uma notícia, que só aparece na hora marcada", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/posts");
+    await page.getByRole("button", { name: "Nova notícia" }).click();
+    await page
+      .getByRole("textbox", { name: "Título", exact: true })
+      .fill("Notícia agendada para o futuro");
+    await page.getByLabel("Agendar para (horário de Brasília)").fill("2099-01-01T09:00");
+    await page.getByRole("button", { name: "Agendar" }).click();
+    await expect(page.getByText(/Publicação agendada\./)).toBeVisible();
+    await expect(page.getByText("Situação: Agendado", { exact: true })).toBeVisible();
+
+    const res = await page.goto("/noticias/noticia-agendada-para-o-futuro");
+    await expect(page.getByRole("heading", { name: "Notícia agendada para o futuro" })).toHaveCount(
+      0,
+    );
+    expect(res?.status()).toBeLessThan(500);
+  });
+
+  test("telas do painel sem violações de acessibilidade", async ({ page }) => {
+    await signIn(page);
+    for (const path of [
+      "/admin/posts",
+      "/admin/midia",
+      "/admin/categorias",
+      "/admin/modelos",
+      "/admin/modelos/xc60",
+      "/admin/usuarios",
+      "/admin/configuracoes",
+    ]) {
+      await page.goto(path);
+      await a11y(page);
+    }
+  });
+});

@@ -12,7 +12,8 @@ import postgres from "postgres";
 
 import { databaseUrlProblem } from "../../src/lib/env/database-url";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
+// Scripts, Vitest and Playwright all run from the repository root.
+const ROOT = process.cwd();
 export const MIGRATIONS_DIR = path.join(ROOT, "supabase/migrations");
 const BOOTSTRAP_FILE = path.join(ROOT, "supabase/local/bootstrap.sql");
 const LOCAL_MARKER = "madebysweden-local-bootstrap";

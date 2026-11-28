@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 
 import { db } from "@/lib/db/client";
 import { publicEnv } from "@/lib/env/public";
@@ -69,8 +70,8 @@ async function signedIn(): Promise<{
   return null;
 }
 
-/** The signed-in staff member (any role but "user"), or null. */
-export async function currentStaff(): Promise<Staff | null> {
+/** The signed-in staff member (any role but "user"), or null. Once per request (layout and page share it). */
+export const currentStaff = cache(async function currentStaff(): Promise<Staff | null> {
   // Request time only: the session check reads cookies, the clock and the Auth server.
   await connection();
   const session = await signedIn();
@@ -86,7 +87,7 @@ export async function currentStaff(): Promise<Staff | null> {
     role,
     via: session.via,
   };
-}
+});
 
 /** Use at the top of every admin page and Server Action (never trust the layout alone). */
 export async function requireStaff(area: Area = "dashboard"): Promise<Staff> {

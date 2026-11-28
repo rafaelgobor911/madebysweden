@@ -98,11 +98,14 @@ function Field({
 function MediaField({
   name,
   label,
+  what,
   value,
   onChange,
 }: {
   name: string;
   label: string;
+  /** Completes the button names: "Escolher imagem destacada". */
+  what: string;
   value: PickedMedia | null;
   onChange: (v: PickedMedia | null) => void;
 }) {
@@ -124,11 +127,11 @@ function MediaField({
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-          {value ? "Trocar" : "Escolher imagem"}
+          {value ? `Trocar ${what}` : `Escolher ${what}`}
         </Button>
         {value && (
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-            Remover
+            Remover {what}
           </Button>
         )}
       </div>
@@ -309,6 +312,7 @@ export function PostForm({
           <MediaField
             name="socialMediaId"
             label="Imagem para redes sociais (se vazia, usa a destacada)"
+            what="imagem para redes"
             value={social}
             onChange={setSocial}
           />
@@ -433,6 +437,7 @@ export function PostForm({
           <MediaField
             name="featuredMediaId"
             label="Imagem destacada"
+            what="imagem destacada"
             value={featured}
             onChange={setFeatured}
           />

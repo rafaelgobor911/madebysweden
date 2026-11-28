@@ -48,9 +48,13 @@ export async function ensureProfile(
     const [row] = await sql<StaffProfile[]>`
       insert into mbs.profiles (auth_user_id, email, handle, display_name)
       values (${input.authUserId}, ${email}, ${handle}, ${input.name?.trim() || base})
-      on conflict (handle) do nothing
+      on conflict do nothing
       returning id, email, handle, display_name as "displayName", role`;
     if (row) return row;
+    // Another request may have created this person's profile in the meantime.
+    const [concurrent] = await sql<StaffProfile[]>`
+      select id, email, handle, display_name as "displayName", role from mbs.profiles where email = ${email}`;
+    if (concurrent) return concurrent;
   }
   throw new Error("Could not pick a unique handle");
 }

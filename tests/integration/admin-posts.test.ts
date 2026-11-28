@@ -212,3 +212,21 @@ describe.skipIf(!url)("admin posts", () => {
     expect(await deleteDraft(sql, draft, editor.actor)).toBe(true);
   });
 });
+
+describe.skipIf(!url)("profiles", () => {
+  it("creates one profile even when two requests race on the first login", async () => {
+    const { ensureProfile } = await import("@/lib/admin/profiles");
+    const sql = postgres(url!, { max: 4, onnotice: () => {} });
+    try {
+      const email = `corrida.${Date.now()}@example.com`;
+      const [a, b] = await Promise.all([
+        ensureProfile(sql, { email, authUserId: null }),
+        ensureProfile(sql, { email, authUserId: null }),
+      ]);
+      expect(a.id).toBe(b.id);
+      await sql`delete from mbs.profiles where email = ${email}`;
+    } finally {
+      await sql.end();
+    }
+  });
+});

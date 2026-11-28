@@ -2,12 +2,15 @@
 
 import { cn } from "cn";
 import { Check, Upload } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Media } from "@/lib/content/queries";
 import { downscale, UPLOAD_MAX_BYTES } from "@/lib/media/downscale";
+
+const noop = () => () => {};
 
 export interface PickedMedia {
   media: Media;
@@ -50,6 +53,8 @@ export function UploadForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Several pickers live on the editor page: ids must be unique.
+  const uid = useId();
 
   return (
     <form
@@ -82,11 +87,11 @@ export function UploadForm({
       }}
     >
       <div className="grid gap-1.5">
-        <label htmlFor="upload-file" className="text-sm font-bold">
+        <label htmlFor={`${uid}-upload-file`} className="text-sm font-bold">
           Imagens
         </label>
         <input
-          id="upload-file"
+          id={`${uid}-upload-file`}
           name="file"
           type="file"
           accept="image/*"
@@ -99,32 +104,32 @@ export function UploadForm({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor="upload-alt" className="text-sm font-bold">
+          <label htmlFor={`${uid}-upload-alt`} className="text-sm font-bold">
             Texto alternativo
           </label>
-          <Input id="upload-alt" name="alt" placeholder="O que a imagem mostra" />
+          <Input id={`${uid}-upload-alt`} name="alt" placeholder="O que a imagem mostra" />
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor="upload-credit" className="text-sm font-bold">
+          <label htmlFor={`${uid}-upload-credit`} className="text-sm font-bold">
             Crédito
           </label>
           <Input
-            id="upload-credit"
+            id={`${uid}-upload-credit`}
             name="credit"
             placeholder="Ex.: Foto: Volvo Cars / divulgação"
           />
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor="upload-caption" className="text-sm font-bold">
+          <label htmlFor={`${uid}-upload-caption`} className="text-sm font-bold">
             Legenda
           </label>
-          <Input id="upload-caption" name="caption" />
+          <Input id={`${uid}-upload-caption`} name="caption" />
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor="upload-source" className="text-sm font-bold">
+          <label htmlFor={`${uid}-upload-source`} className="text-sm font-bold">
             Link da fonte
           </label>
-          <Input id="upload-source" name="sourceUrl" type="url" placeholder="https://" />
+          <Input id={`${uid}-upload-source`} name="sourceUrl" type="url" placeholder="https://" />
         </div>
       </div>
       {error && (
@@ -160,6 +165,15 @@ export function MediaPicker({
   const [selected, setSelected] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(false);
+  const uid = useId();
+  // The picker has its own forms: it is rendered at the end of <body>, never
+  // inside the post form (nested forms are invalid HTML).
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const host = mounted ? document.body : null;
 
   const load = useCallback(async (term: string) => {
     setLoading(true);
@@ -180,23 +194,24 @@ export function MediaPicker({
       setSelected([]);
       void load("");
     } else if (!open && dialog.open) dialog.close();
-  }, [open, load]);
+  }, [open, load, host]);
 
   const choose = (id: string) =>
     setSelected((cur) =>
       multiple ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : [id],
     );
 
-  return (
+  if (!host) return null;
+  return createPortal(
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="picker-title"
+      aria-labelledby={`${uid}-title`}
       className="m-auto w-[min(56rem,calc(100vw-2rem))] border-2 border-foreground bg-background p-0 text-foreground backdrop:bg-ink/60"
     >
       <div className="grid max-h-[85svh] gap-4 overflow-y-auto p-4 sm:p-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="picker-title" className="text-title">
+          <h2 id={`${uid}-title`} className="text-title">
             {multiple ? "Escolher imagens" : "Escolher imagem"}
           </h2>
           <Button variant="ghost" onClick={onClose}>
@@ -223,11 +238,11 @@ export function MediaPicker({
           }}
           className="flex"
         >
-          <label htmlFor="picker-q" className="sr-only">
+          <label htmlFor={`${uid}-q`} className="sr-only">
             Buscar na biblioteca
           </label>
           <Input
-            id="picker-q"
+            id={`${uid}-q`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar por texto alternativo, legenda ou crédito"
@@ -294,6 +309,7 @@ export function MediaPicker({
           </Button>
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    host,
   );
 }
