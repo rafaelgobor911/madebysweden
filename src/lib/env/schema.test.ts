@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DEFAULT_BMV_URL,
+  DEFAULT_SITE_NAME,
+  DEFAULT_SITE_URL,
+  EnvError,
+  parsePublicEnv,
+  parseServerEnv,
+  requireKeys,
+} from "./schema";
+
+describe("parsePublicEnv", () => {
+  it("uses safe defaults when nothing is set", () => {
+    expect(parsePublicEnv({})).toEqual({
+      NEXT_PUBLIC_SITE_NAME: DEFAULT_SITE_NAME,
+      NEXT_PUBLIC_SITE_URL: DEFAULT_SITE_URL,
+      NEXT_PUBLIC_BMV_URL: DEFAULT_BMV_URL,
+      NEXT_PUBLIC_ALLOW_INDEXING: false,
+    });
+  });
+
+  it("treats blank values as unset and trims pasted values", () => {
+    const env = parsePublicEnv({
+      NEXT_PUBLIC_SITE_NAME: "   ",
+      NEXT_PUBLIC_SITE_URL: " https://madebysweden.com.br/ \n",
+    });
+    expect(env.NEXT_PUBLIC_SITE_NAME).toBe(DEFAULT_SITE_NAME);
+    expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://madebysweden.com.br");
+  });
+
+  it("only allows indexing when explicitly turned on", () => {
+    expect(parsePublicEnv({ NEXT_PUBLIC_ALLOW_INDEXING: "true" }).NEXT_PUBLIC_ALLOW_INDEXING).toBe(
+      true,
+    );
+    expect(parsePublicEnv({ NEXT_PUBLIC_ALLOW_INDEXING: "0" }).NEXT_PUBLIC_ALLOW_INDEXING).toBe(
+      false,
+    );
+  });
+
+  it("rejects an invalid URL with a readable message", () => {
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "madebysweden" })).toThrow(EnvError);
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "madebysweden" })).toThrow(
+      /NEXT_PUBLIC_SITE_URL/,
+    );
+  });
+});
+
+describe("requireKeys", () => {
+  it("lists every missing key", () => {
+    const env = { A: undefined as string | undefined, B: undefined as string | undefined, C: "x" };
+    expect(() => requireKeys(env, ["A", "B", "C"])).toThrow(/A, B/);
+  });
+
+  it("returns the env when everything is present", () => {
+    const env = parseServerEnv({ VERCEL_ENV: "preview" });
+    expect(requireKeys(env, ["VERCEL_ENV"]).VERCEL_ENV).toBe("preview");
+  });
+});

@@ -1,0 +1,12 @@
+import { parsePublicEnv } from "./schema";
+
+/**
+ * Public (browser-safe) configuration. Each NEXT_PUBLIC_* variable must be
+ * referenced literally so Next.js can inline it into the client bundle.
+ */
+export const publicEnv = parsePublicEnv({
+  NEXT_PUBLIC_SITE_NAME: process.env.NEXT_PUBLIC_SITE_NAME,
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  NEXT_PUBLIC_BMV_URL: process.env.NEXT_PUBLIC_BMV_URL,
+  NEXT_PUBLIC_ALLOW_INDEXING: process.env.NEXT_PUBLIC_ALLOW_INDEXING,
+});
