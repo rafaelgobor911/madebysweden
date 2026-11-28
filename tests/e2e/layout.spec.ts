@@ -1,11 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("layout base (Fase 0)", () => {
+test.describe("layout base", () => {
   test("home tem cabeçalho, menu do ecossistema e aviso de independência", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Made by Sweden/);
-    await expect(page.getByRole("link", { name: /página inicial/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /página inicial/ }).first()).toBeVisible();
 
     const ecosystem = page.getByRole("navigation", { name: "Ecossistema" });
     await expect(ecosystem.getByRole("link", { name: "Fórum" })).toHaveAttribute("href", "/forum");
@@ -33,21 +32,22 @@ test.describe("layout base (Fase 0)", () => {
     await expect(page.getByTestId("independence-notice")).toBeVisible();
   });
 
-  test("sem violações de acessibilidade (WCAG 2.1 AA)", async ({ page }) => {
-    for (const path of ["/", "/forum"]) {
-      await page.goto(path);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze();
-      expect(results.violations, path).toEqual([]);
-    }
-  });
-
   test("sem rolagem horizontal no celular", async ({ page }) => {
     await page.goto("/");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("o botão de tema alterna entre claro e escuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    const html = page.locator("html");
+    await expect(html).not.toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Ativar tema escuro" }).click();
+    await expect(html).toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Ativar tema claro" }).click();
+    await expect(html).not.toHaveClass(/dark/);
   });
 });

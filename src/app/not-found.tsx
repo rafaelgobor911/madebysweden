@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { Placeholder } from "@/components/placeholder";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 
 export default function NotFound() {
   return (

@@ -15,12 +15,27 @@ const [base = "http://localhost:3000", output = "preview.html"] = process.argv.s
 
 /** Hash view id → route. The first one is the start view. */
 const ROUTES = [
-  { id: "direcoes", path: "/direcoes", label: "Direções" },
-  { id: "direcao-a", path: "/direcoes/a", label: "Home A" },
-  { id: "direcao-b", path: "/direcoes/b", label: "Home B" },
+  { id: "inicio", path: "/", label: "Início" },
+  { id: "noticias", path: "/noticias", label: "Notícias" },
+  {
+    id: "noticia",
+    path: "/noticias/volvo-cars-treina-robos-humanoides-hexagon-ghent",
+    label: "Notícia",
+  },
+  { id: "materia", path: "/materias/xc60-t8-usado-o-que-observar", label: "Matéria" },
+  { id: "guia", path: "/guias/erad-t8-quando-trocar-o-fluido", label: "Guia" },
+  { id: "modelos", path: "/modelos", label: "Modelos" },
+  { id: "hub-xc60", path: "/modelos/xc60", label: "Hub XC60" },
+  { id: "forum", path: "/forum", label: "Fórum" },
+  { id: "categoria", path: "/forum/hibridos-t8", label: "Categoria" },
+  { id: "topico", path: "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042", label: "Tópico" },
+  { id: "pecas", path: "/pecas", label: "Peças" },
+  { id: "anuncio", path: "/pecas/rodas-19-originais-xc60-2-geracao-2207", label: "Anúncio" },
+  { id: "perfil", path: "/u/marina.c", label: "Perfil" },
+  { id: "estilo", path: "/estilo", label: "Guia de estilo" },
 ];
 
-const PHASE = process.env.PREVIEW_PHASE ?? "Fase 1: direções visuais";
+const PHASE = process.env.PREVIEW_PHASE ?? "Fase 1: design system Granito, dados fictícios";
 
 async function fetchText(url) {
   const res = await fetch(url);
@@ -106,13 +121,16 @@ ${css}
 .mbs-view header.sticky{top:env(safe-area-inset-top,0px)}
 body{background:var(--background);color:var(--foreground)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--background)}
-.mbs-preview-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding-block:.5rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--accent);color:var(--accent-foreground);font:500 .8125rem/1.4 var(--font-sans),ui-sans-serif,system-ui,sans-serif}
-.mbs-preview-bar nav{display:flex;flex-wrap:wrap;gap:.25rem}
-.mbs-preview-bar a{color:inherit;padding:.25rem .5rem;border-radius:9999px;text-decoration:none}
+.mbs-preview-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding-block:.5rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:#1d3b33;color:#f2f7f5;font:500 .8125rem/1.4 var(--font-sans),ui-sans-serif,system-ui,sans-serif}
+.mbs-preview-bar nav{display:flex;gap:.25rem;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.mbs-preview-bar .mbs-theme{display:flex;gap:.25rem;margin-left:auto}
+.mbs-preview-bar button{font:inherit;color:inherit;background:transparent;border:0;padding:.25rem .5rem;border-radius:9999px;cursor:pointer}
+.mbs-preview-bar button[aria-pressed="true"]{background:#fff;color:#111}
+.mbs-preview-bar a{color:inherit;padding:.25rem .5rem;border-radius:9999px;text-decoration:none;white-space:nowrap}
 .mbs-preview-bar a[aria-current="page"]{background:var(--card)}
 .mbs-preview-bar a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 </style>
-<div class="mbs-preview-bar ${pages[0].htmlClass}" role="note"><strong>Prévia</strong><span>${PHASE}</span><nav aria-label="Páginas da prévia">${viewList}</nav></div>
+<div class="mbs-preview-bar ${pages[0].htmlClass}" role="note"><strong>Prévia</strong><span>${PHASE}</span><div class="mbs-theme" role="group" aria-label="Tema"><button type="button" data-theme-set="light">Claro</button><button type="button" data-theme-set="dark">Escuro</button></div><nav aria-label="Páginas da prévia">${viewList}</nav></div>
 ${views}
 <script>
 (() => {
@@ -131,6 +149,24 @@ ${views}
   }
   addEventListener("hashchange", show);
   show();
+
+  // Theme: starts from the viewer's theme; the preview bar and the site's own
+  // theme button switch it (the site's scripts are not part of the preview).
+  const root = document.documentElement;
+  let dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  function applyTheme() {
+    root.classList.toggle("dark", dark);
+    for (const b of document.querySelectorAll("[data-theme-set]")) {
+      b.setAttribute("aria-pressed", String((b.dataset.themeSet === "dark") === dark));
+    }
+  }
+  for (const b of document.querySelectorAll("[data-theme-set]")) {
+    b.addEventListener("click", () => { dark = b.dataset.themeSet === "dark"; applyTheme(); });
+  }
+  for (const b of document.querySelectorAll('.mbs-view button[aria-label*="tema"]')) {
+    b.addEventListener("click", () => { dark = !dark; applyTheme(); });
+  }
+  applyTheme();
 })();
 </script>
 `;

@@ -1,0 +1,66 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+// Phase 1 screens with sample data, plus the style guide.
+const SCREENS = [
+  "/",
+  "/noticias",
+  "/noticias/volvo-cars-treina-robos-humanoides-hexagon-ghent",
+  "/materias/xc60-t8-usado-o-que-observar",
+  "/guias/erad-t8-quando-trocar-o-fluido",
+  "/modelos",
+  "/modelos/xc60",
+  "/forum",
+  "/forum/hibridos-t8",
+  "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042",
+  "/pecas",
+  "/pecas/rodas-19-originais-xc60-2-geracao-2207",
+  "/u/marina.c",
+  "/estilo",
+];
+
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`telas no tema ${scheme === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: scheme });
+
+    for (const path of SCREENS) {
+      test(`${path}: aviso, WCAG 2.1 AA e sem rolagem lateral`, async ({ page }) => {
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(200);
+        await expect(page.getByTestId("independence-notice")).toBeVisible();
+        if (scheme === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(results.violations).toEqual([]);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  });
+}
+
+test("matéria de press release traz crédito da foto e link da fonte", async ({ page }) => {
+  await page.goto("/noticias/volvo-cars-treina-robos-humanoides-hexagon-ghent");
+  await expect(page.getByText("Foto: Volvo Cars / divulgação.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Press release original/ })).toHaveAttribute(
+    "href",
+    /news\.cision\.com/,
+  );
+});
+
+test("tópico resolvido destaca a solução", async ({ page }) => {
+  await page.goto("/forum/t/barulho-no-erad-do-xc60-t8-2019-1042");
+  await expect(page.getByText("Solução aceita pelo autor")).toBeVisible();
+  await page.getByRole("link", { name: /Ir para a resposta de tecnico.ricardo/ }).click();
+  await expect(page).toHaveURL(/#p2$/);
+});
+
+test("espaços de anúncio ficam desligados fora do guia de estilo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("complementary", { name: "Publicidade" })).toHaveCount(0);
+  await page.goto("/estilo");
+  await expect(page.getByRole("complementary", { name: "Publicidade" })).toHaveCount(2);
+});

@@ -20,6 +20,31 @@ export const ecosystem = [
   { id: "bmv", label: "Buy My Volvo", href: publicEnv.NEXT_PUBLIC_BMV_URL },
 ] as const;
 
+/** Main navigation of the portal. */
+export const mainNav = [
+  { label: "Notícias", href: "/noticias" },
+  { label: "Matérias", href: "/materias" },
+  { label: "Guias", href: "/guias" },
+  { label: "Modelos", href: "/modelos" },
+  { label: "Peças", href: "/pecas" },
+] as const;
+
+export const footerNav = [
+  { label: "Sobre", href: "/sobre" },
+  { label: "Contato", href: "/contato" },
+  { label: "Regras do fórum", href: "/regras-do-forum" },
+  { label: "Privacidade", href: "/privacidade" },
+  { label: "Termos de uso", href: "/termos" },
+  { label: "Guia de estilo", href: "/estilo" },
+] as const;
+
+/** Buy My Volvo pages linked from MBS (model ids are shared, D-09). */
+export const bmvLinks = {
+  home: publicEnv.NEXT_PUBLIC_BMV_URL,
+  model: (id: string) => `${publicEnv.NEXT_PUBLIC_BMV_URL}/volvo/${id}`,
+  sell: `${publicEnv.NEXT_PUBLIC_BMV_URL}/anunciar`,
+};
+
 /** Absolute URL on this site (canonical links, sitemap, JSON-LD). */
 export const absoluteUrl = (path: string) =>
   `${site.url}${path.startsWith("/") ? path : `/${path}`}`;

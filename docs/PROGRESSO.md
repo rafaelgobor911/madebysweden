@@ -50,10 +50,14 @@
 - [x] Páginas `/direcoes`, `/direcoes/a` e `/direcoes/b`; prévia publicada em https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4.
 - [x] `npm run check` e `npm run test:e2e` (18 testes, com axe nas três páginas novas, no desktop e no celular).
 
-### Etapa 2: design system definitivo (depois da escolha)
+### Etapa 2: design system definitivo (entregue em 28/11/2026)
 
-- [ ] Tokens, grid e componentes (botões, cards de notícia e de tópico, selos de modelo, formulários, navegação, paginação, avisos, estados vazios e de erro, espaços de anúncio desligados).
-- [ ] Layout base: menu do ecossistema, cabeçalho, rodapé, navegação no celular.
-- [ ] Telas com dados fictícios: home, lista de notícias, matéria, hub de modelo, índice do fórum, tópico, anúncio de peça, perfil com garagem.
-- [ ] Guia de estilo navegável em `/estilo`.
-- [ ] Remover `/direcoes` e o CSS de exploração.
+- [x] Escolha do Rafa: direção B (Granito), com tema escuro (D-29).
+- [x] Tokens claro e escuro, Albert Sans servida pelo site, botão de tema (D-30).
+- [x] Componentes: botões, campos com dica e erro, rótulos e selos (modelo, garagem, resolvido, situação), avatar, foto com crédito, cards de notícia, linha de tópico, post com reações e solução, caixa de resposta, anúncio de peça, carro do BMV, trilha, paginação, avisos, estados vazios e de erro, compartilhar (WhatsApp primeiro), espaços de anúncio desligados.
+- [x] Layout base: barra do ecossistema, cabeçalho, menu do celular, rodapé com o aviso de independência.
+- [x] Telas com dados fictícios: home, notícias, notícia de press release (com crédito e fonte), matéria, guia (sumário, aplicabilidade, revisão), modelos, hub do XC60, fórum, categoria, tópico resolvido, peças, anúncio de peça, perfil com garagem.
+- [x] Guia de estilo em `/estilo` e `DESIGN.md`.
+- [x] `/direcoes` removido.
+- [x] `npm run check` e `npm run test:e2e`: 72 testes, com axe em todas as telas nos temas claro e escuro, no desktop e no celular.
+- [x] Prévia publicada: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4 (com botão de tema).

@@ -6,7 +6,7 @@ Portal independente de entusiastas Volvo no Brasil ([madebysweden.com.br](https:
 
 ## Status
 
-Fase 0 (reconhecimento, arquitetura e esqueleto). Andamento em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+Fase 1 (identidade visual e design system). Andamento em [`docs/PROGRESSO.md`](docs/PROGRESSO.md); visual em [`DESIGN.md`](DESIGN.md).
 
 ## Stack
 

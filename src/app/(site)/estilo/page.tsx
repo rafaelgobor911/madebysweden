@@ -1,0 +1,524 @@
+import type { Metadata } from "next";
+
+import {
+  AdSlot,
+  Avatar,
+  Breadcrumbs,
+  Callout,
+  EmptyState,
+  GarageBadge,
+  Label,
+  ModelBadge,
+  MoreLink,
+  Pagination,
+  Photo,
+  PhotoCaption,
+  SolvedBadge,
+  StatusBadge,
+} from "@/components/mbs/bits";
+import { TopicRow } from "@/components/mbs/forum";
+import { PageHeader, Section } from "@/components/mbs/layout";
+import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
+import { ShareButtons } from "@/components/mbs/share";
+import { StoryCard, StoryListItem, StoryRow } from "@/components/mbs/story";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { cars, parts } from "@/lib/sample/community";
+import { features, news } from "@/lib/sample/content";
+import { topics } from "@/lib/sample/forum";
+
+export const metadata: Metadata = { title: "Guia de estilo" };
+
+const COLORS = [
+  {
+    name: "Fundo",
+    token: "--background",
+    use: "Página: branco puro no claro, quase preto no escuro",
+  },
+  { name: "Texto", token: "--foreground", use: "Texto principal, títulos, bordas fortes (2px)" },
+  {
+    name: "Texto secundário",
+    token: "--muted-foreground",
+    use: "Metadados, legendas, linhas finas de apoio",
+  },
+  { name: "Granito", token: "--granite", use: "Lugar da foto, faixas, selo de garagem, hover" },
+  { name: "Linha", token: "--border", use: "Divisórias de 1px entre itens de lista" },
+  {
+    name: "Verde-pinho",
+    token: "--primary",
+    use: "Único acento: links, ação principal, rótulos, resolvido",
+  },
+  { name: "Pinho suave", token: "--pine-soft", use: "Fundo do selo Resolvido e da solução aceita" },
+  { name: "Faixa verde", token: "--pine", use: "Única superfície grande colorida (Instagram)" },
+  { name: "Tinta", token: "--ink", use: "Barra do ecossistema e rodapé" },
+  { name: "Atenção", token: "--warning-soft", use: "Avisos de segurança (dicas de negociação)" },
+  { name: "Erro", token: "--destructive", use: "Erros de formulário e ações destrutivas" },
+] as const;
+
+const TYPE = [
+  {
+    role: "Display",
+    cls: "text-display",
+    spec: "800 · 36→76px · entrelinha 1,02",
+    sample: "Quando trocar o fluido do ERAD",
+  },
+  {
+    role: "Headline",
+    cls: "text-headline",
+    spec: "800 · 32→52px · títulos de página",
+    sample: "XC60 T8 usado: o que observar",
+  },
+  {
+    role: "Title",
+    cls: "text-title",
+    spec: "800 · 24→30px · títulos de seção",
+    sample: "No fórum agora",
+  },
+  {
+    role: "Heading",
+    cls: "text-heading",
+    spec: "700 · 18px · títulos de card e tópico",
+    sample: "Barulho no ERAD do XC60 T8 2019",
+  },
+  {
+    role: "Lead",
+    cls: "text-lead text-muted-foreground",
+    spec: "400 · 19px · linha fina",
+    sample: "O que é o ERAD e como saber se o seu carro está no prazo.",
+  },
+  {
+    role: "Texto",
+    cls: "text-base",
+    spec: "400 · 16px (17px em matérias) · entrelinha 1,6",
+    sample: "Pilot Assist, Google built-in e Drive-E ficam com o nome original.",
+  },
+  {
+    role: "Meta",
+    cls: "text-meta text-muted-foreground",
+    spec: "400 · 14px",
+    sample: "Por Rafa · 22/11/2026 · 7 min de leitura",
+  },
+  {
+    role: "Rótulo",
+    cls: "text-label font-bold text-primary uppercase",
+    spec: "700 · 12px · caixa alta, +8% de espaço",
+    sample: "Manutenção e Guias",
+  },
+] as const;
+
+function Swatch({ token, dark }: { token: string; dark?: boolean }) {
+  return (
+    <span className={dark ? "dark" : undefined}>
+      <span
+        className="block h-10 w-full border border-border"
+        style={{ background: `var(${token})` }}
+      />
+    </span>
+  );
+}
+
+function Demo({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="grid min-w-0 content-start gap-4">
+      <h3 className="text-label font-bold text-muted-foreground uppercase">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+/** Navigable style guide: tokens, type, grid and every component (Phase 1 deliverable). */
+export default function StyleGuidePage() {
+  return (
+    <>
+      <PageHeader
+        title="Guia de estilo"
+        lead="Direção Granito: branco puro, quase preto, um único verde-pinho, cantos retos e uma só família tipográfica, a Albert Sans. Tema claro e escuro. As regras completas estão no DESIGN.md do repositório."
+      >
+        <nav aria-label="Seções do guia" className="min-w-0">
+          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm font-bold">
+            {[
+              "cores",
+              "tipografia",
+              "grid",
+              "botoes",
+              "campos",
+              "selos",
+              "cards",
+              "forum",
+              "navegacao",
+              "avisos",
+              "anuncios",
+            ].map((id) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="inline-flex h-11 items-center border border-foreground px-3 whitespace-nowrap capitalize hover:bg-granite"
+                >
+                  {id === "botoes"
+                    ? "Botões"
+                    : id === "navegacao"
+                      ? "Navegação"
+                      : id === "forum"
+                        ? "Fórum"
+                        : id === "anuncios"
+                          ? "Anúncios"
+                          : id}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageHeader>
+
+      <Section id="cores" labelledBy="h-cores">
+        <h2 id="h-cores" className="text-title">
+          Cores
+        </h2>
+        <p className="max-w-[40rem] text-muted-foreground">
+          Uma cor de acento, o verde-pinho, para o que se clica e o que indica solução. Superfícies
+          grandes são neutras; a faixa verde do Instagram é a única exceção. Todo token tem a versão
+          escura, e os contrastes de texto passam no WCAG 2.1 AA nos dois temas.
+        </p>
+        <div className="overflow-x-auto" role="region" aria-label="Tabela de cores" tabIndex={0}>
+          <table className="w-full min-w-[36rem] border-collapse text-left text-meta">
+            <thead>
+              <tr className="border-b-2 border-foreground">
+                <th className="py-2 pr-4 font-bold">Nome</th>
+                <th className="w-24 py-2 pr-4 font-bold">Claro</th>
+                <th className="w-24 py-2 pr-4 font-bold">Escuro</th>
+                <th className="py-2 font-bold">Uso</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COLORS.map((c) => (
+                <tr key={c.token} className="border-b border-border">
+                  <td className="py-3 pr-4">
+                    <span className="font-bold">{c.name}</span>
+                    <br />
+                    <code className="text-[0.75rem] text-muted-foreground">{c.token}</code>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <Swatch token={c.token} />
+                  </td>
+                  <td className="py-3 pr-4">
+                    <Swatch token={c.token} dark />
+                  </td>
+                  <td className="py-3 text-muted-foreground">{c.use}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section id="tipografia" labelledBy="h-tipografia">
+        <h2 id="h-tipografia" className="text-title">
+          Tipografia
+        </h2>
+        <p className="max-w-[40rem] text-muted-foreground">
+          Albert Sans em quatro pesos (400, 500, 700 e 800), servida pelo próprio site. A hierarquia
+          vem do tamanho e do peso, com espaçamento apertado nos títulos.
+        </p>
+        <ul className="grid">
+          {TYPE.map((t) => (
+            <li
+              key={t.role}
+              className="grid gap-2 border-t border-border py-5 md:grid-cols-[12rem_1fr] md:gap-8"
+            >
+              <div>
+                <p className="font-bold">{t.role}</p>
+                <p className="text-[0.8125rem] text-muted-foreground">{t.spec}</p>
+              </div>
+              <p className={t.cls}>{t.sample}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="grid" labelledBy="h-grid">
+        <h2 id="h-grid" className="text-title">
+          Grid e espaçamento
+        </h2>
+        <ul className="grid max-w-[40rem] list-[square] gap-1.5 pl-5 text-muted-foreground">
+          <li>
+            Contêiner de 76rem (1216px), margem lateral de 16px no celular e 32px a partir de 640px.
+          </li>
+          <li>
+            Pontos de quebra: 640px (duas colunas), 1024px (três colunas e navegação completa).
+          </li>
+          <li>
+            Escala de 4px. Dentro de componentes: 8, 12 e 16px. Entre blocos: 24, 32 e 48px. Seções:
+            48px, abertas por uma linha.
+          </li>
+          <li>
+            Cantos retos em tudo; só o avatar é redondo. Profundidade por tom e por linha, sem
+            sombras.
+          </li>
+          <li>No celular, tudo o que se toca tem pelo menos 44px de altura.</li>
+        </ul>
+        <div className="grid max-w-[40rem] gap-2" aria-hidden>
+          {[4, 8, 12, 16, 24, 32, 48].map((n) => (
+            <div
+              key={n}
+              className="flex items-center gap-3 text-[0.8125rem] text-muted-foreground tabular-nums"
+            >
+              <span className="w-10">{n}px</span>
+              <span className="h-3 bg-primary" style={{ width: n * 4 }} />
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="botoes" labelledBy="h-botoes">
+        <h2 id="h-botoes" className="text-title">
+          Botões
+        </h2>
+        <div className="grid gap-10 md:grid-cols-2">
+          <Demo title="Variantes">
+            <div className="flex flex-wrap gap-3">
+              <Button>Publicar</Button>
+              <Button variant="outline">Seguir tópico</Button>
+              <Button variant="secondary">Salvar rascunho</Button>
+              <Button variant="ghost">Responder</Button>
+              <Button variant="destructive">Excluir</Button>
+              <Button variant="link">Ver todas</Button>
+            </div>
+          </Demo>
+          <Demo title="Tamanhos e estados">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="sm">Pequeno 36px</Button>
+              <Button>Padrão 44px</Button>
+              <Button size="lg">Grande 48px</Button>
+              <Button disabled>Desabilitado</Button>
+            </div>
+          </Demo>
+          <Demo title="Link de ação">
+            <MoreLink href="/noticias">Todas as notícias</MoreLink>
+          </Demo>
+        </div>
+      </Section>
+
+      <Section id="campos" labelledBy="h-campos">
+        <h2 id="h-campos" className="text-title">
+          Campos de formulário
+        </h2>
+        <form className="grid max-w-[40rem] gap-5">
+          <Field
+            label="Título do tópico"
+            hint="Diga o modelo, o ano e o problema. Ex.: ERAD do XC60 T8 2019 com zumbido."
+          >
+            {(p) => <Input {...p} defaultValue="Barulho no ERAD do XC60 T8 2019" />}
+          </Field>
+          <Field label="E-mail" error="Confira o e-mail: falta o @.">
+            {(p) => <Input {...p} type="email" defaultValue="marina.gmail.com" />}
+          </Field>
+          <Field label="Modelo">
+            {(p) => (
+              <NativeSelect {...p} defaultValue="xc60">
+                <option value="xc60">XC60</option>
+                <option value="xc90">XC90</option>
+              </NativeSelect>
+            )}
+          </Field>
+          <Field label="Mensagem">
+            {(p) => <Textarea {...p} placeholder="Escreva com calma." />}
+          </Field>
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 text-sm font-bold">Tipo de tópico</legend>
+            {["Discussão", "Pergunta técnica", "Projeto", "Evento"].map((t, i) => (
+              <label key={t} className="flex min-h-11 items-center gap-3">
+                <input
+                  type="radio"
+                  name="tipo"
+                  defaultChecked={i === 1}
+                  className="size-5 accent-primary"
+                />
+                {t}
+              </label>
+            ))}
+          </fieldset>
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" defaultChecked className="size-5 accent-primary" />
+            Li e aceito as regras do fórum
+          </label>
+        </form>
+      </Section>
+
+      <Section id="selos" labelledBy="h-selos">
+        <h2 id="h-selos" className="text-title">
+          Selos e rótulos
+        </h2>
+        <div className="grid gap-8 md:grid-cols-2">
+          <Demo title="Rótulo de categoria">
+            <Label>Elétricos e Híbridos</Label>
+          </Demo>
+          <Demo title="Modelo (leva ao hub)">
+            <div className="flex flex-wrap gap-2">
+              <ModelBadge id="xc60" name="XC60" />
+              <ModelBadge id="ex30" name="EX30" />
+            </div>
+          </Demo>
+          <Demo title="Garagem e solução">
+            <div className="flex flex-wrap items-center gap-2">
+              <GarageBadge car="XC60 T8 2019" />
+              <SolvedBadge />
+            </div>
+          </Demo>
+          <Demo title="Situação">
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge status="ativo" />
+              <StatusBadge status="vendido" />
+              <StatusBadge status="expirado" />
+              <StatusBadge status="rascunho" />
+              <StatusBadge status="em_revisao" />
+              <StatusBadge status="agendado" />
+            </div>
+          </Demo>
+          <Demo title="Avatar">
+            <div className="flex items-center gap-3">
+              <Avatar name="Marina C." size="sm" />
+              <Avatar name="Marina C." />
+              <Avatar name="Marina C." size="lg" />
+            </div>
+          </Demo>
+        </div>
+      </Section>
+
+      <Section id="cards" labelledBy="h-cards">
+        <h2 id="h-cards" className="text-title">
+          Cards de conteúdo
+        </h2>
+        <div className="grid gap-10 lg:grid-cols-3">
+          <Demo title="Card com foto">
+            <StoryCard story={features[0]!} />
+          </Demo>
+          <Demo title="Linha de notícia">
+            <ol>
+              {news.slice(0, 2).map((s) => (
+                <StoryRow key={s.slug} story={s} />
+              ))}
+            </ol>
+          </Demo>
+          <Demo title="Foto com crédito">
+            <figure>
+              <Photo name="Ghent" ratio="16/9" size="md" />
+              <PhotoCaption
+                caption="Robô AEON na fábrica de Ghent."
+                credit="Foto: Volvo Cars / divulgação."
+              />
+            </figure>
+          </Demo>
+        </div>
+        <Demo title="Item de lista com miniatura">
+          <ul>
+            <StoryListItem story={features[1]!} />
+          </ul>
+        </Demo>
+        <div className="grid gap-10 lg:grid-cols-2">
+          <Demo title="Anúncio de peça">
+            <ul>
+              <PartCard part={parts[0]!} />
+            </ul>
+          </Demo>
+          <Demo title="Carro do Buy My Volvo">
+            <CarRow>
+              <CarCard car={cars[0]!} />
+            </CarRow>
+          </Demo>
+        </div>
+      </Section>
+
+      <Section id="forum" labelledBy="h-forum">
+        <h2 id="h-forum" className="text-title">
+          Fórum
+        </h2>
+        <Demo title="Linha de tópico">
+          <ul>
+            <TopicRow topic={topics[0]!} />
+            <TopicRow topic={topics[4]!} />
+          </ul>
+        </Demo>
+      </Section>
+
+      <Section id="navegacao" labelledBy="h-navegacao">
+        <h2 id="h-navegacao" className="text-title">
+          Navegação
+        </h2>
+        <div className="grid gap-8 md:grid-cols-2">
+          <Demo title="Trilha">
+            <Breadcrumbs
+              items={[
+                { label: "Fórum", href: "/forum" },
+                { label: "Técnico" },
+                { label: "Híbridos (T8)" },
+              ]}
+            />
+          </Demo>
+          <Demo title="Paginação">
+            <Pagination page={2} pages={4} hrefFor={(n) => `/noticias?pagina=${n}`} />
+          </Demo>
+          <Demo title="Compartilhar (WhatsApp primeiro)">
+            <ShareButtons
+              url="https://madebysweden.com.br/materias/xc60-t8-usado-o-que-observar"
+              title="XC60 T8 usado"
+            />
+          </Demo>
+          <Demo title="Cabeçalho e rodapé">
+            <p className="text-muted-foreground">
+              Veja no topo e no fim desta página: barra do ecossistema, nome tipográfico, navegação,
+              busca, tema, entrar e o menu do celular; no rodapé, o aviso de independência.
+            </p>
+          </Demo>
+        </div>
+      </Section>
+
+      <Section id="avisos" labelledBy="h-avisos">
+        <h2 id="h-avisos" className="text-title">
+          Avisos e estados
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Callout title="Informação">O contato aparece só para quem tem conta.</Callout>
+          <Callout tone="success" title="Tópico resolvido">
+            A resposta aceita aparece em destaque.
+          </Callout>
+          <Callout tone="warning" title="Negocie com segurança">
+            Não envie sinal para desconhecidos.
+          </Callout>
+          <Callout tone="error" title="Não foi possível publicar">
+            Confira sua conexão e tente de novo.
+          </Callout>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <EmptyState
+            title="Nenhum tópico ainda"
+            action={<Button variant="outline">Começar uma conversa</Button>}
+          >
+            Seja a primeira pessoa a perguntar sobre este modelo.
+          </EmptyState>
+          <EmptyState
+            title="Página não encontrada"
+            action={<MoreLink href="/">Voltar para a página inicial</MoreLink>}
+          >
+            O endereço pode ter mudado ou ainda não existir.
+          </EmptyState>
+        </div>
+      </Section>
+
+      <Section id="anuncios" labelledBy="h-anuncios">
+        <h2 id="h-anuncios" className="text-title">
+          Espaços de anúncio
+        </h2>
+        <p className="max-w-[40rem] text-muted-foreground">
+          Preparados e desligados (D-20). Quando ligados no painel, aparecem com o rótulo
+          &ldquo;Publicidade&rdquo; e um fundo granito, sempre separados do conteúdo. Nunca no meio
+          do fórum nem antes do título de uma matéria.
+        </p>
+        <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
+          <AdSlot format="leaderboard" preview />
+          <AdSlot format="rectangle" preview />
+        </div>
+      </Section>
+    </>
+  );
+}

@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Albert_Sans } from "next/font/google";
 
+import { ThemeProvider } from "@/components/site/theme-provider";
 import { publicEnv } from "@/lib/env/public";
 import { site } from "@/lib/site";
 
 import "./globals.css";
 
-// Provisional typeface (the Buy My Volvo one); Phase 1 proposes the MBS pair.
-// next/font downloads it at build time and serves it from this site.
-const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
+// Direction "Granito" (D-29): Albert Sans, downloaded at build time and served by this site.
+const sans = Albert_Sans({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -21,20 +21,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f7fa",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#121417" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${sans.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${sans.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
-        <a
-          href="#conteudo"
-          className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
-        >
-          Pular para o conteúdo
-        </a>
-        {children}
+        <ThemeProvider>
+          <a
+            href="#conteudo"
+            className="sr-only z-50 bg-primary px-3 py-2 font-bold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+          >
+            Pular para o conteúdo
+          </a>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

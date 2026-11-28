@@ -31,7 +31,8 @@ Leia, nesta ordem: `docs/PLANO-MBS.md` (o plano, fases e regras), este arquivo, 
 Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 
 - **Next.js 16** (App Router, TypeScript estrito, Server Components). `cacheComponents` e `partialPrefetching` ligados: os dados são dinâmicos por padrão e o cache é opt-in com `"use cache"`. **Antes de usar uma API do Next, leia o guia em `node_modules/next/dist/docs/`**: esta versão difere do que você conhece. `middleware` agora se chama `proxy`.
-- **Tailwind CSS v4** (loader `@tailwindcss/turbopack` no `next.config.ts`, sem PostCSS). **shadcn/ui** `base-nova` (Base UI, não Radix) entra na Fase 1. Tokens de cor em `src/app/globals.css`.
+- **Tailwind CSS v4** (loader `@tailwindcss/turbopack` no `next.config.ts`, sem PostCSS). Componentes no padrão shadcn/ui `base-nova` (Base UI, não Radix), restilizados para a Granito. Tokens em `src/app/globals.css`; tema claro e escuro com `next-themes` (classe `.dark`).
+- **Design:** a fonte da verdade visual é o `DESIGN.md` (direção Granito); o guia navegável é `/estilo`. Mudou cor, tipo ou componente? Atualize os dois. Cantos retos, sem sombras, um único acento (verde-pinho), Albert Sans.
 - **Supabase** (Postgres, Auth, Storage), SQL direto com o driver `postgres`, sem ORM (a partir da Fase 2). Todas as tabelas no **schema `mbs`**; nunca crie nem altere nada no schema `public`, que é do BMV (D-07).
 - **IA:** SDK da Anthropic, modelo em variável de ambiente, structured outputs + Zod. Antes de mexer no código da API, carregue a skill `claude-api`.
 - **Testes:** Vitest (`*.test.ts` ao lado do código; `tests/unit/`) e Playwright (`tests/e2e/`, projetos `desktop` e `mobile`, com axe WCAG 2.1 AA).
@@ -60,11 +61,12 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 
 ```
 src/
-  app/              rotas: (site)/ com cabeçalho e rodapé (/, /forum provisório), direcoes/ (exploração da Fase 1, sai depois da escolha), 404, robots.txt
-  components/       cabeçalho, rodapé e blocos do site
+  app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, modelos, fórum, peças, perfil, estilo e as páginas "chega na Fase N"), 404, robots.txt
+  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (componentes do design system)
   lib/
     env/            validação das variáveis (schema.ts, public.ts, server.ts)
-    site.ts         nome, endereços, menu do ecossistema e aviso de independência
+    site.ts         nome, endereços, menus e aviso de independência
+    sample/         dados fictícios das telas da Fase 1 (o banco substitui a partir da Fase 2)
 tests/
   e2e/              Playwright (desktop + celular)
   stubs/            módulos vazios para os testes
