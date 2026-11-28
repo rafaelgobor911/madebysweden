@@ -11,6 +11,7 @@ Leia, nesta ordem: `docs/PLANO-MBS.md` (o plano, fases e regras), este arquivo, 
 ## Forma de trabalho
 
 - **Uma fase por vez** (`docs/PLANO-MBS.md`, seção 7). Ao terminar, rode `npm run check` e `npm run test:e2e`, confira as telas no celular e no desktop, entregue o relatório de fase (seção 8 do plano) e **pare até o Rafa aprovar**.
+- **O Rafa revisa sem terminal.** A cada entrega, gere a prévia (`npm run build`, `npm start` e `npm run preview:export`) e publique como artifact privado no claude.ai, sempre no mesmo endereço: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4. Quando houver staging na Vercel, ele substitui a prévia.
 - Mantenha atualizados: `CLAUDE.md`, `docs/PROGRESSO.md`, `docs/DECISOES.md` e `docs/ARQUITETURA.md`.
 - **Decisões técnicas:** decida, registre em `docs/DECISOES.md` e siga. **Produto, visual ou qualquer coisa que afete o BMV:** pergunte antes.
 - **Idiomas:** converse e documente em **português do Brasil**. Código, identificadores, tabelas, colunas, branches e commits em **inglês**. Interface toda em PT-BR: datas dd/mm/aaaa, moeda R$, fuso `America/Sao_Paulo`.
@@ -37,16 +38,17 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 
 ## Comandos
 
-| Comando             | O que faz                                                                |
-| ------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`       | Servidor de desenvolvimento (http://localhost:3000)                      |
-| `npm run build`     | Build de produção                                                        |
-| `npm run lint`      | ESLint (`lint:fix` corrige)                                              |
-| `npm run format`    | Prettier com ordenação de classes Tailwind (`format:check` só verifica)  |
-| `npm run typecheck` | Gera os tipos de rota e roda `tsc --noEmit`                              |
-| `npm test`          | Vitest (`test:watch` em modo watch)                                      |
-| `npm run test:e2e`  | Playwright, desktop + celular                                            |
-| `npm run check`     | format:check + lint + typecheck + test + build (critério de fim de fase) |
+| Comando                                          | O que faz                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| `npm run dev`                                    | Servidor de desenvolvimento (http://localhost:3000)                      |
+| `npm run build`                                  | Build de produção                                                        |
+| `npm run lint`                                   | ESLint (`lint:fix` corrige)                                              |
+| `npm run format`                                 | Prettier com ordenação de classes Tailwind (`format:check` só verifica)  |
+| `npm run typecheck`                              | Gera os tipos de rota e roda `tsc --noEmit`                              |
+| `npm test`                                       | Vitest (`test:watch` em modo watch)                                      |
+| `npm run test:e2e`                               | Playwright, desktop + celular                                            |
+| `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase) |
+| `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando            |
 
 Na nuvem do Claude Code, o e2e usa o Chromium pré-instalado:
 

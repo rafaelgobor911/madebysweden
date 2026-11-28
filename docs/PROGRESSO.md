@@ -27,6 +27,8 @@
 - [x] Esqueleto rodando: Next.js com layout vazio (cabeçalho com o menu do ecossistema, rodapé com o aviso de independência), `noindex` até o lançamento, validação de variáveis de ambiente, CI.
 - [x] `npm run check` (format, lint, tipos, 6 testes de unidade, build) e `npm run test:e2e` (10 testes: 5 no desktop e 5 no celular, com axe WCAG 2.1 AA).
 
+- [x] Prévia publicada para revisão sem terminal: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4 (gerada por `npm run preview:export`).
+
 ### Pendências
 
 - Respostas do Rafa às perguntas P1–P9 (`ARQUITETURA.md`, seção 15).
