@@ -52,6 +52,8 @@ export const publicEnvSchema = z.object({
   /** Supabase project (Auth and public Storage URLs). Without it, media are served from /media locally. */
   NEXT_PUBLIC_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
+  /** Previews and staging: shows the "fictitious data" banner and allows the test login. */
+  NEXT_PUBLIC_DEMO_MODE: flag("false"),
 });
 
 const optionalString = z.preprocess(blankToUndefined, z.string().min(1).optional());
@@ -73,6 +75,29 @@ export const serverEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
   /** >= 32 random characters; protects /api/cron/<job>. */
   CRON_SECRET: optionalSecret,
+  /** >= 32 random characters; signs test sessions (and, later, hashes IPs). */
+  HASH_SALT: optionalSecret,
+  /** E-mails that are always admins (comma separated). Other roles live in mbs.profiles. */
+  ADMIN_EMAILS: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .optional()
+      .transform((raw) =>
+        (raw ?? "")
+          .split(",")
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.email())),
+  ),
+  /**
+   * Test-only login (e2e, staging review): signs in as this e-mail without Google.
+   * Works only with NEXT_PUBLIC_DEMO_MODE on and outside Vercel production.
+   */
+  ADMIN_TEST_LOGIN_EMAIL: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
+  /** When set, the whole site asks for this password (Basic Auth): staging until launch (D-12). */
+  STAGING_PASSWORD: optionalString,
   /** Set by Vercel: "production", "preview" or "development". */
   VERCEL_ENV: z.preprocess(blankToUndefined, z.string().optional()),
 });

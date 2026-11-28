@@ -1,0 +1,60 @@
+/**
+ * Runs before every page:
+ *
+ * - Staging password (D-12): with STAGING_PASSWORD set, the whole site asks for
+ *   it (Basic Auth). The cron route keeps its own CRON_SECRET check.
+ * - Admin panel: keeps it out of search engines and refreshes the Supabase Auth
+ *   session cookie (Server Components cannot write cookies). Authorization itself
+ *   happens in every page and Server Action (requireStaff), never here.
+ */
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+
+import { stagingAuthorized } from "@/lib/admin/access";
+
+export async function proxy(request: NextRequest) {
+  const password = process.env.STAGING_PASSWORD?.trim();
+  const path = request.nextUrl.pathname;
+  if (
+    password &&
+    !path.startsWith("/api/cron/") &&
+    !stagingAuthorized(request.headers.get("authorization"), password)
+  ) {
+    return new NextResponse("Ambiente de testes do Made by Sweden: peça a senha ao Rafa.", {
+      status: 401,
+      headers: { "WWW-Authenticate": 'Basic realm="Made by Sweden (staging)", charset="UTF-8"' },
+    });
+  }
+
+  if (!path.startsWith("/admin")) return NextResponse.next();
+
+  let response = NextResponse.next({ request });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (url && key) {
+    const supabase = createServerClient(url, key, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll(cookiesToSet, headers) {
+          for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+          response = NextResponse.next({ request });
+          for (const { name, value, options } of cookiesToSet)
+            response.cookies.set(name, value, options);
+          for (const [header, value] of Object.entries(headers))
+            response.headers.set(header, value);
+        },
+      },
+    });
+    try {
+      await supabase.auth.getUser();
+    } catch {
+      // Auth server unreachable: pages treat the visitor as signed out.
+    }
+  }
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

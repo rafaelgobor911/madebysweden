@@ -19,6 +19,7 @@ describe("parsePublicEnv", () => {
       NEXT_PUBLIC_ALLOW_INDEXING: false,
       NEXT_PUBLIC_SUPABASE_URL: undefined,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: undefined,
+      NEXT_PUBLIC_DEMO_MODE: false,
     });
   });
 
