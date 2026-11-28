@@ -77,7 +77,12 @@ export const currentStaff = cache(async function currentStaff(): Promise<Staff |
   const session = await signedIn();
   if (!session) return null;
   const profile = await ensureProfile(db(), session);
-  const role = effectiveRole(session.email, serverEnv().ADMIN_EMAILS, profile.role);
+  // The test login exists only for review (demo mode, never production): it is
+  // always an administrator, so staging needs no extra ADMIN_EMAILS entry.
+  const role =
+    session.via === "test"
+      ? "admin"
+      : effectiveRole(session.email, serverEnv().ADMIN_EMAILS, profile.role);
   if (role === "user") return null;
   return {
     profileId: profile.id,

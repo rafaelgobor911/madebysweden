@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:vercel": "tsx scripts/db/cli.ts prepare-staging && next build",
     "start": "next start",
     "lint": "eslint",
     "lint:fix": "eslint --fix",

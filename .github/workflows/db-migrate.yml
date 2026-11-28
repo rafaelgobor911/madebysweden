@@ -1,8 +1,8 @@
-# Applies MBS migrations (schema `mbs` only) to a remote database.
-# Needs the repository secret MIGRATION_DATABASE_URL (Supabase → Connect →
-# Session pooler, port 5432). Run first without "apply" to list what is pending.
-# "seed" loads the fictitious data: staging only (the CLI refuses the shared
-# production project, which holds Buy My Volvo).
+# Applies MBS migrations (schema `mbs` only) to the production database, by
+# hand and only with Rafa's authorization. Needs the repository secret
+# MIGRATION_DATABASE_URL (Supabase → Connect → Session pooler, port 5432). Run
+# first without "apply" to list what is pending. Staging does not use this:
+# its Vercel build migrates and seeds the staging database (D-55).
 name: "Banco: migrations"
 
 on:
@@ -10,10 +10,6 @@ on:
     inputs:
       apply:
         description: "Aplicar (sem marcar, só lista as pendentes)"
-        type: boolean
-        default: false
-      seed:
-        description: "Carregar os dados fictícios (só no staging)"
         type: boolean
         default: false
 
@@ -39,7 +35,3 @@ jobs:
       - run: npm run db:status
       - if: ${{ inputs.apply }}
         run: npm run db:migrate
-      - if: ${{ inputs.apply && inputs.seed }}
-        run: npm run db:seed
-        env:
-          MBS_ALLOW_REMOTE_SEED: staging

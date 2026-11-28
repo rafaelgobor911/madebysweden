@@ -1,0 +1,99 @@
+# Staging: passo a passo (sem terminal)
+
+O staging é o site de testes: igual ao de verdade, com dados de exemplo, protegido por senha e fora do Google. É nele que você escreve, agenda e publica matérias para revisar cada fase. Leva uns 20 minutos, uma vez só.
+
+**Antes de começar:** use as mesmas contas do BMV (Supabase, Vercel e GitHub). Os valores secretos (senhas e chaves) vão direto do Supabase para a Vercel. Guarde-os no seu gerenciador de senhas, **nunca no chat**.
+
+## 1. Supabase: banco do staging
+
+1. Entre em [supabase.com](https://supabase.com/dashboard) e clique em **New project**.
+2. Preencha:
+   - **Name:** `madebysweden-staging`
+   - **Database password:** crie uma senha **só com letras e números** (sem `#`, `/`, `?`, `@`) e guarde-a.
+   - **Region:** East US (North Virginia), a mesma do BMV.
+   - Plano **Free**.
+3. Clique em **Create new project** e espere uns 2 minutos.
+4. Clique no botão **Connect** (no topo):
+   - Aba **Connection String**, opção **Transaction pooler** (porta 6543): copie o endereço que começa com `postgresql://` e troque `[YOUR-PASSWORD]` (com os colchetes) pela senha do passo 2. Esse é o **DATABASE_URL**.
+   - Aba **App Frameworks**, **Next.js**: copie o valor de `NEXT_PUBLIC_SUPABASE_URL` e o da chave pública (`NEXT_PUBLIC_SUPABASE_ANON_KEY` ou `..._PUBLISHABLE_KEY`).
+5. Em **Project Settings → API Keys**, copie a chave **service_role** (pode estar na aba **Legacy API Keys**). Se a tela mostrar só **Secret keys**, copie uma secret key. Essa é a **SUPABASE_SERVICE_ROLE_KEY**: ela dá acesso total ao banco de testes.
+
+Se o Supabase avisar que você chegou ao limite de projetos gratuitos, pare aqui e me avise.
+
+Não é preciso criar tabelas nem rodar nada: o primeiro deploy do staging monta o banco e carrega os dados de exemplo sozinho.
+
+## 2. Vercel: importar o projeto
+
+1. Entre em [vercel.com](https://vercel.com) com o GitHub.
+2. **Add New… → Project** e clique em **Import** ao lado de `madebysweden`. Se ele não aparecer, clique em **Adjust GitHub App Permissions** e libere o repositório.
+3. Na tela seguinte, não mude nada e clique em **Deploy**.
+
+A Vercel vai publicar a `main` atual (o site da Fase 1, com dados fictícios) num endereço `.vercel.app`. Isso é esperado:
+
+- o endereço não é o madebysweden.com.br e fica fora do Google;
+- depois que você aprovar a Fase 2, a `main` para de publicar até o lançamento.
+
+## 3. Vercel: variáveis do staging
+
+Em **Settings → Environment Variables**, adicione as variáveis abaixo. Em cada uma, em **Environments**, deixe marcado **só Preview** (desmarque Production e Development).
+
+Dica: a Vercel aceita colar várias de uma vez. Monte o bloco abaixo no seu gerenciador de senhas, preencha e cole no campo **Key**.
+
+```
+DATABASE_URL=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+HASH_SALT=
+CRON_SECRET=
+ADMIN_EMAILS=
+STAGING_PASSWORD=
+NEXT_PUBLIC_DEMO_MODE=true
+ADMIN_TEST_LOGIN_EMAIL=teste@madebysweden.com.br
+```
+
+| Variável                                                    | O que colocar                                                                                                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                              | O endereço do passo 1.4 (Transaction pooler, já com a senha)                                                                                        |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Os dois valores do passo 1.4                                                                                                                        |
+| `SUPABASE_SERVICE_ROLE_KEY`                                 | A chave do passo 1.5                                                                                                                                |
+| `HASH_SALT`                                                 | Uma senha aleatória de **40 caracteres ou mais**, só letras e números (use o gerador do seu gerenciador de senhas)                                  |
+| `CRON_SECRET`                                               | Outra senha aleatória de 40 caracteres ou mais, diferente da anterior                                                                               |
+| `ADMIN_EMAILS`                                              | O seu e-mail (será administrador quando o login com Google estiver ligado)                                                                          |
+| `STAGING_PASSWORD`                                          | A senha que o navegador vai pedir para abrir o staging. Escolha uma fácil de digitar no celular                                                     |
+| `NEXT_PUBLIC_DEMO_MODE`                                     | `true`: mostra a faixa "dados fictícios" e libera o login de teste                                                                                  |
+| `ADMIN_TEST_LOGIN_EMAIL`                                    | `teste@madebysweden.com.br`: o botão "Entrar com o login de teste" entra no painel como administrador. Não precisa existir; nenhum e-mail é enviado |
+
+## 4. Vercel: liberar o acesso
+
+Em **Settings → Deployment Protection**, desligue **Vercel Authentication** e salve.
+
+O staging continua protegido pela senha `STAGING_PASSWORD`. Sem esse passo, as tarefas agendadas não conseguem chamar o site.
+
+## 5. Publicar o staging
+
+Me avise aqui no chat. Eu atualizo o branch `staging` e a Vercel publica.
+
+Depois disso, o endereço aparece em **Deployments**, na linha do branch `staging`. Ele termina em `-git-staging-….vercel.app` e não muda nas próximas fases.
+
+## 6. Testar
+
+1. Abra o endereço. O navegador pede usuário e senha: use qualquer usuário e a `STAGING_PASSWORD`.
+2. Vá a `/admin`, clique em **Entrar com o login de teste** e escreva, agende e publique uma matéria com imagens.
+
+## 7. Tarefas agendadas (opcional, recomendado)
+
+Elas confirmam os agendados a cada 15 minutos e mantêm o Supabase gratuito acordado: ele pausa depois de 7 dias sem uso.
+
+Os agendados aparecem na hora certa mesmo sem as tarefas.
+
+No GitHub, em `rafaelgobor911/madebysweden` → **Settings → Secrets and variables → Actions**:
+
+- Aba **Secrets → New repository secret**: `CRON_SECRET`, com o mesmo valor da Vercel.
+- Aba **Variables → New repository variable**: `SITE_URL`, com o endereço do staging (passo 5), começando com `https://`.
+
+## 8. Endereço próprio (opcional, depois)
+
+Se quiser `staging.madebysweden.com.br`, me avise: são dois passos, um na Vercel e um no DNS da Hostinger.
+
+O login com Google no painel também fica para depois. O login de teste basta para revisar.

@@ -81,7 +81,7 @@
 - [x] Biblioteca de mídia: envio de várias imagens, texto alternativo, legenda, crédito e fonte; AVIF e WebP em três tamanhos, sem EXIF/GPS (D-44).
 - [x] Categorias e tags, modelos (texto e motores do hub), pessoas e papéis, configurações (liga/desliga dos anúncios, D-20).
 - [x] Painel no celular sem rolagem horizontal, com "Sair" visível.
-- [x] Staging preparado no código: senha do site (D-12), faixa de dados fictícios, workflows de migrations e tarefas (D-49). **Falta o Rafa criar o projeto na Vercel e o Supabase de staging** (passo a passo no relatório da fase).
+- [x] Staging preparado no código: senha do site (D-12), faixa de dados fictícios, workflows de migrations e tarefas (D-49). **Falta o Rafa criar o projeto na Vercel e o Supabase de staging** (passo a passo em `docs/STAGING.md`; o build da Vercel monta o banco do staging sozinho, D-55).
 
 ### Testes
 

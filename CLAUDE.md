@@ -11,7 +11,7 @@ Leia, nesta ordem: `docs/PLANO-MBS.md` (o plano, fases e regras), este arquivo, 
 ## Forma de trabalho
 
 - **Uma fase por vez** (`docs/PLANO-MBS.md`, seção 7). Ao terminar, rode `npm run check` e `npm run test:e2e`, confira as telas no celular e no desktop, entregue o relatório de fase (seção 8 do plano) e **pare até o Rafa aprovar**.
-- **O Rafa revisa sem terminal.** A cada entrega, gere a prévia (`npm run build`, `npm start` e `npm run preview:export`) e publique como artifact privado no claude.ai, sempre no mesmo endereço: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4. Quando houver staging na Vercel, ele substitui a prévia.
+- **O Rafa revisa sem terminal.** A cada entrega, gere a prévia (`npm run build`, `npm start` e `npm run preview:export`) e publique como artifact privado no claude.ai, sempre no mesmo endereço: https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4. Quando houver staging na Vercel, ele substitui a prévia: a cada entrega, atualize o branch `staging` com o branch da fase (`git push origin phase-N:staging`, com `--force-with-lease` quando a fase mudar) e mande o endereço ao Rafa (D-54). A `main` não faz deploy (`vercel.json`, D-53) até o lançamento.
 - Mantenha atualizados: `CLAUDE.md`, `docs/PROGRESSO.md`, `docs/DECISOES.md` e `docs/ARQUITETURA.md`.
 - **Decisões técnicas:** decida, registre em `docs/DECISOES.md` e siga. **Produto, visual ou qualquer coisa que afete o BMV:** pergunte antes.
 - **Idiomas:** converse e documente em **português do Brasil**. Código, identificadores, tabelas, colunas, branches e commits em **inglês**. Interface toda em PT-BR: datas dd/mm/aaaa, moeda R$, fuso `America/Sao_Paulo`.
@@ -39,22 +39,23 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 
 ## Comandos
 
-| Comando                                          | O que faz                                                                               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `npm run dev`                                    | Servidor de desenvolvimento (http://localhost:3000)                                     |
-| `npm run build`                                  | Build de produção                                                                       |
-| `npm run lint`                                   | ESLint (`lint:fix` corrige)                                                             |
-| `npm run format`                                 | Prettier com ordenação de classes Tailwind (`format:check` só verifica)                 |
-| `npm run typecheck`                              | Gera os tipos de rota e roda `tsc --noEmit`                                             |
-| `npm test`                                       | Vitest (`test:watch` em modo watch)                                                     |
-| `npm run test:e2e`                               | Playwright, desktop + celular                                                           |
-| `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase)                |
-| `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando                           |
-| `npm run db:status`                              | Migrations aplicadas e pendentes do banco em `DATABASE_URL`                             |
-| `npm run db:migrate`                             | Aplica as migrations pendentes (`supabase/migrations/`)                                 |
-| `npm run db:seed`                                | Dados de exemplo (recusa o banco do BMV; remoto só com `MBS_ALLOW_REMOTE_SEED=staging`) |
-| `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                               |
-| `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                          |
+| Comando                                          | O que faz                                                                                             |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Servidor de desenvolvimento (http://localhost:3000)                                                   |
+| `npm run build`                                  | Build de produção                                                                                     |
+| `npm run build:vercel`                           | O que a Vercel roda: prepara o banco do staging (só em prévia com modo de demonstração) e faz o build |
+| `npm run lint`                                   | ESLint (`lint:fix` corrige)                                                                           |
+| `npm run format`                                 | Prettier com ordenação de classes Tailwind (`format:check` só verifica)                               |
+| `npm run typecheck`                              | Gera os tipos de rota e roda `tsc --noEmit`                                                           |
+| `npm test`                                       | Vitest (`test:watch` em modo watch)                                                                   |
+| `npm run test:e2e`                               | Playwright, desktop + celular                                                                         |
+| `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase)                              |
+| `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando                                         |
+| `npm run db:status`                              | Migrations aplicadas e pendentes do banco em `DATABASE_URL`                                           |
+| `npm run db:migrate`                             | Aplica as migrations pendentes (`supabase/migrations/`)                                               |
+| `npm run db:seed`                                | Dados de exemplo (recusa o banco do BMV; remoto só com `MBS_ALLOW_REMOTE_SEED=staging`)               |
+| `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                                             |
+| `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                                        |
 
 A partir da Fase 2, o build, o `npm test` e o e2e precisam de um Postgres 16 local: `DATABASE_URL` (com `npm run db:setup` uma vez) e `TEST_DATABASE_URL` (banco descartável, recriado pelos testes de integração). O e2e recria o banco local com o seed antes de rodar e sobe o servidor com o modo de demonstração e o login de teste (`playwright.config.ts`).
 
@@ -90,7 +91,7 @@ tests/
   unit/             testes que não cabem ao lado do código
   stubs/            módulos vazios para os testes
 fixtures/releases/  e-mails de press release anonimizados (Fase 3)
-docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md
+docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging)
 .github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
 ```
 

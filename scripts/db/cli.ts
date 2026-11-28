@@ -5,6 +5,10 @@
  *   seed     fictitious data (local and staging only)
  *   setup    migrate + seed
  *   reset    local only: drop schema mbs, migrate and seed again
+ *
+ * Vercel build step (vercel.json → npm run build:vercel):
+ *   prepare-staging  previews in demo mode (staging): migrate and, when the
+ *                    database has no posts yet, seed. Anything else: no-op.
  */
 import {
   connect,
@@ -20,9 +24,12 @@ import { seed } from "./seed";
 loadLocalEnv();
 const command = process.argv[2];
 const url = process.env.DATABASE_URL ?? "";
-const sql = connect(url);
+let client: ReturnType<typeof connect> | null = null;
+// Lazy: prepare-staging must not need a database when it has nothing to do.
+const db = () => (client ??= connect(url));
 
 async function guardSeed() {
+  const sql = db();
   if (await isSharedProduction(sql)) {
     throw new Error(
       "Refusing to seed: this database holds Buy My Volvo (shared production project).",
@@ -33,7 +40,33 @@ async function guardSeed() {
   }
 }
 
+const isStagingBuild = () =>
+  process.env.VERCEL_ENV === "preview" &&
+  ["true", "1"].includes(process.env.NEXT_PUBLIC_DEMO_MODE?.trim() ?? "");
+
 async function main() {
+  if (command === "prepare-staging") {
+    if (!isStagingBuild()) {
+      console.log("• not a staging build (Vercel preview in demo mode): database untouched");
+      return;
+    }
+    const sql = db();
+    if (await isSharedProduction(sql)) {
+      throw new Error(
+        "Refusing to prepare staging: DATABASE_URL points to the shared production project (Buy My Volvo).",
+      );
+    }
+    await migrate(sql);
+    const [{ posts } = { posts: 0 }] = await sql<{ posts: number }[]>`
+      select count(*)::int as posts from mbs.posts`;
+    if (posts > 0) {
+      console.log(`• staging already has ${posts} posts: seed skipped`);
+      return;
+    }
+    await seed(sql);
+    return;
+  }
+  const sql = db();
   switch (command) {
     case "status": {
       const pending = await pendingMigrations(sql);
@@ -62,7 +95,9 @@ async function main() {
       await seed(sql);
       break;
     default:
-      console.error("Usage: npm run db:<status|migrate|seed|setup|reset>");
+      console.error(
+        "Usage: npm run db:<status|migrate|seed|setup|reset> (or cli.ts prepare-staging)",
+      );
       process.exitCode = 1;
   }
 }
@@ -72,4 +107,4 @@ main()
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
-  .finally(() => sql.end());
+  .finally(() => client?.end());

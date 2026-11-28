@@ -89,16 +89,16 @@ Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com 
 
 ### Ambientes
 
-| Ambiente | Onde                                                                          | Banco                                                    | Proteção                                          |
-| -------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
-| Local    | `npm run dev`                                                                 | Postgres 16 local com o bootstrap dos papéis do Supabase | —                                                 |
-| Staging  | Prévia da Vercel do branch da fase, com domínio `staging.madebysweden.com.br` | Projeto Supabase separado, só com dados fictícios        | Senha (Basic Auth no `proxy.ts`) e `noindex`      |
-| Produção | Vercel, branch `main`, `madebysweden.com.br`                                  | Supabase de produção (o do BMV)                          | Deploy em produção **só com autorização do Rafa** |
+| Ambiente | Onde                                                                                                                         | Banco                                                    | Proteção                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
+| Local    | `npm run dev`                                                                                                                | Postgres 16 local com o bootstrap dos papéis do Supabase | —                                                 |
+| Staging  | Prévia da Vercel do branch `staging`, que acompanha a fase em revisão (D-54); domínio `staging.madebysweden.com.br` opcional | Projeto Supabase separado, só com dados fictícios        | Senha (Basic Auth no `proxy.ts`) e `noindex`      |
+| Produção | Vercel, branch `main`, `madebysweden.com.br`                                                                                 | Supabase de produção (o do BMV)                          | Deploy em produção **só com autorização do Rafa** |
 
 - O site inteiro fica `noindex` (e o `robots.txt` bloqueia tudo) enquanto `NEXT_PUBLIC_ALLOW_INDEXING` não for `true`. Isso já está no esqueleto.
 - Migrations de produção por workflow manual, como o `db-migrate.yml` do BMV; o seed fictício nunca vai para produção.
 - Build de produção que falha com configuração perigosa (modo de demonstração, login de teste, segredo faltando), como o `lib/env/production.ts` do BMV: feito na Fase 2 (D-52).
-- Staging (Fase 2): `NEXT_PUBLIC_DEMO_MODE=true` (faixa "dados fictícios" e login de teste do painel), `STAGING_PASSWORD` (senha do site inteiro) e banco Supabase próprio com o seed. Passo a passo no relatório da Fase 2.
+- Staging (Fase 2): `NEXT_PUBLIC_DEMO_MODE=true` (faixa "dados fictícios" e login de teste do painel), `STAGING_PASSWORD` (senha do site inteiro) e banco Supabase próprio com o seed. Passo a passo em `docs/STAGING.md`.
 - Git: um branch por fase (`phase-0`, `phase-1`…), merge na `main` depois da aprovação.
 
 ## 5. Um app, e o que se compartilha com o BMV
