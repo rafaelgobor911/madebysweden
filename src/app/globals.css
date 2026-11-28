@@ -224,4 +224,28 @@
   .prose-mbs strong {
     font-weight: 700;
   }
+
+  /* Admin editor (TipTap) */
+  .ProseMirror .mbs-editor-figure img {
+    max-height: 20rem;
+    width: auto;
+  }
+  .ProseMirror .mbs-editor-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .ProseMirror .mbs-editor-gallery img {
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .ProseMirror .mbs-editor-embed {
+    border: 2px dashed var(--input);
+    padding: 1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .ProseMirror-selectednode {
+    outline: 3px solid var(--ring);
+  }
 }

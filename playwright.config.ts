@@ -29,5 +29,16 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Throwaway test values: the admin test login works only with demo mode on
+    // (never in production) and signs its cookie with HASH_SALT.
+    env: {
+      NEXT_PUBLIC_DEMO_MODE: "true",
+      HASH_SALT: process.env.HASH_SALT || "e2e-only-salt-not-a-secret-0000000000",
+      ADMIN_EMAILS: "admin.teste@example.com",
+      ADMIN_TEST_LOGIN_EMAIL: "admin.teste@example.com",
+      CRON_SECRET: process.env.CRON_SECRET || "e2e-only-cron-secret-not-a-secret-000000",
+      NEXT_PUBLIC_SUPABASE_URL: "",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+    },
   },
 });

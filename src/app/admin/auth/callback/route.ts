@@ -4,7 +4,7 @@
  * template, works in any browser) and `code` (PKCE).
  */
 import type { EmailOtpType } from "@supabase/supabase-js";
-import type { NextRequest } from "next/server";
+import { connection, type NextRequest } from "next/server";
 
 import { supabaseConfigured, supabaseServer } from "@/lib/admin/supabase";
 
@@ -14,6 +14,8 @@ const go = (path: string) =>
   new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
 
 export async function GET(request: NextRequest) {
+  // Always at request time (never prerendered), even where Supabase is not configured.
+  await connection();
   if (!supabaseConfigured()) return go("/admin/entrar?erro=indisponivel");
   const params = request.nextUrl.searchParams;
   const supabase = await supabaseServer();
