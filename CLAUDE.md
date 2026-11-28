@@ -1,0 +1,90 @@
+@AGENTS.md
+
+# CLAUDE.md: convenções do projeto
+
+**Made by Sweden (MBS)**, madebysweden.com.br: portal independente de entusiastas Volvo no Brasil, com notícias, matérias, guias técnicos, hubs por modelo, fórum completo e classificados de peças. Marca-mãe do ecossistema que inclui o **Buy My Volvo (BMV)**, buymyvolvo.com.br (repositório `rafaelgobor911/buymyvolvo`). Dono do projeto: Rafa (Instagram @madebysweden.br).
+
+## Antes de começar qualquer sessão
+
+Leia, nesta ordem: `docs/PLANO-MBS.md` (o plano, fases e regras), este arquivo, `docs/PROGRESSO.md` (onde estamos) e, conforme a tarefa, `docs/ARQUITETURA.md` e `docs/DECISOES.md`.
+
+## Forma de trabalho
+
+- **Uma fase por vez** (`docs/PLANO-MBS.md`, seção 7). Ao terminar, rode `npm run check` e `npm run test:e2e`, confira as telas no celular e no desktop, entregue o relatório de fase (seção 8 do plano) e **pare até o Rafa aprovar**.
+- Mantenha atualizados: `CLAUDE.md`, `docs/PROGRESSO.md`, `docs/DECISOES.md` e `docs/ARQUITETURA.md`.
+- **Decisões técnicas:** decida, registre em `docs/DECISOES.md` e siga. **Produto, visual ou qualquer coisa que afete o BMV:** pergunte antes.
+- **Idiomas:** converse e documente em **português do Brasil**. Código, identificadores, tabelas, colunas, branches e commits em **inglês**. Interface toda em PT-BR: datas dd/mm/aaaa, moeda R$, fuso `America/Sao_Paulo`.
+- Um branch por fase (`phase-0`, `phase-1`…), commits pequenos e descritivos, merge na `main` depois da aprovação. **Nada vai para produção sem autorização do Rafa.**
+- Dados de exemplo realistas (seeds) a cada fase, para o Rafa revisar navegando.
+- Testes automatizados nas partes críticas: pipeline de releases, autenticação, permissões, moderação.
+- Evite dependências pesadas; justifique cada dependência nova em `docs/DECISOES.md`.
+
+## O BMV é somente leitura
+
+- Leia o BMV para aprender e integrar, mas **não altere o código nem a configuração dele** sem autorização explícita do Rafa (vale também para o projeto do Supabase e a Vercel do BMV).
+- Achou algo no BMV que parece bug ou que vai atrapalhar a integração? Anote em `docs/OBSERVACOES-BMV.md`; não corrija.
+- Para ler: `git clone --depth 1 https://github.com/rafaelgobor911/buymyvolvo` fora deste repositório.
+
+## Stack
+
+Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
+
+- **Next.js 16** (App Router, TypeScript estrito, Server Components). `cacheComponents` e `partialPrefetching` ligados: os dados são dinâmicos por padrão e o cache é opt-in com `"use cache"`. **Antes de usar uma API do Next, leia o guia em `node_modules/next/dist/docs/`**: esta versão difere do que você conhece. `middleware` agora se chama `proxy`.
+- **Tailwind CSS v4** (loader `@tailwindcss/turbopack` no `next.config.ts`, sem PostCSS). **shadcn/ui** `base-nova` (Base UI, não Radix) entra na Fase 1. Tokens de cor em `src/app/globals.css`.
+- **Supabase** (Postgres, Auth, Storage), SQL direto com o driver `postgres`, sem ORM (a partir da Fase 2). Todas as tabelas no **schema `mbs`**; nunca crie nem altere nada no schema `public`, que é do BMV (D-07).
+- **IA:** SDK da Anthropic, modelo em variável de ambiente, structured outputs + Zod. Antes de mexer no código da API, carregue a skill `claude-api`.
+- **Testes:** Vitest (`*.test.ts` ao lado do código; `tests/unit/`) e Playwright (`tests/e2e/`, projetos `desktop` e `mobile`, com axe WCAG 2.1 AA).
+
+## Comandos
+
+| Comando             | O que faz                                                                |
+| ------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`       | Servidor de desenvolvimento (http://localhost:3000)                      |
+| `npm run build`     | Build de produção                                                        |
+| `npm run lint`      | ESLint (`lint:fix` corrige)                                              |
+| `npm run format`    | Prettier com ordenação de classes Tailwind (`format:check` só verifica)  |
+| `npm run typecheck` | Gera os tipos de rota e roda `tsc --noEmit`                              |
+| `npm test`          | Vitest (`test:watch` em modo watch)                                      |
+| `npm run test:e2e`  | Playwright, desktop + celular                                            |
+| `npm run check`     | format:check + lint + typecheck + test + build (critério de fim de fase) |
+
+Na nuvem do Claude Code, o e2e usa o Chromium pré-instalado:
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
+```
+
+## Estrutura
+
+```
+src/
+  app/              rotas (Fase 0: /, /forum provisório, 404, robots.txt)
+  components/       cabeçalho, rodapé e blocos do site
+  lib/
+    env/            validação das variáveis (schema.ts, public.ts, server.ts)
+    site.ts         nome, endereços, menu do ecossistema e aviso de independência
+tests/
+  e2e/              Playwright (desktop + celular)
+  stubs/            módulos vazios para os testes
+docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md
+.github/workflows/  ci.yml
+```
+
+## Variáveis de ambiente
+
+- Segredos **só** em variáveis de ambiente. **Nunca** commite `.env*` (o `.gitignore` bloqueia). Mantenha o `.env.example` atualizado a cada variável nova.
+- Públicas (`NEXT_PUBLIC_*`) passam por `src/lib/env/public.ts`, com referência literal (o Next precisa disso para inlinar). Segredos passam por `serverEnv()` em `src/lib/env/server.ts`, que importa `server-only`.
+- Cada módulo exige o que usa com `requireKeys(serverEnv(), [...])`, que lista com clareza o que falta.
+- `NEXT_PUBLIC_ALLOW_INDEXING=true` só em produção, no lançamento. Sem ela, o site inteiro é `noindex` e o `robots.txt` bloqueia tudo.
+
+## Regras inegociáveis
+
+1. **Site independente.** Nada de logo da Volvo (Iron Mark), wordmark, fontes proprietárias (Volvo Novum, Volvo Broad) ou qualquer coisa que faça o site parecer oficial. Uso da marca só descritivo.
+2. **Aviso de independência no rodapé de todas as páginas** (`site.independenceNotice`): sem vínculo com a Volvo Car Corporation ou a Volvo Car Brasil, marcas dos seus titulares. Há teste e2e para isso.
+3. **Imagens de press releases** sempre com crédito ("Foto: Volvo Cars / divulgação") e link para a fonte original.
+4. **O pipeline de releases nunca publica sozinho:** tudo entra como rascunho para revisão humana.
+5. **BMV somente leitura** (seção acima).
+6. **LGPD:** dado pessoal mínimo; IP só em hash com salt; uploads sem EXIF/GPS; exportar e excluir conta; analytics só com consentimento.
+7. **Acessibilidade WCAG 2.1 AA** e mobile-first: contraste, foco visível, texto alternativo, teclado, alvos de toque de 44px no celular.
+8. Textos jurídicos (termos, privacidade, regras) são **rascunhos para revisão de advogado**.
+9. Não invente dados (especificações, preços, números de comunidade) sem fonte.

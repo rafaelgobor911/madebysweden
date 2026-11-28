@@ -1,0 +1,33 @@
+# Progresso
+
+| Fase | Escopo                                            | Situação                                     |
+| ---- | ------------------------------------------------- | -------------------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | entregue em 28/11/2026, aguardando aprovação |
+| 1    | Identidade visual e design system                 | —                                            |
+| 2    | Portal de conteúdo e painel                       | —                                            |
+| 3    | Pipeline de press releases                        | —                                            |
+| 4    | Contas, perfis e garagem                          | —                                            |
+| 5    | Fórum (núcleo)                                    | —                                            |
+| 6    | Moderação, antispam e reputação                   | —                                            |
+| 7    | Classificados de peças e integração com o BMV     | —                                            |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                            |
+| 9    | Pré-lançamento e lançamento                       | —                                            |
+
+## Fase 0 (branch `phase-0`)
+
+### Feito
+
+- [x] Leitura completa do BMV (somente leitura): stack, banco, autenticação, deploy, design, convenções e pendências. Resumo em `ARQUITETURA.md`, seção 2; pontos de atenção em `OBSERVACOES-BMV.md`.
+- [ ] Levantamento da Hostinger: **não foi possível** (a rede da sessão não alcança a Hostinger e não há acesso ao hPanel). Perguntas P1 e P2.
+- [x] Proposta de stack, hospedagem, ambientes, app único, conta única e integração com o BMV.
+- [x] Estrutura de URLs, mapa do site, lista de páginas e agrupamento dos subfóruns.
+- [x] Modelo de dados de alto nível.
+- [x] Riscos e perguntas.
+- [x] `CLAUDE.md`, `docs/ARQUITETURA.md`, `docs/DECISOES.md`, `docs/PROGRESSO.md`, `docs/OBSERVACOES-BMV.md`.
+- [x] Esqueleto rodando: Next.js com layout vazio (cabeçalho com o menu do ecossistema, rodapé com o aviso de independência), `noindex` até o lançamento, validação de variáveis de ambiente, CI.
+- [x] `npm run check` (format, lint, tipos, 6 testes de unidade, build) e `npm run test:e2e` (10 testes: 5 no desktop e 5 no celular, com axe WCAG 2.1 AA).
+
+### Pendências
+
+- Respostas do Rafa às perguntas P1–P9 (`ARQUITETURA.md`, seção 15).
+- Enviar o código para o repositório do GitHub (P4). Até lá, ele só existe nesta sessão.

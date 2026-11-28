@@ -1,0 +1,351 @@
+# Arquitetura do Made by Sweden
+
+> **Status:** proposta da Fase 0, de 28/11/2026, aguardando a aprovação do Rafa.
+> Os itens marcados com **⚑** dependem de uma resposta dele (lista na seção 15).
+> As decisões e os motivos ficam em [`DECISOES.md`](DECISOES.md).
+
+## 1. Visão geral
+
+```
+                    madebysweden.com.br  (DNS na Hostinger)
+                               │
+                 ┌─────────────▼──────────────┐
+                 │  App Next.js do MBS (Vercel)│   buymyvolvo.com.br (Vercel)
+                 │  portal · fórum · peças ·   │   app Next.js do BMV
+                 │  contas · painel /admin     │   (outro repositório, intocado)
+                 └──────┬──────────────┬──────┘            │
+                        │              │                   │
+             SQL direto │              │ /api/cron/<job>   │
+                        ▼              │ (agendador)       │
+        ┌───────────────────────────────────────────────────▼─────┐
+        │ Supabase  (proposta ⚑: o mesmo projeto do BMV)           │
+        │  auth.users: conta única do ecossistema                  │
+        │  schema mbs: todas as tabelas do MBS                     │
+        │  schema public: tabelas do BMV (o MBS só lê anúncios     │
+        │  públicos, com o papel anon e as mesmas regras do site)  │
+        │  Storage: imagens do MBS em bucket próprio               │
+        └──────────────────────────────────────────────────────────┘
+                        ▲                        ▲
+     IMAP (a cada 15 min)│                        │ API da Anthropic
+   releases@madebysweden │                        │ (tradução e sugestões)
+   (e-mail da Hostinger) │                        │
+```
+
+Um único app Next.js serve o portal, o fórum, os classificados de peças, as contas e o painel administrativo. O BMV continua um app separado, com o próprio repositório e o próprio deploy. Os dois sites se ligam pela conta única, pelos carros do BMV nos hubs de modelo e pelo visual de família.
+
+## 2. O que o BMV ensina
+
+Li o repositório `rafaelgobor911/buymyvolvo` inteiro (código, migrations, `CLAUDE.md`, `docs/plano.md`, `RUNBOOK.md`, `DESIGN.md`, `PRODUCT.md`). Somente leitura; nada foi alterado.
+
+| Tema              | BMV hoje                                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack             | Next.js 16.4 (App Router, Cache Components), TypeScript estrito, Tailwind v4, shadcn/ui `base-nova` (Base UI), Zod                           |
+| Dados             | Supabase: Postgres com SQL direto (driver `postgres`, sem ORM), RLS em toda tabela, grants por coluna, leituras públicas como `anon`         |
+| Contas            | Supabase Auth: Google e link por e-mail; admin por `ADMIN_EMAILS`; login de teste só em modo de prévia                                       |
+| Hospedagem        | **Vercel Hobby** (`iad1`) + Supabase (`us-east-1`). **A Hostinger guarda só o DNS** do `buymyvolvo.com.br`                                   |
+| Tarefas           | Rotas `/api/cron/<job>` com `CRON_SECRET`, chamadas de hora em hora pelo GitHub Actions; trava, registro em `job_runs`, ensaio (`dry-run`)   |
+| IA                | SDK da Anthropic, modelo em variável, structured outputs + Zod, prompt de sistema em cache, custo registrado por execução                    |
+| Imagens           | `sharp` no servidor: gira, reduz, grava WebP (1600 e 640 px) sem EXIF/GPS; Supabase Storage                                                  |
+| Qualidade         | Vitest, Playwright (desktop + celular) com axe (WCAG 2.1 AA, claro e escuro); `npm run check` como critério de fim de fase                   |
+| Visual            | Neutros frios + um acento (Azul Fiorde), Geist, sem sombras nos cards, alvos de toque de 44px, claro e escuro. Fonte da verdade: `DESIGN.md` |
+| Forma de trabalho | Fases com aprovação, código e commits em inglês, interface em PT-BR, `audit_log` em toda escrita do admin                                    |
+
+O MBS adota tudo isso. Os pontos que podem atrapalhar a integração estão em [`OBSERVACOES-BMV.md`](OBSERVACOES-BMV.md).
+
+## 3. Stack
+
+Mesma stack e mesmas convenções do BMV (regra principal do plano). O fórum não pede nada que ela não atenda.
+
+| Camada      | Escolha                                                                                         | Observação                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| App         | Next.js 16.4.5, React 19.3, TypeScript estrito                                                  | Mesmas versões do BMV (o `package-lock.json` partiu do dele)              |
+| Estilo      | Tailwind v4 + shadcn/ui `base-nova` (Base UI)                                                   | shadcn entra na Fase 1, com o design system                               |
+| Banco       | Postgres no Supabase, SQL direto com `postgres`, migrations em `supabase/migrations/`           | Todas as tabelas no schema `mbs` (seção 5)                                |
+| Contas      | Supabase Auth: e-mail e senha com confirmação, Google                                           | Conta única com o BMV (seção 5) ⚑                                         |
+| Busca       | Postgres full-text + `unaccent` + `pg_trgm`                                                     | Como no BMV; filtros por modelo, motor, categoria, "resolvido"            |
+| Editor rico | TipTap (ProseMirror), carregado só no painel e no editor do fórum                               | Conteúdo em JSON, HTML sanitizado gerado no servidor. Confirmar na Fase 2 |
+| Imagens     | `sharp` no upload (WebP + AVIF, 3 larguras, sem EXIF), Supabase Storage, `<picture>`/`srcset`   | Não depende da otimização de imagens da Vercel (limite no plano gratuito) |
+| E-mail      | IMAP com `imapflow` + `mailparser` (releases); SMTP para e-mails transacionais                  | Provedor do envio decidido na Fase 4 (seção 11)                           |
+| IA          | SDK da Anthropic, modelo em `ANTHROPIC_MODEL_TRANSLATION`, structured outputs + Zod             | Modelo padrão e custo estimado na Fase 3                                  |
+| Testes      | Vitest (unidade e integração com Postgres local), Playwright (desktop + Pixel 7) com axe        |                                                                           |
+| Antispam    | Cloudflare Turnstile, campo armadilha, limites por usuário e por IP (hash com salt, como o BMV) | Fase 6                                                                    |
+
+Dependências novas só com justificativa em `DECISOES.md` (hospedagem com recursos limitados).
+
+## 4. Hospedagem e ambientes
+
+### Proposta ⚑: Vercel + Supabase, como o BMV
+
+O plano previa a Hostinger, mas o BMV não roda nela: roda na Vercel e no Supabase, e a Hostinger guarda só o DNS. Para manter "a mesma stack e as mesmas convenções", proponho o mesmo para o MBS.
+
+| Opção                                  | Prós                                                                                                                            | Contras                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **A. Vercel + Supabase (recomendada)** | Igual ao BMV (mesmo RUNBOOK, mesmos workflows); prévia automática por branch (staging); sem servidor para manter; começa grátis | Vercel Hobby é só para uso não comercial (anúncios ou patrocínio exigem o Pro, US$ 20/mês); limites do Supabase gratuito (500 MB de banco, 1 GB de arquivos) |
+| B. Node.js na hospedagem da Hostinger  | Usa um plano que talvez já esteja pago                                                                                          | Deploy diferente do BMV, sem prévias por branch, limites de memória e processos de hospedagem compartilhada, Next 16 pouco testado nesse ambiente            |
+| C. VPS da Hostinger (Docker)           | Controle total, custo fixo                                                                                                      | Atualizações, segurança e backups por nossa conta: trabalho contínuo para um projeto de uma pessoa                                                           |
+
+Na opção A, a Hostinger continua com o **DNS** de `madebysweden.com.br` e com o **e-mail** (`releases@`, lido por IMAP, e talvez o envio por SMTP).
+
+**Não consegui levantar o plano da Hostinger:** a rede desta sessão não alcança a Hostinger, e não tenho acesso ao hPanel. O que conferir está na pergunta P2 (seção 15). Um detalhe importante: o `docs/PROMPT.md` do BMV diz que **madebysweden.com.br já existe em WordPress, com classificados** (P1).
+
+### Ambientes
+
+| Ambiente | Onde                                                                          | Banco                                                    | Proteção                                          |
+| -------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
+| Local    | `npm run dev`                                                                 | Postgres 16 local com o bootstrap dos papéis do Supabase | —                                                 |
+| Staging  | Prévia da Vercel do branch da fase, com domínio `staging.madebysweden.com.br` | Projeto Supabase separado, só com dados fictícios        | Senha (Basic Auth no `proxy.ts`) e `noindex`      |
+| Produção | Vercel, branch `main`, `madebysweden.com.br`                                  | Supabase de produção ⚑                                   | Deploy em produção **só com autorização do Rafa** |
+
+- O site inteiro fica `noindex` (e o `robots.txt` bloqueia tudo) enquanto `NEXT_PUBLIC_ALLOW_INDEXING` não for `true`. Isso já está no esqueleto.
+- Migrations de produção por workflow manual, como o `db-migrate.yml` do BMV; o seed fictício nunca vai para produção.
+- Build de produção que falha com configuração perigosa (modo de prévia, login de teste, segredo faltando), como o `lib/env/production.ts` do BMV.
+- Git: um branch por fase (`phase-0`, `phase-1`…), merge na `main` depois da aprovação.
+
+## 5. Um app, e o que se compartilha com o BMV
+
+**Um app só** para portal, fórum, peças, contas e painel. Dividir em vários apps duplicaria sessão, layout e deploy sem ganho. O fórum fica em **`madebysweden.com.br/forum`** (diretório, melhor para SEO; não há motivo técnico para subdomínio).
+
+### Conta única ⚑ (decisão que envolve o BMV)
+
+**Proposta: o MBS usa o mesmo projeto Supabase do BMV.**
+
+- Um só `auth.users` para os dois sites: a mesma pessoa tem um só cadastro (e-mail e senha ou Google). O BMV já liga o vendedor ao usuário por `sellers.auth_user_id`.
+- O login vale por domínio (cookies não atravessam domínios): a pessoa entra em cada site com a mesma conta. Um login "de um clique" entre os sites (redirecionamento assinado) pode vir na Fase 7, se aprovado.
+- **Isolamento:** todas as tabelas do MBS no schema `mbs`, com o registro de migrations próprio (`mbs.schema_migrations`). O schema `public` é do BMV: o MBS não cria nem altera nada nele. Um teste do MBS falha se uma migration do MBS citar `public.`.
+- **Carros do BMV nos hubs:** o MBS lê os anúncios públicos com o papel `anon`, as mesmas regras (RLS e colunas liberadas) que protegem o site do BMV. Nenhuma linha de código do BMV muda. A leitura fica num adaptador (`src/lib/bmv/`) com teste de contrato.
+- **Custo:** o plano gratuito do Supabase permite 2 projetos ativos. Projeto compartilhado de produção + um projeto de staging cabem nele; projetos separados exigiriam 3.
+
+**O que muda no BMV, fora do código** (só com autorização): incluir `madebysweden.com.br` nas URLs de retorno do Supabase Auth e ajustar os modelos de e-mail do Auth para servir aos dois sites (ou o MBS manda os próprios e-mails, com link gerado pela API do Auth; decisão da Fase 4).
+
+**Riscos e mitigação:** uma migration errada do MBS poderia afetar o BMV (schema próprio, teste que barra `public.` e revisão em staging antes); os limites do plano gratuito são divididos (o BMV usa pouco hoje: cerca de 30 anúncios); backup e restauração passam a envolver os dois sites (rotina de backup do schema `mbs` separada, Fase 9).
+
+**Alternativa:** projetos separados. Isola totalmente, mas a conta única passa a exigir federação (um site como provedor de login do outro) e os carros do BMV passam a exigir um feed JSON no BMV, ou seja, código novo no BMV.
+
+### Visual de família
+
+O MBS parte dos tokens do BMV (já copiados no `globals.css` do esqueleto) e define na Fase 1 a própria paleta e tipografia, como marca-mãe. Menu global igual nos dois sites (Made by Sweden · Fórum · Buy My Volvo): no MBS, já no esqueleto; no BMV, só na Fase 7 e com autorização.
+
+### Taxonomia de modelos
+
+Os ids de modelo do MBS são **os mesmos do BMV** (`xc60`, `v40-cc`, `ex30`…), para que `/modelos/xc60` aponte para `buymyvolvo.com.br/volvo/xc60` sem tradução. Na Fase 2, os modelos, gerações e motores entram no banco do MBS a partir de uma cópia do `src/lib/taxonomy/data.ts` do BMV e passam a ser editáveis no painel (ficha, texto, gerações). Um script compara os ids com os do BMV para pegar divergências. Um pacote compartilhado da taxonomia seria o ideal, mas mexe no BMV: fica como sugestão (`OBSERVACOES-BMV.md`).
+
+## 6. Estrutura de URLs
+
+Português, minúsculas, sem acento, sem data no endereço. Endereço de conteúdo nunca quebra: mudou o slug ou o tipo, grava-se um redirecionamento 308 (tabela `redirects`).
+
+| Área               | URL                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Home               | `/`                                                                                                    |
+| Notícias           | `/noticias`, `/noticias/<slug>`                                                                        |
+| Matérias           | `/materias`, `/materias/<slug>`                                                                        |
+| Guias técnicos     | `/guias`, `/guias/<slug>`                                                                              |
+| Categorias         | `/categorias/<slug>` (ex.: `/categorias/eletricos-e-hibridos`)                                         |
+| Tags               | `/tags/<slug>`                                                                                         |
+| Autores            | `/autores/<apelido>`                                                                                   |
+| Arquivo            | `/arquivo`, `/arquivo/<ano>/<mês>`                                                                     |
+| Busca              | `/busca?q=` (`noindex, follow`)                                                                        |
+| Modelos (hubs)     | `/modelos`, `/modelos/<modelo>` (ids do BMV)                                                           |
+| Fórum              | `/forum`, `/forum/<categoria>`, `/forum/t/<slug>-<id>`, `/forum/novo`, `/forum/busca`                  |
+| Peças e acessórios | `/pecas`, `/pecas/<slug>-<id>`, `/pecas/anunciar`                                                      |
+| Perfil público     | `/u/<apelido>` (com a garagem)                                                                         |
+| Conta              | `/entrar`, `/cadastro`, `/conta` (perfil, garagem, notificações, privacidade e dados), `/notificacoes` |
+| Institucionais     | `/sobre`, `/contato`, `/privacidade`, `/termos`, `/regras-do-forum`, `/cookies`                        |
+| Feeds e robôs      | `/feed.xml` (notícias e matérias), `/sitemap.xml`, `/robots.txt`                                       |
+| Guia de estilo     | `/estilo` (Fase 1; `noindex`)                                                                          |
+| Painel             | `/admin/...` (`noindex`)                                                                               |
+| Tarefas            | `/api/cron/<job>` (com `CRON_SECRET`)                                                                  |
+
+- O tópico leva o id no fim do slug, como o `short_id` do BMV: mudar o título ou mover o tópico de categoria não muda o endereço (o slug antigo redireciona).
+- Os slugs de categoria do fórum não podem usar palavras reservadas (`t`, `novo`, `busca`).
+- Links para o BMV: "Ver carros à venda" → `buymyvolvo.com.br/volvo/<modelo>`; "Anunciar meu Volvo" → `buymyvolvo.com.br/anunciar`.
+
+## 7. Mapa do site e lista de páginas
+
+```
+Home
+├── Notícias ─ notícia
+├── Matérias ─ matéria
+├── Guias ─ guia (sumário, aplicabilidade, última revisão)
+├── Categorias ─ categoria · Tags ─ tag · Autores ─ autor · Arquivo · Busca
+├── Modelos ─ hub do modelo (ficha, gerações, notícias, tópicos, carros do BMV)
+├── Fórum
+│   ├── Comunidade · Experiência por modelo · Técnico · Customização · Peças · Sobre o site
+│   ├── categoria ─ tópico (discussão, pergunta com solução, projeto, evento)
+│   ├── novo tópico · busca do fórum
+├── Peças e acessórios ─ anúncio · anunciar
+├── Perfil público (garagem, posts, reputação)
+├── Conta: entrar · cadastro · confirmar e-mail · recuperar senha · perfil · garagem ·
+│         notificações · privacidade e dados (exportar, excluir conta)
+├── Institucionais: Sobre · Contato · Privacidade · Termos · Regras do fórum · Cookies
+└── Painel /admin
+    ├── Início (filas e alertas) · Posts (notícias, matérias, guias, páginas) · Mídia
+    ├── Releases (revisão lado a lado) · Glossário · Categorias e tags · Modelos e gerações
+    ├── Fórum (categorias, prefixos) · Moderação (denúncias, fila de aprovação, auditoria)
+    ├── Peças · Usuários e papéis · Antispam (palavras, domínios) · Configurações · Tarefas e custos
+```
+
+| Página                   | Fase | Indexável                            |
+| ------------------------ | ---- | ------------------------------------ |
+| Home                     | 1–2  | sim                                  |
+| Notícia, matéria, guia   | 2    | sim                                  |
+| Listas e categorias      | 2    | sim                                  |
+| Tags, autores, arquivo   | 2    | sim (tag com poucos posts: não)      |
+| Busca                    | 2    | não                                  |
+| Hub de modelo            | 2, 7 | sim                                  |
+| Revisão de releases      | 3    | não (painel)                         |
+| Conta e perfil           | 4    | perfil sim, conta não                |
+| Fórum, categoria, tópico | 5    | sim (tópico pendente ou oculto: não) |
+| Moderação                | 6    | não (painel)                         |
+| Peças                    | 7    | anúncio ativo sim                    |
+| Institucionais           | 2, 9 | sim (rascunho jurídico: não)         |
+
+## 8. Fórum: estrutura inicial
+
+Segue a arquitetura que o Rafa validou: **experiência de dono por modelo**, separada da **parte técnica por motor e plataforma**.
+
+**O que define o modelo de um tópico é o dado, não o subfórum.** Cada tópico guarda modelo, geração, ano, motor e km (vindos da garagem). O hub `/modelos/xc60` e os filtros da busca usam esses campos. Assim, uma dúvida de motor no subfórum técnico "Híbridos" também aparece no hub do XC60, e os subfóruns podem ser juntados ou divididos no painel sem perder nada.
+
+### Comunidade
+
+Apresentações · Dia a dia e viagens · Encontros e eventos · Geral
+
+### Experiência por modelo (proposta: 15 subfóruns em 4 famílias)
+
+| Família             | Subfórum                                                       | Modelos (ids do BMV)                          |
+| ------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| **Clássicos**       | Amazon, PV, P1800, 140 e 164                                   | fora da taxonomia do BMV (entram no MBS)      |
+|                     | 240 e 260                                                      | `240` (+ 260)                                 |
+|                     | 740, 760, 940 e 960                                            | `740`, `760`, `940`, `960`                    |
+|                     | 850, S70, V70 e C70 (1ª geração)                               | `850`, `s70`, `v70` (P80), `c70` (1ª)         |
+| **Linha 2000–2018** | S40, V40 (perua), V50, C30 e C70 (2ª geração)                  | `s40`, `v40` (1ª), `v50`, `c30`, `c70` (2ª)   |
+|                     | S60, V70, XC70 e S80                                           | `s60` (1ª e 2ª), `v70` (P2/P3), `xc70`, `s80` |
+|                     | XC60 (1ª geração, 2009–2017)                                   | `xc60` (1ª)                                   |
+|                     | XC90 (1ª geração, 2003–2014)                                   | `xc90` (1ª)                                   |
+|                     | V40 e V40 Cross Country (2013–2019)                            | `v40` (2ª), `v40-cc`                          |
+| **Linha atual**     | XC40                                                           | `xc40` (combustão e híbridos)                 |
+|                     | XC60 (desde 2018)                                              | `xc60` (2ª)                                   |
+|                     | XC90 (desde 2015)                                              | `xc90` (2ª)                                   |
+|                     | S60, V60, S90 e V90                                            | `s60` (3ª), `v60`, `s90`, `v90`               |
+| **Elétricos**       | EX30                                                           | `ex30`                                        |
+|                     | EX40, EC40, EX90 e ES90 (inclui XC40 e C40 Recharge elétricos) | `ex40`, `ec40`, `c40`, `ex90`, `es90`         |
+
+São muitos subfóruns para um fórum que começa vazio. Se preferir, lançamos com uma versão enxuta (uma categoria por família, com filtro de modelo dentro) e dividimos quando houver movimento. ⚑
+
+### Técnico por motor e plataforma
+
+Clássicos (redblock e afins) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T6/T8) · Elétricos · Elétrica e eletrônica · Suspensão, freios e rodas · **sugestão: Câmbio e tração** (Geartronic, Powershift, AWD) ⚑
+
+### Demais áreas
+
+Customização e projetos (inclui diários de projeto) · Peças e acessórios (seção 4.7 do plano) · Sobre o site (avisos e sugestões)
+
+## 9. Modelo de dados (alto nível)
+
+Todas as tabelas no schema `mbs`, com RLS ligada, `anon` com grants por coluna só no que é público, escritas só no servidor (convenções do BMV). Tipos de conteúdo e estados como `text` com `check`, como no BMV.
+
+**Contas e comunidade**
+
+- `profiles`: 1:1 com `auth.users`; apelido único, nome, cidade/UF, foto, bio, papel (`admin`, `editor`, `moderator`, `user`), reputação, nível, situação (ativo, suspenso, banido), entrada.
+- `garage_vehicles`: modelo, geração, ano, motor, versão (texto), cor, km opcional, "tenho" ou "já tive", principal (aparece ao lado dos posts); `garage_photos`.
+- `terms_acceptances` (termos, regras do fórum e privacidade, por versão), `email_preferences`, `notifications`, `email_outbox` (fila de envio, com resumo diário), `data_requests` (exportar e excluir conta).
+
+**Taxonomia** (ids do BMV): `vehicle_models` (com texto do hub e ficha), `vehicle_generations`, `vehicle_engines`.
+
+**Conteúdo**
+
+- `posts`: tipo (`news`, `feature`, `guide`, `page`), estado (`draft`, `in_review`, `scheduled`, `published`, `archived`), slug, título, linha fina, corpo (JSON do editor + HTML sanitizado), imagem destacada, autor, datas (agendada, publicada, atualizada), SEO (título, descrição, imagem social), crédito e fonte, `is_press_release`, tópico do fórum vinculado; no guia, aplicabilidade e última revisão.
+- `post_revisions` (histórico de versões), `categories`/`post_categories`, `tags`/`post_tags`, `post_models` (modelos relacionados).
+- `media`: arquivo, larguras geradas, alt, crédito, link da fonte, quem enviou.
+- `redirects`: endereço antigo → novo.
+
+**Releases**
+
+- `release_sources` (remetentes e padrões de assunto), `inbound_emails` (Message-ID único, situação, erro), `press_releases` (URL original única, texto original, tradução, imagens, post rascunho gerado, situação), `glossary_terms` (termo, tradução fixa ou "não traduzir", observação).
+
+**Fórum**
+
+- `forum_categories` (hierarquia, família, modelos ligados, nível mínimo para postar), `topics` (tipo: discussão, pergunta, projeto, evento; estado; fixado, fechado; solução; dados do carro: modelo, geração, ano, motor, km; data e local do evento; matéria vinculada; contadores), `forum_posts`, `post_edits` (histórico), `reactions` (curtir, útil), `subscriptions` (tópico ou categoria), `mentions`, `topic_prefixes`, `drafts`.
+
+**Moderação e reputação**
+
+- `reports`, `moderation_queue` (primeiros posts), `user_sanctions` (advertência, suspensão, banimento), `reputation_events`, `blocked_terms`, `blocked_domains`, `rate_limits` (hash de IP com salt), `audit_log` (append-only, como no BMV).
+
+**Peças**
+
+- `part_listings` (título, categoria, part number, estado, preço ou "a combinar", cidade/UF, contato, situação, expira em 60 dias), `part_listing_models` (compatibilidade por modelo e anos), `part_listing_photos`, `part_categories`.
+
+**Operação**
+
+- `app_settings`, `job_runs` e `job_locks` (como no BMV, com custo de IA por execução).
+
+**Ecossistema**
+
+- Carros do BMV: leitura dos anúncios públicos com o papel `anon` (seção 5). Nada é copiado para o schema `mbs`.
+
+## 10. Tarefas agendadas
+
+Mesmo padrão do BMV: rota `/api/cron/<job>` com `Authorization: Bearer <CRON_SECRET>`, trava em `job_locks`, registro em `job_runs`, ensaio sem gravar, idempotência.
+
+| Tarefa                 | Frequência | Fase |
+| ---------------------- | ---------- | ---- |
+| `read-releases`        | 15 min     | 3    |
+| `publish-scheduled`    | 5 a 15 min | 2    |
+| `send-email-digests`   | diária     | 5    |
+| `expire-part-listings` | diária     | 7    |
+| `backup`               | diária     | 9    |
+
+**Agendador ⚑:** a Vercel gratuita só roda cron 1 vez por dia. No BMV, quem chama as rotas é o GitHub Actions. A cada 15 minutos são ~2.900 execuções por mês: num repositório **público**, sem custo; num **privado**, passa dos 2.000 minutos grátis da conta. Proposta: GitHub Actions se o repositório do MBS for público; se for privado, o **Supabase Cron** (`pg_cron` + `pg_net`, incluídos no plano gratuito) chama as rotas.
+
+Publicar agendado não depende só da tarefa: a página trata `scheduled` com data vencida como publicado, e a tarefa só confirma o estado e limpa o cache.
+
+## 11. E-mail
+
+- **Recebimento:** caixa `releases@madebysweden.com.br` na Hostinger, lida por IMAP (TLS, porta 993) pela tarefa `read-releases`. Credenciais só em variáveis de ambiente.
+- **Envio:** confirmação de cadastro, recuperação de senha, notificações e resumo diário, aviso de rascunhos novos ao Rafa, expiração de anúncios. Opções: SMTP da Hostinger (já pago, mas com limite de envio por hora) ou um serviço transacional (Resend, Brevo; planos gratuitos de 3.000 a 9.000 por mês). Decisão na Fase 4, com o volume esperado.
+- SPF, DKIM e DMARC configurados no DNS da Hostinger (Fase 8).
+
+## 12. Imagens e uploads
+
+- Upload pelo servidor, que confere tipo real, tamanho e cota do usuário, gira pela orientação, **remove EXIF e GPS** e grava WebP e AVIF em três larguras (como o BMV, que grava WebP em duas).
+- Supabase Storage, bucket próprio do MBS; as páginas usam `<picture>` com `srcset` e `loading="lazy"`.
+- Imagens de press releases: crédito "Foto: Volvo Cars / divulgação" e link para a fonte, gravados junto com a mídia.
+
+## 13. Busca
+
+Postgres full-text com dicionário sem stemming para códigos (T8, B5254T, P3) + `unaccent` + trigram para erros de digitação, como no BMV. Uma busca para conteúdo e outra para o fórum, com filtros (modelo, motor, categoria, resolvido). Meilisearch ou similar só se o Postgres não der conta.
+
+## 14. Segurança e LGPD
+
+- RLS em todas as tabelas, leituras públicas como `anon`, escritas só no servidor; toda ação de admin e moderação no `audit_log`.
+- Senhas e sessões com o Supabase Auth; papéis checados no servidor em toda página e ação (`requireRole()`), nunca só no layout.
+- Dado pessoal mínimo; IP só em hash com salt; contato de anúncio de peça mostrado só a quem está logado (evita robôs de spam).
+- Exportar meus dados, excluir minha conta (posts anonimizados como "usuário removido"), preferências de e-mail, consentimento de cookies antes de qualquer analytics.
+- Textos jurídicos como rascunho para revisão de advogado, como no BMV.
+
+## 15. Riscos e perguntas
+
+### Riscos
+
+| Risco                                                    | Mitigação                                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fórum vazio no lançamento                                | Subfóruns enxutos, tópicos de boas-vindas, "Discuta no fórum" em cada matéria, chamadas no Instagram                                                    |
+| E-mail de release só com resumo, sem o texto inteiro     | Ver os exemplos reais (P6) antes da Fase 3; se for o caso, ler a página pública do release (conferindo termos e `robots.txt`); colar à mão como reserva |
+| Formato do e-mail da Volvo muda                          | Parser testado com fixtures reais; release que falha vira alerta e pode ser colado à mão                                                                |
+| Banco compartilhado com o BMV                            | Schema próprio, teste que barra `public.`, staging antes de produção, backup separado                                                                   |
+| Limites dos planos gratuitos (fotos do fórum no Storage) | Compressão e cota por usuário; acompanhar o uso; Supabase Pro (US$ 25/mês) quando passar de 1 GB                                                        |
+| Vercel Hobby e uso comercial                             | Pro quando houver receita (anúncios, patrocínio), como já previsto no BMV                                                                               |
+| Spam e moderação                                         | Fase 6 completa antes de abrir o cadastro ao público                                                                                                    |
+| Supabase gratuito sem backup baixável                    | `pg_dump` diário do schema `mbs` e cópia do Storage (Fase 9), com restauração testada                                                                   |
+| Next 16 diferente do que os modelos conhecem             | Ler `node_modules/next/dist/docs/` antes de usar cada API (regra no `CLAUDE.md`)                                                                        |
+
+### Perguntas para o Rafa
+
+1. **WordPress atual (P1):** o `docs/PROMPT.md` do BMV diz que madebysweden.com.br já existe em WordPress, com classificados. Ele está no ar? Há posts, usuários ou anúncios para migrar, ou endereços que precisam de redirecionamento?
+2. **Hostinger (P2):** no hPanel, em **Hospedagem**, qual é o nome do plano? Ele inclui e-mail (a caixa `releases@` já existe)? Concorda em hospedar o site na Vercel, como o BMV, deixando na Hostinger só o DNS e o e-mail?
+3. **Conta única (P3):** autoriza o MBS a usar o mesmo projeto Supabase do BMV (tabelas no schema `mbs`, sem tocar nas do BMV)?
+4. **Repositório (P4):** qual o nome do repositório que você criou? Ele vai ser público (como o BMV) ou privado? Isso define o agendador da seção 10.
+5. **Logo (P5):** o @madebysweden.br já tem logo? Se tiver, envie o arquivo (de preferência SVG).
+6. **Press releases (P6):** de qual endereço eles chegam hoje? Pode encaminhar de 3 a 5 exemplos (ou salvar como `.eml`)? Preciso ver se o texto vem completo no e-mail.
+7. **Fórum (P7):** aprova os 15 subfóruns por modelo ou prefere lançar com a versão enxuta? E o subfórum técnico "Câmbio e tração"?
+8. **Chave da Anthropic (P8):** uma chave própria para o MBS (custo separado do BMV) ou a mesma?
+9. **Receita (P9):** há plano de anúncios ou patrocínio no MBS? Se houver, a Vercel precisa do plano Pro.
