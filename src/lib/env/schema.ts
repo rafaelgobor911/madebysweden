@@ -36,6 +36,8 @@ export const PRODUCTION_SITE_URL = "https://madebysweden.com.br";
 export const DEFAULT_SITE_URL = "http://localhost:3000";
 /** Buy My Volvo, the ecosystem's car marketplace. */
 export const DEFAULT_BMV_URL = "https://buymyvolvo.com.br";
+/** Default Claude model for translation and suggestions (override per task in env). */
+export const DEFAULT_AI_MODEL = "claude-opus-5-5";
 
 export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_NAME: z.preprocess(
@@ -100,6 +102,47 @@ export const serverEnvSchema = z.object({
   STAGING_PASSWORD: optionalString,
   /** Set by Vercel: "production", "preview" or "development". */
   VERCEL_ENV: z.preprocess(blankToUndefined, z.string().optional()),
+
+  // --- Press releases (Phase 3) ---------------------------------------------------
+  /** MBS's own Anthropic key (D-21): translation and suggestions. */
+  ANTHROPIC_API_KEY: optionalString,
+  /** Model that translates press releases. */
+  ANTHROPIC_MODEL_TRANSLATION: z.preprocess(
+    blankToUndefined,
+    z.string().min(1).default(DEFAULT_AI_MODEL),
+  ),
+  /** Model that suggests category, tags and models for a post. */
+  ANTHROPIC_MODEL_SUGGESTIONS: z.preprocess(
+    blankToUndefined,
+    z.string().min(1).default(DEFAULT_AI_MODEL),
+  ),
+  /** Releases mailbox (Hostinger): IMAP to read, SMTP (same account) to notify. */
+  RELEASES_IMAP_HOST: z.preprocess(
+    blankToUndefined,
+    z.string().min(1).default("imap.hostinger.com"),
+  ),
+  RELEASES_IMAP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(993)),
+  RELEASES_SMTP_HOST: z.preprocess(
+    blankToUndefined,
+    z.string().min(1).default("smtp.hostinger.com"),
+  ),
+  RELEASES_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
+  RELEASES_MAIL_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
+  RELEASES_MAIL_PASSWORD: optionalString,
+  /** Who gets the "new drafts" e-mail (comma separated). Default: ADMIN_EMAILS. */
+  RELEASES_NOTIFY_TO: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .optional()
+      .transform((raw) =>
+        (raw ?? "")
+          .split(",")
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.email())),
+  ),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
