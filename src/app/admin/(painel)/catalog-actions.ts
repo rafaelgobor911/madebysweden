@@ -7,8 +7,11 @@ import { z } from "zod";
 import { ROLES } from "@/lib/admin/access";
 import { actorOf, requireStaff } from "@/lib/admin/auth";
 import {
+  createModel,
   deleteCategory,
+  deleteGeneration,
   deleteTag,
+  saveGeneration,
   setRoleByEmail,
   setSetting,
   updateModel,
@@ -86,13 +89,75 @@ export async function deleteTagAction(form: FormData) {
   redirect("/admin/categorias?salvo=excluida");
 }
 
-export async function saveModelAction(form: FormData) {
-  const staff = await requireStaff("catalog");
-  const id = str(form, "id", 40);
-  const family = z
+const familyOf = (form: FormData) =>
+  z
     .enum(["atual", "eletricos", "2000-2018", "classicos"])
     .catch("atual")
     .parse(str(form, "family"));
+
+/** First Volvo car: 1927. A generation may be announced a couple of years ahead. */
+const year = z.coerce
+  .number()
+  .int()
+  .min(1927)
+  .max(new Date().getFullYear() + 2);
+
+export async function createModelAction(form: FormData) {
+  const staff = await requireStaff("catalog");
+  const name = str(form, "name", 60);
+  const id = slugify(str(form, "id", 40) || name).slice(0, 40);
+  if (!name || !id) redirect("/admin/modelos?erro=nome");
+  const created = await createModel(
+    db(),
+    { id, name, family: familyOf(form), brazil: form.get("brazil") === "on" },
+    actorOf(staff),
+  );
+  if (!created) redirect("/admin/modelos?erro=duplicado");
+  updateTag(CONTENT_TAG);
+  redirect(`/admin/modelos/${id}?salvo=criado`);
+}
+
+export async function saveGenerationAction(form: FormData) {
+  const staff = await requireStaff("catalog");
+  const modelId = str(form, "modelId", 40);
+  const back = `/admin/modelos/${encodeURIComponent(modelId)}`;
+  const name = str(form, "name", 60);
+  const start = year.safeParse(str(form, "yearStart"));
+  const endRaw = str(form, "yearEnd");
+  const end = endRaw ? year.safeParse(endRaw) : null;
+  if (!name || !start.success || (end && !end.success)) redirect(`${back}?erro=geracao#geracoes`);
+  const yearEnd = end?.success ? end.data : null;
+  if (yearEnd !== null && yearEnd < start.data) redirect(`${back}?erro=anos#geracoes`);
+  const id = str(form, "id", 100);
+  await saveGeneration(
+    db(),
+    modelId,
+    {
+      id: /^[a-z0-9-]+$/.test(id) ? id : null,
+      name,
+      yearStart: start.data,
+      yearEnd,
+      platform: str(form, "platform", 40) || null,
+    },
+    actorOf(staff),
+  );
+  updateTag(CONTENT_TAG);
+  redirect(`${back}?salvo=geracao#geracoes`);
+}
+
+export async function deleteGenerationAction(form: FormData) {
+  const staff = await requireStaff("catalog");
+  const modelId = str(form, "modelId", 40);
+  const id = str(form, "id", 100);
+  if (/^[a-z0-9-]+$/.test(id)) await deleteGeneration(db(), modelId, id, actorOf(staff));
+  updateTag(CONTENT_TAG);
+  redirect(`/admin/modelos/${encodeURIComponent(modelId)}?salvo=geracao-excluida#geracoes`);
+}
+
+export async function saveModelAction(form: FormData) {
+  const staff = await requireStaff("catalog");
+  const id = str(form, "id", 40);
+  const family = familyOf(form);
   const engines = form
     .getAll("engineName")
     .map((n, i) => ({
@@ -105,7 +170,13 @@ export async function saveModelAction(form: FormData) {
   await updateModel(
     db(),
     id,
-    { name: str(form, "name", 60) || id, family, intro: str(form, "intro", 600) || null, engines },
+    {
+      name: str(form, "name", 60) || id,
+      family,
+      brazil: form.get("brazil") === "on",
+      intro: str(form, "intro", 600) || null,
+      engines,
+    },
     actorOf(staff),
   );
   updateTag(CONTENT_TAG);

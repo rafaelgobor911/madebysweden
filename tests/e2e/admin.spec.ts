@@ -107,6 +107,26 @@ test.describe("painel (escritas só no desktop)", () => {
     expect(res?.status()).toBeLessThan(500);
   });
 
+  test("cadastra uma geração, que aparece no hub do modelo", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/modelos/c40");
+    const form = page.getByRole("form", { name: "Nova geração" });
+    await form.getByLabel("Nome", { exact: true }).fill("Geração de teste");
+    await form.getByLabel("De", { exact: true }).fill("2026");
+    await form.getByLabel("Plataforma").fill("Plataforma X");
+    await form.getByRole("button", { name: "Adicionar geração" }).click();
+    await expect(page.getByText("Geração salva.")).toBeVisible();
+    await expect(page.getByRole("form", { name: "Geração Geração de teste" })).toBeVisible();
+
+    await page.goto("/modelos/c40");
+    await expect(page.getByText("Geração de teste")).toBeVisible();
+
+    await page.goto("/admin/modelos/c40");
+    await page.getByRole("button", { name: "Excluir Geração de teste" }).click();
+    await expect(page.getByText("Geração excluída.")).toBeVisible();
+    await expect(page.getByRole("form", { name: "Geração Geração de teste" })).toHaveCount(0);
+  });
+
   test("telas do painel sem violações de acessibilidade", async ({ page }) => {
     await signIn(page);
     for (const path of [

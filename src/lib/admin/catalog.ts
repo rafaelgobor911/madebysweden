@@ -1,5 +1,7 @@
 import type postgres from "postgres";
 
+import { slugify } from "@/lib/content/body";
+
 type Sql = postgres.Sql;
 
 /** Options for the editor: categories, tags and models (current families first). */
@@ -116,21 +118,86 @@ export async function getAdminModel(sql: Sql, id: string): Promise<AdminModel | 
   };
 }
 
-/** Editable parts of a model hub (ids and generations come from the BMV taxonomy, D-09). */
+/** Editable parts of a model hub. The id is fixed: it is the URL and the link to the BMV (D-09). */
 export async function updateModel(
   sql: Sql,
   id: string,
   data: {
     name: string;
     family: string;
+    brazil: boolean;
     intro: string | null;
     engines: { name: string; fuel: string }[];
   },
   actor: string,
 ) {
-  await sql`update mbs.vehicle_models set name = ${data.name}, family = ${data.family}, intro = ${data.intro},
-              engines_summary = ${sql.json(data.engines)} where id = ${id}`;
+  await sql`update mbs.vehicle_models set name = ${data.name}, family = ${data.family}, brazil = ${data.brazil},
+              intro = ${data.intro}, engines_summary = ${sql.json(data.engines)} where id = ${id}`;
   await audit(sql, actor, "model.update", "model", id, data);
+}
+
+/**
+ * A model that is not in the BMV taxonomy (a classic, say). It gets no link to
+ * buymyvolvo.com.br (`in_bmv` false). Returns false when the id is taken.
+ */
+export async function createModel(
+  sql: Sql,
+  data: { id: string; name: string; family: string; brazil: boolean },
+  actor: string,
+): Promise<boolean> {
+  const rows = await sql`
+    insert into mbs.vehicle_models (id, name, family, brazil, in_bmv, sort_order)
+    values (${data.id}, ${data.name}, ${data.family}, ${data.brazil}, false,
+      (select coalesce(max(sort_order), 0) + 1 from mbs.vehicle_models))
+    on conflict (id) do nothing returning id`;
+  if (!rows.length) return false;
+  await audit(sql, actor, "model.create", "model", data.id, data);
+  return true;
+}
+
+export interface GenerationInput {
+  id: string | null;
+  name: string;
+  yearStart: number;
+  yearEnd: number | null;
+  platform: string | null;
+}
+
+/** Adds (id null) or edits a generation of a model. New ids are `<model>-<name>`, made unique. */
+export async function saveGeneration(
+  sql: Sql,
+  modelId: string,
+  data: GenerationInput,
+  actor: string,
+) {
+  if (data.id) {
+    const rows = await sql`
+      update mbs.vehicle_generations set name = ${data.name}, year_start = ${data.yearStart},
+        year_end = ${data.yearEnd}, platform = ${data.platform}
+      where id = ${data.id} and model_id = ${modelId} returning id`;
+    if (rows.length) await audit(sql, actor, "generation.update", "generation", data.id, data);
+    return data.id;
+  }
+  const base = slugify(`${modelId}-${data.name}`) || `${modelId}-geracao`;
+  const taken = new Set(
+    (
+      await sql<{ id: string }[]>`
+        select id from mbs.vehicle_generations where id = ${base} or id like ${`${base}-%`}`
+    ).map((r) => r.id),
+  );
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  await sql`insert into mbs.vehicle_generations (id, model_id, name, year_start, year_end, platform, sort_order)
+            values (${id}, ${modelId}, ${data.name}, ${data.yearStart}, ${data.yearEnd}, ${data.platform},
+              (select coalesce(max(sort_order), 0) + 1 from mbs.vehicle_generations where model_id = ${modelId}))`;
+  await audit(sql, actor, "generation.create", "generation", id, { modelId, ...data, id });
+  return id;
+}
+
+export async function deleteGeneration(sql: Sql, modelId: string, id: string, actor: string) {
+  const rows = await sql`
+    delete from mbs.vehicle_generations where id = ${id} and model_id = ${modelId} returning id`;
+  if (rows.length) await audit(sql, actor, "generation.delete", "generation", id, null);
 }
 
 export async function getSetting<T>(sql: Sql, key: string, fallback: T): Promise<T> {

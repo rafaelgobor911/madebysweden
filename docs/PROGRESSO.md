@@ -79,7 +79,7 @@
 - [x] Início com contagens, próximas publicações, rascunhos e revisões.
 - [x] Posts e páginas: lista com busca e filtros; editor rico (títulos, negrito, itálico, links, listas, citação, separador, imagem, galeria, YouTube, Instagram, desfazer); situações rascunho, em revisão, agendado e publicado; campos de SEO com contador; imagem destacada e para redes; crédito e fonte; press release; modelos e tags relacionados; destaque da home; histórico de versões com restauração (D-37, D-40).
 - [x] Biblioteca de mídia: envio de várias imagens, texto alternativo, legenda, crédito e fonte; AVIF e WebP em três tamanhos, sem EXIF/GPS (D-44).
-- [x] Categorias e tags, modelos (texto e motores do hub), pessoas e papéis, configurações (liga/desliga dos anúncios, D-20).
+- [x] Categorias e tags; modelos (texto, motores, gerações e cadastro de modelos que não estão no BMV, D-56); pessoas e papéis; configurações (liga/desliga dos anúncios, D-20).
 - [x] Painel no celular sem rolagem horizontal, com "Sair" visível.
 - [x] Staging preparado no código: senha do site (D-12), faixa de dados fictícios, workflows de migrations e tarefas (D-49). **Falta o Rafa criar o projeto na Vercel e o Supabase de staging** (passo a passo em `docs/STAGING.md`; o build da Vercel monta o banco do staging sozinho, D-55).
 
@@ -93,3 +93,5 @@
 - Endereço inexistente responde 404 com status 200 e `noindex` (D-48), Fase 8.
 - Fórum e carros do BMV ainda fictícios na home e nos hubs (D-51), Fases 5 e 7.
 - O pipeline de press releases (Fase 3) vai gravar rascunhos nas mesmas tabelas de posts.
+- Script de conferência da taxonomia com o BMV (D-09) foi para a Fase 7, junto com o teste de contrato do adaptador dos carros (D-08).
+- Avisos do Next em desenvolvimento sobre a navegação instantânea (`partialPrefetching`): as páginas de detalhe leem o endereço fora de `<Suspense>`, então a navegação para elas espera o servidor em vez de mostrar o esqueleto na hora. Funciona; otimização da Fase 8.
