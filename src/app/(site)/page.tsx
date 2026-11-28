@@ -5,16 +5,26 @@ import { TopicRow } from "@/components/mbs/forum";
 import { Section, Wrap } from "@/components/mbs/layout";
 import { CarCard, CarRow } from "@/components/mbs/market";
 import { StoryCard, StoryLead, StoryRow } from "@/components/mbs/story";
+import { JsonLd } from "@/components/json-ld";
+import { adsEnabled, getHomeHighlight, listPosts, pathFor } from "@/lib/content/queries";
 import { cars } from "@/lib/sample/community";
-import { featured, features, news } from "@/lib/sample/content";
 import { topics } from "@/lib/sample/forum";
+import { organizationJsonLd } from "@/lib/seo/json-ld";
 import { bmvLinks, site } from "@/lib/site";
 
-export default function HomePage() {
-  const [lead, ...more] = features;
+export default async function HomePage() {
+  const highlight = await getHomeHighlight();
+  const [news, features, adsOn] = await Promise.all([
+    listPosts({ type: "news", pageSize: 4 }),
+    listPosts({ types: ["feature", "guide"], excludeId: highlight?.id, pageSize: 3 }),
+    adsEnabled(),
+  ]);
+  const [lead, ...more] = features.items;
+
   return (
     <>
-      <StoryLead story={featured} />
+      <JsonLd data={organizationJsonLd()} />
+      {highlight && <StoryLead post={highlight} />}
 
       <Wrap className="grid border-t border-border lg:grid-cols-[5fr_7fr] lg:gap-16">
         <section aria-labelledby="h-noticias" className="grid content-start gap-4 py-12">
@@ -22,8 +32,8 @@ export default function HomePage() {
             Notícias
           </h2>
           <ol>
-            {news.slice(0, 4).map((s) => (
-              <StoryRow key={s.slug} story={s} />
+            {news.items.map((p) => (
+              <StoryRow key={p.id} post={p} />
             ))}
           </ol>
           <MoreLink href="/noticias">Todas as notícias</MoreLink>
@@ -33,24 +43,25 @@ export default function HomePage() {
           <h2 id="h-materias" className="text-title">
             Matérias
           </h2>
-          <StoryCard story={lead} size="lg" />
+          {lead && <StoryCard post={lead} size="lg" />}
           <ul className="grid gap-6 sm:grid-cols-2">
-            {more.map((s) => (
-              <li key={s.slug} className="grid content-start gap-1.5 border-t border-border pt-4">
-                <Label>{s.category}</Label>
+            {more.map((p) => (
+              <li key={p.id} className="grid content-start gap-1.5 border-t border-border pt-4">
+                <Label>{p.category?.name ?? "Matéria"}</Label>
                 <h3 className="text-heading">
-                  <Link href={`/materias/${s.slug}`} className="hover:text-primary">
-                    {s.title}
+                  <Link href={pathFor(p)} className="hover:text-primary">
+                    {p.title}
                   </Link>
                 </h3>
               </li>
             ))}
           </ul>
+          <MoreLink href="/materias">Todas as matérias</MoreLink>
         </section>
       </Wrap>
 
       <Wrap>
-        <AdSlot format="leaderboard" />
+        <AdSlot format="leaderboard" enabled={adsOn} />
       </Wrap>
 
       <Section id="forum" labelledBy="h-forum">

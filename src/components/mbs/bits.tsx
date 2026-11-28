@@ -10,23 +10,56 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import type { Media } from "@/lib/content/queries";
+import { largest, srcSet } from "@/lib/media/url";
+
 /* ---------- Photo ---------- */
 
 /**
- * Photo frame. Until real photos exist (Phase 2), the model name stands in for the
- * picture on a granite surface. Press photos always carry the credit (plan, section 3).
+ * Photo frame: a responsive <picture> (AVIF and WebP in several widths) when the
+ * post has an image; otherwise the model name stands in for the picture on a
+ * granite surface. Press photos always carry the credit (plan, section 3).
  */
 export function Photo({
   name,
+  media,
   ratio = "3/2",
   size = "md",
+  sizes = "(min-width: 1024px) 33vw, 100vw",
+  priority = false,
   className,
 }: {
   name: string;
+  media?: Media | null;
   ratio?: "3/2" | "4/3" | "16/9" | "21/9" | "1/1" | "16/10";
   size?: "sm" | "md" | "lg" | "xl";
+  sizes?: string;
+  priority?: boolean;
   className?: string;
 }) {
+  const style = { aspectRatio: ratio.replace("/", " / ") };
+  const fallback = media ? largest(media) : null;
+  if (media && fallback) {
+    return (
+      <picture
+        className={cn("block max-w-full overflow-hidden bg-granite", className)}
+        style={style}
+      >
+        <source type="image/avif" srcSet={srcSet(media, "avif")} sizes={sizes} />
+        <source type="image/webp" srcSet={srcSet(media, "webp")} sizes={sizes} />
+        <img
+          src={fallback}
+          alt={media.alt}
+          width={media.width}
+          height={media.height}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
+          decoding="async"
+          className="size-full object-cover"
+        />
+      </picture>
+    );
+  }
   const font = {
     sm: "text-[1.75rem]",
     md: "text-[clamp(3rem,12vw,5.5rem)]",
@@ -36,7 +69,7 @@ export function Photo({
   return (
     <div
       aria-hidden="true"
-      style={{ aspectRatio: ratio.replace("/", " / ") }}
+      style={style}
       className={cn(
         "relative flex max-w-full items-end overflow-hidden bg-granite text-granite-foreground",
         className,
@@ -57,11 +90,31 @@ export function Photo({
   );
 }
 
-export function PhotoCaption({ caption, credit }: { caption: string; credit?: string }) {
+export function PhotoCaption({
+  caption,
+  credit,
+  sourceUrl,
+}: {
+  caption?: string | null;
+  credit?: string | null;
+  sourceUrl?: string | null;
+}) {
+  if (!caption && !credit) return null;
   return (
     <figcaption className="mt-2 text-meta text-muted-foreground">
       {caption}
-      {credit && <span> {credit}</span>}
+      {credit && (
+        <span>
+          {caption ? " " : ""}
+          {sourceUrl ? (
+            <a href={sourceUrl} className="underline underline-offset-4 hover:text-foreground">
+              {credit}
+            </a>
+          ) : (
+            credit
+          )}
+        </span>
+      )}
     </figcaption>
   );
 }

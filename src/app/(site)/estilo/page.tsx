@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { cars, parts } from "@/lib/sample/community";
-import { features, news } from "@/lib/sample/content";
+import { listPosts } from "@/lib/content/queries";
 import { topics } from "@/lib/sample/forum";
 
 export const metadata: Metadata = { title: "Guia de estilo" };
@@ -128,7 +128,11 @@ function Demo({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /** Navigable style guide: tokens, type, grid and every component (Phase 1 deliverable). */
-export default function StyleGuidePage() {
+export default async function StyleGuidePage() {
+  const [{ items: features }, { items: news }] = await Promise.all([
+    listPosts({ type: "feature", pageSize: 2 }),
+    listPosts({ type: "news", pageSize: 2 }),
+  ]);
   return (
     <>
       <PageHeader
@@ -390,13 +394,11 @@ export default function StyleGuidePage() {
           Cards de conteúdo
         </h2>
         <div className="grid gap-10 lg:grid-cols-3">
-          <Demo title="Card com foto">
-            <StoryCard story={features[0]!} />
-          </Demo>
+          <Demo title="Card com foto">{features[0] && <StoryCard post={features[0]} />}</Demo>
           <Demo title="Linha de notícia">
             <ol>
-              {news.slice(0, 2).map((s) => (
-                <StoryRow key={s.slug} story={s} />
+              {news.slice(0, 2).map((p) => (
+                <StoryRow key={p.id} post={p} />
               ))}
             </ol>
           </Demo>
@@ -411,9 +413,7 @@ export default function StyleGuidePage() {
           </Demo>
         </div>
         <Demo title="Item de lista com miniatura">
-          <ul>
-            <StoryListItem story={features[1]!} />
-          </ul>
+          <ul>{features[1] && <StoryListItem post={features[1]} />}</ul>
         </Demo>
         <div className="grid gap-10 lg:grid-cols-2">
           <Demo title="Anúncio de peça">

@@ -17,6 +17,8 @@ describe("parsePublicEnv", () => {
       NEXT_PUBLIC_SITE_URL: DEFAULT_SITE_URL,
       NEXT_PUBLIC_BMV_URL: DEFAULT_BMV_URL,
       NEXT_PUBLIC_ALLOW_INDEXING: false,
+      NEXT_PUBLIC_SUPABASE_URL: undefined,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: undefined,
     });
   });
 

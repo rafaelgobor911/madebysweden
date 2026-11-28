@@ -1,0 +1,45 @@
+# Applies MBS migrations (schema `mbs` only) to a remote database.
+# Needs the repository secret MIGRATION_DATABASE_URL (Supabase → Connect →
+# Session pooler, port 5432). Run first without "apply" to list what is pending.
+# "seed" loads the fictitious data: staging only (the CLI refuses the shared
+# production project, which holds Buy My Volvo).
+name: "Banco: migrations"
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Aplicar (sem marcar, só lista as pendentes)"
+        type: boolean
+        default: false
+      seed:
+        description: "Carregar os dados fictícios (só no staging)"
+        type: boolean
+        default: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+    steps:
+      - name: Check secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::MIGRATION_DATABASE_URL vazio. Crie em Settings → Secrets and variables → Actions → Repository secrets."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:status
+      - if: ${{ inputs.apply }}
+        run: npm run db:migrate
+      - if: ${{ inputs.apply && inputs.seed }}
+        run: npm run db:seed
+        env:
+          MBS_ALLOW_REMOTE_SEED: staging

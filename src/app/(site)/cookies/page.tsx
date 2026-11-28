@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
-import { Placeholder } from "@/components/placeholder";
+import { InstitutionalPage, institutionalMetadata } from "@/components/mbs/institutional";
 
-export const metadata: Metadata = { title: "Política de Cookies" };
+export function generateMetadata(): Promise<Metadata> {
+  return institutionalMetadata("cookies");
+}
 
 export default function Page() {
-  return <Placeholder title="Política de Cookies">Esta página chega na Fase 8.</Placeholder>;
+  return <InstitutionalPage slug="cookies" />;
 }

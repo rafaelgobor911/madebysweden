@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   description: site.description,
   applicationName: site.name,
   openGraph: { type: "website", locale: "pt_BR", siteName: site.name },
+  alternates: { types: { "application/rss+xml": [{ url: "/feed.xml", title: site.name }] } },
   // Out of search engines until launch (local, preview and staging included).
   robots: publicEnv.NEXT_PUBLIC_ALLOW_INDEXING ? undefined : { index: false, follow: false },
 };

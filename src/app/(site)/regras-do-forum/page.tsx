@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
-import { Placeholder } from "@/components/placeholder";
+import { InstitutionalPage, institutionalMetadata } from "@/components/mbs/institutional";
 
-export const metadata: Metadata = { title: "Regras do fórum" };
+export function generateMetadata(): Promise<Metadata> {
+  return institutionalMetadata("regras-do-forum");
+}
 
 export default function Page() {
-  return <Placeholder title="Regras do fórum">Esta página chega na Fase 5.</Placeholder>;
+  return <InstitutionalPage slug="regras-do-forum" />;
 }

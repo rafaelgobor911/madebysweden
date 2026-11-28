@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { databaseUrlProblem } from "./database-url";
+
 /**
  * Trims every value (a pasted secret often ends with a line break) and treats
  * empty strings (e.g. `FOO=` in a .env file) as "not set".
@@ -47,9 +49,30 @@ export const publicEnvSchema = z.object({
    * launch). Local, preview and staging stay out of Google by default.
    */
   NEXT_PUBLIC_ALLOW_INDEXING: flag("false"),
+  /** Supabase project (Auth and public Storage URLs). Without it, media are served from /media locally. */
+  NEXT_PUBLIC_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
 });
 
+const optionalString = z.preprocess(blankToUndefined, z.string().min(1).optional());
+const optionalSecret = z.preprocess(blankToUndefined, z.string().min(32).optional());
+
 export const serverEnvSchema = z.object({
+  /** Postgres connection string. On Supabase, use the pooler URL (transaction mode). */
+  DATABASE_URL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .optional()
+      .superRefine((value, ctx) => {
+        const problem = value ? databaseUrlProblem(value) : null;
+        if (problem) ctx.addIssue({ code: "custom", message: problem });
+      }),
+  ),
+  /** Supabase Storage (media) and Auth. Without them, media stay in .data/ (dev and tests only). */
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  /** >= 32 random characters; protects /api/cron/<job>. */
+  CRON_SECRET: optionalSecret,
   /** Set by Vercel: "production", "preview" or "development". */
   VERCEL_ENV: z.preprocess(blankToUndefined, z.string().optional()),
 });
