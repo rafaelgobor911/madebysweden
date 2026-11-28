@@ -29,8 +29,13 @@ export function widthsFor(original: number): number[] {
   return fit.length ? [...fit] : [original];
 }
 
-export async function processImage(input: Buffer): Promise<ProcessedImage> {
-  if (input.byteLength > MEDIA_MAX_BYTES) throw new MediaError("A imagem passa de 10 MB.");
+export async function processImage(
+  input: Buffer,
+  options: { maxBytes?: number } = {},
+): Promise<ProcessedImage> {
+  const maxBytes = options.maxBytes ?? MEDIA_MAX_BYTES;
+  if (input.byteLength > maxBytes)
+    throw new MediaError(`A imagem passa de ${Math.round(maxBytes / 1024 / 1024)} MB.`);
   let meta: Metadata;
   try {
     meta = await sharp(input).metadata();

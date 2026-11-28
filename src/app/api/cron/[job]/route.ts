@@ -6,7 +6,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { CONTENT_TAG } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
-import { type JobName, JOBS } from "@/lib/jobs/publish-scheduled";
+import { JOBS } from "@/lib/jobs";
 
 function authorized(request: NextRequest, secret: string) {
   const given = Buffer.from(request.headers.get("authorization") ?? "");
@@ -26,16 +26,20 @@ async function handle(request: NextRequest, { params }: RouteContext<"/api/cron/
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { job } = await params;
-  if (!(job in JOBS)) return NextResponse.json({ error: `unknown job: ${job}` }, { status: 404 });
+  const run = Object.hasOwn(JOBS, job) ? JOBS[job] : undefined;
+  if (!run) return NextResponse.json({ error: `unknown job: ${job}` }, { status: 404 });
 
   const dryRun = request.nextUrl.searchParams.get("dry_run") === "1";
-  const result = await JOBS[job as JobName](db(), { dryRun });
+  const result = await run(db(), { dryRun });
   if (result.status === "ok" && !dryRun) revalidateTag(CONTENT_TAG, "max");
   return NextResponse.json(
     { job, dryRun, ...result },
     { status: result.status === "error" ? 500 : 200 },
   );
 }
+
+// Translating a release (Claude + image processing) can take a minute or two.
+export const maxDuration = 300;
 
 export const GET = handle;
 export const POST = handle;

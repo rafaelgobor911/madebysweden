@@ -90,10 +90,14 @@ export interface ReadReleasesDeps {
 
 export function readReleases(
   sql: postgres.Sql,
-  deps: ReadReleasesDeps,
+  deps: ReadReleasesDeps | null,
   options: { dryRun?: boolean } = {},
 ) {
   return runJob(sql, "read-releases", options, async ({ write }) => {
+    if (!deps)
+      return {
+        skipped: "caixa de releases não configurada (RELEASES_MAIL_USER e RELEASES_MAIL_PASSWORD)",
+      };
     const now = deps.now ?? new Date();
     const since = new Date(now.getTime() - (deps.lookbackDays ?? 14) * 86_400_000);
     const limit = deps.limit ?? 25;

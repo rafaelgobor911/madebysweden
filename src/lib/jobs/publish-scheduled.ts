@@ -23,9 +23,3 @@ export function publishScheduled(sql: postgres.Sql, options: { dryRun?: boolean 
     return { published: published.length, slugs: published.map((r) => r.slug) };
   });
 }
-
-export const JOBS = {
-  "publish-scheduled": publishScheduled,
-} as const;
-
-export type JobName = keyof typeof JOBS;
