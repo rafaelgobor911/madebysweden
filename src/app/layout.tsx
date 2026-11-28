@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { publicEnv } from "@/lib/env/public";
 import { site } from "@/lib/site";
 
@@ -36,11 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Pular para o conteúdo
         </a>
-        <SiteHeader />
-        <main id="conteudo" className="flex flex-1 flex-col">
-          {children}
-        </main>
-        <SiteFooter />
+        {children}
       </body>
     </html>
   );

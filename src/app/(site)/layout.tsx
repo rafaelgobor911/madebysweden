@@ -1,0 +1,15 @@
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+
+/** Chrome of the public site. Exploration pages (/direcoes) bring their own. */
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <SiteHeader />
+      <main id="conteudo" className="flex flex-1 flex-col">
+        {children}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

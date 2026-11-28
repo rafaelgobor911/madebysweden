@@ -40,3 +40,20 @@
 - [x] Código no GitHub: `rafaelgobor911/madebysweden`, branch `phase-0`, com merge na `main`.
 - [x] E-mail de exemplo de press release recebido, anonimizado e guardado em `fixtures/releases/` (D-24).
 - [x] Fase 0 aprovada pelo Rafa.
+
+## Fase 1 (branch `phase-1`)
+
+### Etapa 1: duas direções visuais (entregue em 28/11/2026, aguardando a escolha)
+
+- [x] **A. Fiorde** (Hanken Grotesk, azul-ardósia, cards suaves; continuidade com o BMV) e **B. Granito** (Albert Sans, verde-pinho, cantos retos, tipografia grande; editorial).
+- [x] Cada uma com nome tipográfico provisório, paleta, amostra de tipografia e home de exemplo com o esqueleto do plano (destaque, notícias, matérias, fórum, carros do BMV, Instagram).
+- [x] Páginas `/direcoes`, `/direcoes/a` e `/direcoes/b`; prévia publicada em https://claude.ai/artifact/ErEaykSAvLNNeh1qCeAja4.
+- [x] `npm run check` e `npm run test:e2e` (18 testes, com axe nas três páginas novas, no desktop e no celular).
+
+### Etapa 2: design system definitivo (depois da escolha)
+
+- [ ] Tokens, grid e componentes (botões, cards de notícia e de tópico, selos de modelo, formulários, navegação, paginação, avisos, estados vazios e de erro, espaços de anúncio desligados).
+- [ ] Layout base: menu do ecossistema, cabeçalho, rodapé, navegação no celular.
+- [ ] Telas com dados fictícios: home, lista de notícias, matéria, hub de modelo, índice do fórum, tópico, anúncio de peça, perfil com garagem.
+- [ ] Guia de estilo navegável em `/estilo`.
+- [ ] Remover `/direcoes` e o CSS de exploração.

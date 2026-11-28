@@ -60,7 +60,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 
 ```
 src/
-  app/              rotas (Fase 0: /, /forum provisório, 404, robots.txt)
+  app/              rotas: (site)/ com cabeçalho e rodapé (/, /forum provisório), direcoes/ (exploração da Fase 1, sai depois da escolha), 404, robots.txt
   components/       cabeçalho, rodapé e blocos do site
   lib/
     env/            validação das variáveis (schema.ts, public.ts, server.ts)

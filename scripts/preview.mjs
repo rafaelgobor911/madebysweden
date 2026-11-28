@@ -15,12 +15,12 @@ const [base = "http://localhost:3000", output = "preview.html"] = process.argv.s
 
 /** Hash view id → route. The first one is the start view. */
 const ROUTES = [
-  { id: "inicio", path: "/", label: "Início" },
-  { id: "forum", path: "/forum", label: "Fórum" },
-  { id: "nao-encontrada", path: "/pagina-que-nao-existe", label: "Página não encontrada" },
+  { id: "direcoes", path: "/direcoes", label: "Direções" },
+  { id: "direcao-a", path: "/direcoes/a", label: "Home A" },
+  { id: "direcao-b", path: "/direcoes/b", label: "Home B" },
 ];
 
-const PHASE = "Fase 0: esqueleto, sem visual definitivo";
+const PHASE = process.env.PREVIEW_PHASE ?? "Fase 1: direções visuais";
 
 async function fetchText(url) {
   const res = await fetch(url);
@@ -61,26 +61,28 @@ function bodyOf(html, viewId) {
   body = body
     .replace(/\sid="([^"]+)"/g, ` id="$1--${viewId}"`)
     .replace(/href="#([^"]+)"/g, `href="#$1--${viewId}"`);
-  // Internal links become hash views; other internal paths fall to the 404 view.
+  // Internal links become hash views; other internal paths fall back to the start view.
   body = body.replace(/href="(\/[^"#]*)"/g, (_, path) => {
-    const target = internalHref.get(path) ?? "#nao-encontrada";
+    const target = internalHref.get(path) ?? `#${ROUTES[0].id}`;
     return `href="${target}"`;
   });
   return { htmlClass, bodyClass, body };
 }
 
 const pages = [];
+const seenCss = new Set();
 let css = "";
 for (const route of ROUTES) {
   const html = await fetchText(new URL(route.path, base));
-  if (!css) {
-    const links = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
-      (m) => m[1],
-    );
-    for (const href of links) {
-      const cssUrl = new URL(href, base);
-      css += await inlineCssUrls(await fetchText(cssUrl), cssUrl);
-    }
+  // Every route may bring its own stylesheet chunks: inline each one once.
+  const links = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  for (const href of links) {
+    if (seenCss.has(href)) continue;
+    seenCss.add(href);
+    const cssUrl = new URL(href, base);
+    css += await inlineCssUrls(await fetchText(cssUrl), cssUrl);
   }
   pages.push({ route, ...bodyOf(html, route.id) });
 }
@@ -119,7 +121,7 @@ ${views}
   function show() {
     const hash = decodeURIComponent(location.hash.slice(1));
     if (hash && !names.includes(hash) && document.getElementById(hash)) return; // in-page anchor
-    const current = names.includes(hash) ? hash : hash ? "nao-encontrada" : names[0];
+    const current = names.includes(hash) ? hash : names[0];
     for (const v of views) v.hidden = v.dataset.view !== current;
     for (const a of document.querySelectorAll("[data-view-link]")) {
       if (a.dataset.viewLink === current) a.setAttribute("aria-current", "page");
