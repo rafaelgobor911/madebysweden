@@ -104,13 +104,13 @@ async function Edit({ params, searchParams }: PageProps<"/admin/modelos/[id]">) 
                 name="engineName"
                 defaultValue={e.name}
                 aria-label={`Motor ${i + 1}`}
-                placeholder="T8"
+                placeholder="Motor"
               />
               <Input
                 name="engineFuel"
                 defaultValue={e.fuel}
                 aria-label={`Combustível do motor ${i + 1}`}
-                placeholder="Híbrido plug-in"
+                placeholder="Combustível (ex.: híbrido plug-in)"
               />
             </div>
           ))}
