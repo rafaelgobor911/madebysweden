@@ -36,3 +36,12 @@ export const MONTHS = [
   "novembro",
   "dezembro",
 ] as const;
+
+/** API costs are billed in US dollars: shown as "US$ 0,04". */
+export const formatUsd = (value: number) =>
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2,
+  }).format(value);

@@ -5,6 +5,7 @@ import { type Area, canAccess, ROLE_LABEL, type Role } from "@/lib/admin/access"
 const ITEMS: { href: string; label: string; area: Area }[] = [
   { href: "/admin", label: "Início", area: "dashboard" },
   { href: "/admin/posts", label: "Posts e páginas", area: "content" },
+  { href: "/admin/releases", label: "Press releases", area: "content" },
   { href: "/admin/midia", label: "Mídia", area: "media" },
   { href: "/admin/categorias", label: "Categorias e tags", area: "catalog" },
   { href: "/admin/modelos", label: "Modelos", area: "catalog" },

@@ -1,14 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { ExternalLink } from "lucide-react";
-import { useActionState, useState } from "react";
+import { ExternalLink, Sparkles } from "lucide-react";
+import { useActionState, useRef, useState, useTransition } from "react";
 
 import { Callout } from "@/components/mbs/bits";
 import { Button } from "@/components/ui/button";
 import { FIELD, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import type { PostFormState } from "@/app/admin/(painel)/posts/actions";
-import type { BodyDoc } from "@/lib/content/body";
+import { type BodyDoc, bodyToText } from "@/lib/content/body";
 
 import { Editor } from "./editor";
 import { MediaPicker, type PickedMedia } from "./media-picker";
@@ -157,6 +157,19 @@ function Counter({ value, max }: { value: string; max: number }) {
   );
 }
 
+export interface SuggestInput {
+  title: string;
+  dek: string;
+  text: string;
+}
+
+export interface SuggestResult {
+  categoryId?: string;
+  tagIds?: string[];
+  modelIds?: string[];
+  error?: string;
+}
+
 /** The post editor: text on the left, publishing and metadata on the right. */
 export function PostForm({
   values,
@@ -164,14 +177,69 @@ export function PostForm({
   categories,
   tags,
   models,
+  layout = "split",
+  suggest,
 }: {
   values: PostFormValues;
   action: (prev: PostFormState, form: FormData) => Promise<PostFormState>;
   categories: { id: string; name: string }[];
   tags: { id: string; name: string }[];
   models: { id: string; name: string; family: string }[];
+  /** "stacked": one column, publishing first (the release review screen, next to the original). */
+  layout?: "split" | "stacked";
+  /** Suggests category, tags and models with Claude; absent when the AI is not configured. */
+  suggest?: (input: SuggestInput) => Promise<SuggestResult>;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [categoryId, setCategoryId] = useState(values.categoryId);
+  const [tagIds, setTagIds] = useState(values.tagIds);
+  const [modelIds, setModelIds] = useState(values.modelIds);
+  const [suggesting, startSuggest] = useTransition();
+  const [suggestNote, setSuggestNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const toggle = (list: string[], id: string, on: boolean) =>
+    on ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+
+  const runSuggest = () => {
+    if (!suggest || !formRef.current) return;
+    const field = (name: string) =>
+      (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "";
+    let text = "";
+    try {
+      text = bodyToText(JSON.parse(field("body")) as BodyDoc);
+    } catch {
+      text = "";
+    }
+    startSuggest(async () => {
+      const result = await suggest({ title: field("title"), dek: field("dek"), text });
+      if (result.error) return setSuggestNote({ ok: false, text: result.error });
+      const parts: string[] = [];
+      const cat = categories.find((c) => c.id === result.categoryId);
+      if (cat && !categoryId) {
+        setCategoryId(cat.id);
+        parts.push(`categoria ${cat.name}`);
+      } else if (cat && cat.id !== categoryId) {
+        parts.push(`a categoria ${cat.name} (a atual foi mantida)`);
+      }
+      const newTags = (result.tagIds ?? []).filter((id) => !tagIds.includes(id));
+      const newModels = (result.modelIds ?? []).filter((id) => !modelIds.includes(id));
+      if (newTags.length) {
+        setTagIds((cur) => [...new Set([...cur, ...newTags])]);
+        parts.push(`tags ${newTags.map((id) => tags.find((t) => t.id === id)?.name).join(", ")}`);
+      }
+      if (newModels.length) {
+        setModelIds((cur) => [...new Set([...cur, ...newModels])]);
+        parts.push(
+          `modelos ${newModels.map((id) => models.find((m) => m.id === id)?.name).join(", ")}`,
+        );
+      }
+      setSuggestNote(
+        parts.length
+          ? { ok: true, text: `Sugerido: ${parts.join("; ")}. Desmarque o que não servir.` }
+          : { ok: true, text: "Nada a acrescentar: a classificação atual já cobre o texto." },
+      );
+    });
+  };
   const [type, setType] = useState(values.type);
   const [featured, setFeatured] = useState(values.featured);
   const [social, setSocial] = useState(values.social);
@@ -185,7 +253,11 @@ export function PostForm({
   const err = state.errors ?? {};
 
   return (
-    <form action={formAction} className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <form
+      ref={formRef}
+      action={formAction}
+      className={cn("grid gap-8", layout === "split" && "xl:grid-cols-[minmax(0,1fr)_22rem]")}
+    >
       <div className="grid min-w-0 content-start gap-6">
         {state.message && (
           <div aria-live="polite" key={state.at}>
@@ -319,7 +391,12 @@ export function PostForm({
         </fieldset>
       </div>
 
-      <aside className="grid content-start gap-6 xl:sticky xl:top-4 xl:self-start">
+      <aside
+        className={cn(
+          "grid content-start gap-6",
+          layout === "split" ? "xl:sticky xl:top-4 xl:self-start" : "order-first",
+        )}
+      >
         <section aria-labelledby="pub-title" className="grid gap-3 border-2 border-foreground p-4">
           <h2 id="pub-title" className="text-heading">
             Publicação
@@ -400,6 +477,33 @@ export function PostForm({
         </section>
 
         <section aria-label="Classificação" className="grid gap-4">
+          {suggest && (
+            <div className="grid gap-2 border border-border p-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={runSuggest}
+                disabled={suggesting}
+                className="justify-self-start"
+              >
+                <Sparkles aria-hidden />
+                {suggesting ? "Sugerindo…" : "Sugerir categoria, tags e modelos"}
+              </Button>
+              <p className="text-meta text-muted-foreground">
+                O Claude lê o título e o texto e marca o que se aplica. Você confere antes de
+                salvar.
+              </p>
+              {suggestNote && (
+                <p
+                  role="status"
+                  className={cn("text-meta font-medium", !suggestNote.ok && "text-destructive")}
+                >
+                  {suggestNote.text}
+                </p>
+              )}
+            </div>
+          )}
           <Field id="type" label="Tipo">
             <NativeSelect
               id="type"
@@ -424,7 +528,12 @@ export function PostForm({
           </Field>
           {type !== "page" && (
             <Field id="categoryId" label="Categoria">
-              <NativeSelect id="categoryId" name="categoryId" defaultValue={values.categoryId}>
+              <NativeSelect
+                id="categoryId"
+                name="categoryId"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
                 <option value="">Sem categoria</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -457,7 +566,8 @@ export function PostForm({
                       type="checkbox"
                       name="tagIds"
                       value={t.id}
-                      defaultChecked={values.tagIds.includes(t.id)}
+                      checked={tagIds.includes(t.id)}
+                      onChange={(e) => setTagIds((cur) => toggle(cur, t.id, e.target.checked))}
                       className="size-5 accent-primary"
                     />
                     {t.name}
@@ -492,7 +602,8 @@ export function PostForm({
                       type="checkbox"
                       name="modelIds"
                       value={m.id}
-                      defaultChecked={values.modelIds.includes(m.id)}
+                      checked={modelIds.includes(m.id)}
+                      onChange={(e) => setModelIds((cur) => toggle(cur, m.id, e.target.checked))}
                       className="size-5 accent-primary"
                     />
                     {m.name}

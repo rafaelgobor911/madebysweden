@@ -40,6 +40,8 @@ export interface TranslateDeps extends DraftDeps {
   dailyLimit?: number;
   /** The configured model, to price a failed attempt. */
   model?: string;
+  /** "Traduzir agora" in the panel: only this release, whatever its wait. */
+  releaseId?: string;
 }
 
 export async function loadContext(sql: Sql) {
@@ -68,13 +70,16 @@ interface QueuedRelease {
 }
 
 /** Takes up to `limit` releases for this run (pending, retryable or abandoned). */
-async function claim(sql: Sql, limit: number): Promise<QueuedRelease[]> {
+async function claim(sql: Sql, limit: number, only?: string): Promise<QueuedRelease[]> {
+  const eligible = only
+    ? sql`id = ${only} and status in ('pending', 'error')`
+    : sql`status = 'pending'
+         or (status = 'error' and attempts < ${MAX_ATTEMPTS} and updated_at < now() - interval '30 minutes')
+         or (status = 'translating' and updated_at < now() - interval '15 minutes')`;
   return sql<QueuedRelease[]>`
     with picked as (
       select id from mbs.press_releases
-      where status = 'pending'
-         or (status = 'error' and attempts < ${MAX_ATTEMPTS} and updated_at < now() - interval '30 minutes')
-         or (status = 'translating' and updated_at < now() - interval '15 minutes')
+      where ${eligible}
       order by created_at
       limit ${limit}
       for update skip locked
@@ -110,7 +115,7 @@ export function translateReleases(
     // A dry run costs nothing: it only says what would be translated.
     if (dryRun) return { queued, wouldTranslate: Math.min(queued, deps.limit ?? 2, room) };
 
-    const releases = await claim(sql, Math.min(deps.limit ?? 2, room));
+    const releases = await claim(sql, Math.min(deps.limit ?? 2, room), deps.releaseId);
     const context = await loadContext(sql);
     const author = await releasesAuthor(sql);
     const drafted: DraftNotice[] = [];

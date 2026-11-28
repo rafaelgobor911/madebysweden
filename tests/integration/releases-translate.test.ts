@@ -78,7 +78,7 @@ describe.skipIf(!url)("translate-releases", () => {
       translateRelease(release, context, { client, model: "claude-opus-5-5" }),
     model: "claude-opus-5-5",
     fetchImage: async () => photo,
-    storage: { put: async (path, data) => void stored.set(path, data) },
+    storage: { kind: "local", put: async (path, data) => void stored.set(path, data) },
     notify: async (drafts) => void notices.push(drafts),
     ...over,
   });

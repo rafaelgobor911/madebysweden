@@ -4,27 +4,27 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AdminHeader } from "@/components/admin/bits";
-import { PostForm, type PostFormValues } from "@/components/admin/post-form";
+import { PostForm } from "@/components/admin/post-form";
 import { Breadcrumbs, Callout } from "@/components/mbs/bits";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/admin/auth";
 import { listCatalog } from "@/lib/admin/catalog";
+import { postFormValues } from "@/lib/admin/post-values";
 import { getAdminPost } from "@/lib/admin/posts";
-import { toLocalInput } from "@/lib/admin/schedule";
+import { releaseOfPost } from "@/lib/admin/releases";
 import { formatDateTime } from "@/lib/content/format";
-import type { Media } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
-import { mediaUrl } from "@/lib/media/url";
 
-import { deleteDraftAction, restoreRevisionAction, savePostAction } from "../actions";
+import { serverEnv } from "@/lib/env/server";
+
+import {
+  deleteDraftAction,
+  restoreRevisionAction,
+  savePostAction,
+  suggestTaxonomyAction,
+} from "../actions";
 
 export const metadata: Metadata = { title: "Editar" };
-
-const preview = (m: Media | null) => {
-  if (!m) return null;
-  const v = m.variants.find((x) => x.format === "webp" && x.w <= 960) ?? m.variants[0];
-  return { media: m, preview: v ? mediaUrl(v.path) : null };
-};
 
 export default function EditPostPage({ params, searchParams }: PageProps<"/admin/posts/[id]">) {
   return (
@@ -41,42 +41,11 @@ async function Edit({ params, searchParams }: PageProps<"/admin/posts/[id]">) {
   const sql = db();
   const post = await getAdminPost(sql, id);
   if (!post) notFound();
-  const catalog = await listCatalog(sql);
-  const mediaIds = [post.featuredMediaId, post.socialMediaId].filter(Boolean) as string[];
-  const media = mediaIds.length
-    ? await sql<
-        Media[]
-      >`select id, width, height, variants, alt, caption, credit, source_url as "sourceUrl" from mbs.media where id in ${sql(mediaIds)}`
-    : [];
-  const byId = (mid: string | null) => media.find((m) => m.id === mid) ?? null;
-
-  const values: PostFormValues = {
-    id: post.id,
-    type: post.type,
-    status: post.status,
-    title: post.title,
-    slug: post.slug,
-    dek: post.dek ?? "",
-    body: post.body,
-    categoryId: post.categoryId ?? "",
-    tagIds: post.tagIds,
-    modelIds: post.modelIds,
-    featured: preview(byId(post.featuredMediaId)),
-    social: preview(byId(post.socialMediaId)),
-    seoTitle: post.seoTitle ?? "",
-    seoDescription: post.seoDescription ?? "",
-    credit: post.credit ?? "",
-    sourceName: post.sourceName ?? "",
-    sourceUrl: post.sourceUrl ?? "",
-    isPressRelease: post.isPressRelease,
-    isFeatured: post.featured,
-    appliesModels: post.appliesTo?.models ?? "",
-    appliesYears: post.appliesTo?.years ?? "",
-    appliesEngines: post.appliesTo?.engines ?? "",
-    reviewedAt: post.reviewedAt ?? "",
-    scheduledFor: post.scheduledFor ? toLocalInput(post.scheduledFor) : "",
-    scheduledLabel: post.scheduledFor ? formatDateTime(post.scheduledFor) : null,
-  };
+  const [catalog, values, releaseId] = await Promise.all([
+    listCatalog(sql),
+    postFormValues(sql, post),
+    releaseOfPost(sql, post.id),
+  ]);
 
   return (
     <>
@@ -87,6 +56,16 @@ async function Edit({ params, searchParams }: PageProps<"/admin/posts/[id]">) {
         title={post.title === "Sem título" ? "Novo texto" : post.title}
         lead={post.author ? `Por ${post.author}` : undefined}
       />
+      {releaseId && (
+        <Callout tone="info" title="Este texto veio de um press release." className="mb-6">
+          <Link
+            href={`/admin/releases/${releaseId}`}
+            className="font-bold underline underline-offset-4"
+          >
+            Revisar com o original ao lado
+          </Link>
+        </Callout>
+      )}
       {sp.restaurado && (
         <Callout
           tone="success"
@@ -107,6 +86,7 @@ async function Edit({ params, searchParams }: PageProps<"/admin/posts/[id]">) {
         categories={catalog.categories}
         tags={catalog.tags}
         models={catalog.models}
+        suggest={serverEnv().ANTHROPIC_API_KEY ? suggestTaxonomyAction : undefined}
       />
 
       <section

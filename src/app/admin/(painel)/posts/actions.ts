@@ -13,8 +13,13 @@ import {
   savePost,
   STATUS_LABEL,
 } from "@/lib/admin/posts";
+import type { SuggestInput, SuggestResult } from "@/components/admin/post-form";
+import { AiError } from "@/lib/ai/claude";
+import { suggestTaxonomy } from "@/lib/ai/suggest";
 import { CONTENT_TAG } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
+import { serverEnv } from "@/lib/env/server";
+import { anthropicClient } from "@/lib/releases/deps";
 
 export interface PostFormState {
   ok?: boolean;
@@ -95,4 +100,50 @@ export async function deleteDraftAction(form: FormData) {
     redirect(`/admin/posts/${id}?erro=excluir`);
   }
   redirect("/admin/posts?excluido=1");
+}
+
+/** "Sugerir categoria, tags e modelos" in the editor (Claude; the editor accepts or not). */
+export async function suggestTaxonomyAction(input: SuggestInput): Promise<SuggestResult> {
+  await requireStaff("content");
+  const env = serverEnv();
+  const client = anthropicClient(env);
+  if (!client) return { error: "A IA não está configurada (falta a chave da Anthropic)." };
+  const text = {
+    title: String(input.title ?? "").slice(0, 300),
+    dek: String(input.dek ?? "").slice(0, 400),
+    body: String(input.text ?? ""),
+  };
+  if (!text.title.trim() && !text.body.trim())
+    return { error: "Escreva o título ou o texto primeiro." };
+
+  const sql = db();
+  const [categories, tags, models] = await Promise.all([
+    sql<
+      { id: string; slug: string; name: string }[]
+    >`select id, slug, name from mbs.categories order by sort_order, name`,
+    sql<
+      { id: string; slug: string; name: string }[]
+    >`select id, slug, name from mbs.tags order by name`,
+    sql<{ id: string; name: string }[]>`
+      select id, name from mbs.vehicle_models where brazil and parent_id is null order by sort_order`,
+  ]);
+  try {
+    const { output } = await suggestTaxonomy(
+      text,
+      { categories, tags, models },
+      { client: client.beta.messages, model: env.ANTHROPIC_MODEL_SUGGESTIONS },
+    );
+    return {
+      categoryId: categories.find((c) => c.slug === output.category)?.id,
+      tagIds: output.tags
+        .map((slug) => tags.find((t) => t.slug === slug)?.id)
+        .filter((id): id is string => !!id)
+        .slice(0, 5),
+      modelIds: output.models.filter((id) => models.some((m) => m.id === id)),
+    };
+  } catch (e) {
+    if (e instanceof AiError) return { error: e.message };
+    console.error("suggestion failed", e);
+    return { error: "Não foi possível sugerir agora. Tente de novo em instantes." };
+  }
 }
