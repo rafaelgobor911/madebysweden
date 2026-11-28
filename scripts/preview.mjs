@@ -3,13 +3,18 @@
  * Builds a single-file static preview of the site for review without a server
  * (published as a private Claude artifact, so Rafa can open it in the app).
  *
- * Reads each route from a running production server (`npm run build` and
- * `npm start`), inlines the CSS and fonts, drops the scripts and turns the
- * routes into hash views (#inicio, #forum…) of one HTML file.
+ * Renders each route from a running production server (`npm run build` and
+ * `npm start`) in a headless browser, so the parts the server streams (lists
+ * with pagination, search) are in place, then inlines the CSS and fonts, drops
+ * the scripts and turns the routes into hash views (#inicio, #forum…) of one
+ * HTML file. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to use a preinstalled
+ * Chromium.
  *
  * Usage: node scripts/preview.mjs <base-url> <output.html>
  */
 import { writeFile } from "node:fs/promises";
+
+import { chromium } from "@playwright/test";
 
 const [base = "http://localhost:3000", output = "preview.html"] = process.argv.slice(2);
 
@@ -24,18 +29,21 @@ const ROUTES = [
   },
   { id: "materia", path: "/materias/xc60-t8-usado-o-que-observar", label: "Matéria" },
   { id: "guia", path: "/guias/erad-t8-quando-trocar-o-fluido", label: "Guia" },
+  { id: "categoria-portal", path: "/categorias/mercado-brasil", label: "Categoria" },
+  { id: "busca", path: "/busca?q=erad", label: "Busca" },
   { id: "modelos", path: "/modelos", label: "Modelos" },
   { id: "hub-xc60", path: "/modelos/xc60", label: "Hub XC60" },
   { id: "forum", path: "/forum", label: "Fórum" },
-  { id: "categoria", path: "/forum/hibridos-t8", label: "Categoria" },
+  { id: "categoria", path: "/forum/hibridos-t8", label: "Subfórum" },
   { id: "topico", path: "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042", label: "Tópico" },
   { id: "pecas", path: "/pecas", label: "Peças" },
   { id: "anuncio", path: "/pecas/rodas-19-originais-xc60-2-geracao-2207", label: "Anúncio" },
   { id: "perfil", path: "/u/marina.c", label: "Perfil" },
+  { id: "sobre", path: "/sobre", label: "Sobre" },
   { id: "estilo", path: "/estilo", label: "Guia de estilo" },
 ];
 
-const PHASE = process.env.PREVIEW_PHASE ?? "Fase 1: design system Granito, dados fictícios";
+const PHASE = process.env.PREVIEW_PHASE ?? "Fase 2: portal lendo do banco (dados de exemplo)";
 
 async function fetchText(url) {
   const res = await fetch(url);
@@ -64,7 +72,12 @@ async function inlineCssUrls(css, cssUrl) {
 const internalHref = new Map(ROUTES.map((r) => [r.path, `#${r.id}`]));
 
 function bodyOf(html, viewId) {
-  const htmlClass = html.match(/<html[^>]*class="([^"]*)"/)?.[1] ?? "";
+  // The theme class is the preview's job (its own buttons), not the page's;
+  // h-full would stretch the preview bar to the whole screen.
+  const htmlClass = (html.match(/<html[^>]*class="([^"]*)"/)?.[1] ?? "")
+    .split(/\s+/)
+    .filter((c) => c && !["light", "dark", "h-full"].includes(c))
+    .join(" ");
   const bodyClass = html.match(/<body[^>]*class="([^"]*)"/)?.[1] ?? "";
   let body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? "";
   body = body
@@ -84,11 +97,23 @@ function bodyOf(html, viewId) {
   return { htmlClass, bodyClass, body };
 }
 
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+});
+const tab = await browser.newPage({ colorScheme: "light", locale: "pt-BR" });
+
+/** The page as the browser sees it once the streamed parts have arrived. */
+async function rendered(url) {
+  const res = await tab.goto(url, { waitUntil: "networkidle" });
+  if (!res || (!res.ok() && res.status() !== 404)) throw new Error(`${url}: HTTP ${res?.status()}`);
+  return `<!doctype html>${await tab.evaluate(() => document.documentElement.outerHTML)}`;
+}
+
 const pages = [];
 const seenCss = new Set();
 let css = "";
 for (const route of ROUTES) {
-  const html = await fetchText(new URL(route.path, base));
+  const html = await rendered(new URL(route.path, base).href);
   // Every route may bring its own stylesheet chunks: inline each one once.
   const links = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
     (m) => m[1],
@@ -101,6 +126,8 @@ for (const route of ROUTES) {
   }
   pages.push({ route, ...bodyOf(html, route.id) });
 }
+
+await browser.close();
 
 const views = pages
   .map(
@@ -127,7 +154,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mbs-preview-bar button{font:inherit;color:inherit;background:transparent;border:0;padding:.25rem .5rem;border-radius:9999px;cursor:pointer}
 .mbs-preview-bar button[aria-pressed="true"]{background:#fff;color:#111}
 .mbs-preview-bar a{color:inherit;padding:.25rem .5rem;border-radius:9999px;text-decoration:none;white-space:nowrap}
-.mbs-preview-bar a[aria-current="page"]{background:var(--card)}
+.mbs-preview-bar a[aria-current="page"]{background:#fff;color:#111}
 .mbs-preview-bar a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 </style>
 <div class="mbs-preview-bar ${pages[0].htmlClass}" role="note"><strong>Prévia</strong><span>${PHASE}</span><div class="mbs-theme" role="group" aria-label="Tema"><button type="button" data-theme-set="light">Claro</button><button type="button" data-theme-set="dark">Escuro</button></div><nav aria-label="Páginas da prévia">${viewList}</nav></div>
