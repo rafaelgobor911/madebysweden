@@ -1,17 +1,17 @@
 # Progresso
 
-| Fase | Escopo                                            | Situação                        |
-| ---- | ------------------------------------------------- | ------------------------------- |
-| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026          |
-| 1    | Identidade visual e design system                 | aprovada em 28/11/2026          |
-| 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026          |
+| Fase | Escopo                                            | Situação                                          |
+| ---- | ------------------------------------------------- | ------------------------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026                            |
+| 1    | Identidade visual e design system                 | aprovada em 28/11/2026                            |
+| 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                            |
 | 3    | Pipeline de press releases                        | entregue, aguardando aprovação (branch `phase-3`) |
-| 4    | Contas, perfis e garagem                          | —                               |
-| 5    | Fórum (núcleo)                                    | —                               |
-| 6    | Moderação, antispam e reputação                   | —                               |
-| 7    | Classificados de peças e integração com o BMV     | —                               |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                               |
-| 9    | Pré-lançamento e lançamento                       | —                               |
+| 4    | Contas, perfis e garagem                          | —                                                 |
+| 5    | Fórum (núcleo)                                    | —                                                 |
+| 6    | Moderação, antispam e reputação                   | —                                                 |
+| 7    | Classificados de peças e integração com o BMV     | —                                                 |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                 |
+| 9    | Pré-lançamento e lançamento                       | —                                                 |
 
 ## Fase 0 (branch `phase-0`)
 

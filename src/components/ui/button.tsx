@@ -17,7 +17,8 @@ const buttonVariants = cva(
         secondary:
           "bg-granite text-foreground hover:bg-[color-mix(in_oklch,var(--granite),var(--foreground)_8%)]",
         ghost: "text-foreground hover:bg-granite",
-        destructive: "bg-destructive/10 text-destructive hover:bg-destructive hover:text-background",
+        destructive:
+          "bg-destructive/10 text-destructive hover:bg-destructive hover:text-background",
         link: "border-0 px-0 text-primary underline-offset-4 hover:underline",
       },
       size: {
