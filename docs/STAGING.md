@@ -118,3 +118,18 @@ Para testar:
 3. Abra o release, confira a tradução ao lado do original e clique em **Publicar agora**, ou descarte.
 
 Depois que a Fase 3 for aprovada, a caixa passa a ser lida sozinha a cada 15 minutos.
+
+## Fase 4: contas no staging
+
+O cadastro já funciona no staging sem nada novo: sem a caixa de e-mail configurada, o modo de demonstração mostra na tela o link que iria por e-mail ("abrir o link do e-mail").
+
+Para receber os e-mails de verdade, crie a caixa `nao-responda@madebysweden.com.br` na Hostinger e acrescente na Vercel (só **Preview**):
+
+| Variável             | O que colocar                      |
+| -------------------- | ---------------------------------- |
+| `MAIL_SMTP_USER`     | `nao-responda@madebysweden.com.br` |
+| `MAIL_SMTP_PASSWORD` | A senha dessa caixa                |
+
+Depois me avise para eu publicar de novo.
+
+Para testar: **Entrar** no cabeçalho → **Criar conta** → abrir o link (do e-mail ou da tela) → **Minha conta**: editar perfil, garagem com fotos, preferências, baixar os dados e excluir a conta.

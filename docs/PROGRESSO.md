@@ -6,7 +6,7 @@
 | 1    | Identidade visual e design system                 | aprovada em 28/11/2026                                          |
 | 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                                          |
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
-| 4    | Contas, perfis e garagem                          | em andamento (branch `phase-4`)                                 |
+| 4    | Contas, perfis e garagem                          | entregue, aguardando aprovação (branch `phase-4`)               |
 | 5    | Fórum (núcleo)                                    | —                                                               |
 | 6    | Moderação, antispam e reputação                   | —                                                               |
 | 7    | Classificados de peças e integração com o BMV     | —                                                               |
@@ -133,3 +133,30 @@
 - [x] Variáveis da Fase 3 configuradas pelo Rafa no staging (chave da Anthropic e caixa `releases@`).
 - [x] Tradução trocada para o Claude Haiku 5.5, para testar o custo menor (D-59); notícias de releases assinadas por "Volvo Cars Global" (D-71).
 - [x] Fase 3 aprovada pelo Rafa ("pode seguir em frente"), com merge na `main`. Os testes com releases reais seguem em paralelo: o Rafa manda mais releases; ajustes entram na Fase 4.
+
+## Fase 4 (branch `phase-4`)
+
+### Feito (29/11/2026)
+
+- [x] Tabelas (migration `20261201120000_mbs_accounts.sql`): fotos de membros, garagem, aceites dos textos legais, preferências de e-mail, registro de e-mails enviados e limites de tentativa.
+- [x] Cadastro com e-mail e senha e confirmação por e-mail; entrar com senha ou com link de acesso; esqueci a senha; sair. E-mails do próprio MBS (D-72); entrar com Google pronto, atrás de uma variável (D-80).
+- [x] Conta única com o BMV desenhada e documentada (`ARQUITETURA.md`, seção 19): quem tem login no BMV entra no MBS com o mesmo login e completa o perfil nas boas-vindas. Nada mudou no BMV.
+- [x] Perfil público (`/u/apelido`) lendo do banco: foto, cidade/UF, data de entrada, bio e garagem.
+- [x] Editar perfil (com foto sem EXIF/GPS) e Minha garagem: carros que tem ou já teve, com versão, cor, quilometragem opcional, até 6 fotos por carro e o carro principal (D-77).
+- [x] LGPD: aceite dos termos com versão e novo aceite quando o texto muda (D-78), preferências de e-mail, baixar meus dados (JSON) e excluir a conta (dados do MBS, D-75).
+- [x] Cabeçalho com "Entrar" ou o nome de quem está logado; limites de tentativa com IP e e-mail só em hash (D-76).
+- [x] Link de entrada do painel pelo e-mail próprio e só para a equipe (D-79).
+- [x] Login local para desenvolvimento e testes (D-73).
+- [x] Seed: membro de exemplo `marina.c`, com garagem.
+
+### Testes
+
+- [x] Unidade: regras de apelido, nome, senha e endereço de retorno; senha e sessão do login local; trava de produção com o e-mail de conta.
+- [x] Integração: boas-vindas com aceites; novo aceite quando o texto muda; garagem (um principal, geração pelo ano, limite de fotos, troca do principal ao excluir); exportar e excluir com os arquivos; conta da equipe não se exclui.
+- [x] E2E: telas de conta com axe (desktop e celular); cadastro, confirmação, sair, entrar e trocar a senha esquecida; avisos (apelido em uso, e-mail que já tem conta, senha curta); entrar pelo link e link usado duas vezes; perfil, garagem com foto e perfil público; preferências, baixar os dados e excluir a conta.
+
+### Pendências
+
+- Respostas do Rafa: remetente `nao-responda@` (D-72), excluir conta sem apagar o login (D-75), Google no staging (D-80).
+- Textos de Termos de uso e Política de privacidade ainda são só o aviso de rascunho: precisam do texto (para revisão de advogado) antes do lançamento.
+- Reputação e atividade no perfil chegam com o fórum (Fases 5 e 6).

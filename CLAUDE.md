@@ -80,6 +80,9 @@ src/
     jobs/           tarefas agendadas (runner, index com a lista, publish-scheduled)
     releases/       pipeline de press releases (leitura da caixa, tradução, rascunho, aviso)
     ai/             chamada estruturada ao Claude, preços e sugestões
+    auth/           login: interface única, Supabase (staging/produção) e login local (dev/testes)
+    members/        contas de membros: regras, perfis, garagem, privacidade (LGPD), limites, sessão
+    email/          envio dos e-mails de conta (SMTP + registro) e modelos
     seo/            metadados e dados estruturados
     taxonomy/       modelos do BMV (cópia) + clássicos
     site.ts         nome, endereços, menus e aviso de independência
@@ -111,6 +114,13 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Toda escrita do painel registra no `audit_log` e chama `updateTag("content")` para limpar o cache público.
 - O texto dos posts é JSON do TipTap, desenhado por `src/components/mbs/body.tsx`, que só aceita blocos conhecidos. Bloco novo no editor exige o bloco correspondente no renderizador e em `src/lib/content/body.ts`.
 - Leituras públicas sempre por `asAnon()` (RLS do papel `anon`), nunca pelo `db()` direto.
+
+## Contas (Fase 4)
+
+- Login sempre por `authBackend()` (`src/lib/auth`); no staging e na produção é o Supabase, compartilhado com o BMV. Nunca use os e-mails do Supabase (`signInWithOtp`, `resetPasswordForEmail`): o MBS gera o token (`generateLink`) e manda o próprio e-mail (D-72).
+- Páginas da conta chamam `requireMember(caminho)`; quem não completou as boas-vindas ou não aceitou a versão atual dos termos é levado à etapa certa.
+- Tudo o que a pessoa edita passa pelo id do próprio perfil (`src/lib/members/garage.ts`); ninguém altera dado de outra pessoa.
+- Excluir conta apaga os dados do MBS e nunca o login compartilhado (D-75).
 
 ## Press releases (Fase 3)
 
