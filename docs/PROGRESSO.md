@@ -6,8 +6,8 @@
 | 1    | Identidade visual e design system                 | aprovada em 28/11/2026                                          |
 | 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                                          |
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
-| 4    | Contas, perfis e garagem                          | entregue, aguardando aprovação (branch `phase-4`)               |
-| 5    | Fórum (núcleo)                                    | —                                                               |
+| 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
+| 5    | Fórum (núcleo)                                    | em andamento (branch `phase-5`)                                 |
 | 6    | Moderação, antispam e reputação                   | —                                                               |
 | 7    | Classificados de peças e integração com o BMV     | —                                                               |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
