@@ -147,3 +147,21 @@ Para testar com duas contas (uma janela normal e outra anônima):
 5. Para as ferramentas da equipe (fixar, fechar, mover, ocultar), entre com um e-mail que esteja em `ADMIN_EMAILS`.
 
 Os e-mails de notificação saem pela tarefa agendada (`send-notifications`), que o GitHub roda a partir da `main`; no staging, eles ficam no registro de e-mails até o merge.
+
+## Fase 6: moderação no staging
+
+No build, a Vercel aplica a migration e cria a simulação de moderação (uma vez): conta de spam, primeira resposta de uma novata e duas denúncias.
+
+**Verificação contra robôs (Turnstile), opcional no staging e obrigatória na produção:**
+
+1. Em dash.cloudflare.com → **Turnstile** → **Add widget**: nome "Made by Sweden", domínios `madebysweden-git-staging-buy-my-volvo.vercel.app` (e, no lançamento, `madebysweden.com.br`), modo **Managed**.
+2. Copie a **Site Key** e a **Secret Key** para a Vercel (só **Preview** por enquanto):
+
+| Variável                         | O que colocar |
+| -------------------------------- | ------------- |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Site Key      |
+| `TURNSTILE_SECRET_KEY`           | Secret Key    |
+
+3. Me avise para eu publicar de novo.
+
+**Para testar:** entre no painel (login de teste ou seu e-mail) → **Moderação**. Aprove a resposta da Carla, oculte a resposta grosseira, recuse o anúncio retido por denúncias e bane a conta "oportunidade.ja" com "ocultar todos os posts". Depois, com uma conta nova no site, abra um tópico: ele aparece como "aguardando aprovação" até você aprovar na fila.

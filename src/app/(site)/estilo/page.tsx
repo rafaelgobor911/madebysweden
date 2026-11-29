@@ -16,7 +16,7 @@ import {
   SolvedBadge,
   StatusBadge,
 } from "@/components/mbs/bits";
-import { TopicRow } from "@/components/mbs/forum";
+import { PostFrame, PostMeta, TopicRow } from "@/components/mbs/forum";
 import { PageHeader, Section } from "@/components/mbs/layout";
 import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
 import { ShareButtons } from "@/components/mbs/share";
@@ -440,6 +440,22 @@ export default async function StyleGuidePage() {
             ))}
           </ul>
         </Demo>
+        <Demo title="Post: solução aceita, aguardando aprovação e oculto (só a equipe vê)">
+          <div>
+            {(["visible", "pending", "hidden"] as const).map((status) => (
+              <PostFrame
+                key={status}
+                id={`exemplo-post-${status}`}
+                author={EXAMPLE_AUTHOR}
+                solution={status === "visible"}
+                status={status}
+                meta={<PostMeta createdAt={EXAMPLE_NOW} editedAt={null} />}
+              >
+                <p>Passei por isso no meu XC90: a troca do fluido resolveu o zumbido.</p>
+              </PostFrame>
+            ))}
+          </div>
+        </Demo>
       </Section>
 
       <Section id="navegacao" labelledBy="h-navegacao">
@@ -525,6 +541,17 @@ export default async function StyleGuidePage() {
 }
 
 const EXAMPLE_NOW = new Date("2026-11-28T12:00:00-03:00");
+
+const EXAMPLE_AUTHOR = {
+  id: "exemplo",
+  handle: "tecnico.ricardo",
+  name: "Ricardo",
+  avatar: null,
+  car: "XC90 T8 2018",
+  since: new Date("2025-01-12T12:00:00-03:00"),
+  reputation: 9,
+  level: "Amaciando",
+};
 
 /** Static examples for the style guide (the forum itself reads the database). */
 const EXAMPLE_TOPICS: TopicListItem[] = [
