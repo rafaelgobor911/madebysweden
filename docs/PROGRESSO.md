@@ -7,8 +7,8 @@
 | 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                                          |
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
-| 5    | Fórum (núcleo)                                    | entregue, aguardando aprovação (branch `phase-5`)               |
-| 6    | Moderação, antispam e reputação                   | —                                                               |
+| 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
+| 6    | Moderação, antispam e reputação                   | em andamento (branch `phase-6`)                                 |
 | 7    | Classificados de peças e integração com o BMV     | —                                                               |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
 | 9    | Pré-lançamento e lançamento                       | —                                                               |
@@ -190,3 +190,8 @@
 
 - Moderação completa (denúncias, fila, primeiros posts, palavras bloqueadas), reputação e "dividir e mesclar tópicos": Fase 6.
 - Prefixos/tags de tópico (plano 4.5) ficaram de fora: os filtros por tipo, modelo e motor cobrem a busca por enquanto.
+
+### Fechamento (29/11/2026)
+
+- [x] Respostas do Rafa: área "Notícias e matérias" aprovada (D-85); ao excluir a conta, tópicos e respostas ficam como arquivo, como "usuário removido" (D-87); motores da área "4 cilindros da era Ford" informados (2.0 Duratec do C30, 1.6 e 2.0 turbo com câmbio Powershift), para conferir os códigos; pode escrever os Termos de uso e a Política de privacidade.
+- [x] Fase 5 aprovada pelo Rafa, com merge na `main`.
