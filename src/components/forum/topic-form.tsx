@@ -5,6 +5,8 @@ import { useActionState, useId, useState } from "react";
 
 import type { ForumFormState } from "@/app/(site)/forum/actions";
 import { Callout } from "@/components/mbs/bits";
+import { Honeypot } from "@/components/security/honeypot";
+import { Turnstile } from "@/components/security/turnstile";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -49,6 +51,8 @@ export function TopicForm({
   draftKey,
   submitLabel,
   cancelHref,
+  reviewNote,
+  turnstileSiteKey,
 }: {
   action: Action;
   initial: TopicValues;
@@ -67,6 +71,8 @@ export function TopicForm({
   draftKey?: string;
   submitLabel: string;
   cancelHref: string;
+  reviewNote?: string | null;
+  turnstileSiteKey?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const v = { ...initial, ...(state.values as Partial<TopicValues> | undefined) };
@@ -83,9 +89,10 @@ export function TopicForm({
     <form
       action={formAction}
       onSubmit={() => clearDraft(draftKey)}
-      className="grid max-w-[44rem] gap-6"
+      className="relative grid max-w-[44rem] gap-6"
       noValidate
     >
+      <Honeypot />
       {(state.error || Object.keys(err).length > 0) && (
         <div aria-live="polite">
           <Callout tone="error" title={state.error ?? "Confira os campos destacados."} />
@@ -270,6 +277,8 @@ export function TopicForm({
         </div>
       </fieldset>
 
+      {reviewNote && <Callout title={reviewNote} />}
+      <Turnstile siteKey={turnstileSiteKey} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? "Salvando…" : submitLabel}

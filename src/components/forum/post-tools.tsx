@@ -1,7 +1,12 @@
-import { CircleCheck, Pencil, Quote, ThumbsUp, Trash2, Wrench } from "lucide-react";
+import { CircleCheck, Flag, Pencil, Quote, ThumbsUp, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
 
-import { deleteReplyAction, reactAction, solutionAction } from "@/app/(site)/forum/actions";
+import {
+  deleteReplyAction,
+  moderateAction,
+  reactAction,
+  solutionAction,
+} from "@/app/(site)/forum/actions";
 import { buttonVariants } from "@/components/ui/button";
 
 import { SubmitButton } from "./submit";
@@ -121,5 +126,78 @@ export function SolutionButton({
         {active ? "Desmarcar solução" : "Marcar como solução"}
       </SubmitButton>
     </form>
+  );
+}
+
+/** Opens the report form for a topic, a reply or a profile. */
+export function ReportLink({
+  kind,
+  id,
+  back,
+}: {
+  kind: "topic" | "post" | "profile";
+  id: string;
+  back: string;
+}) {
+  return (
+    <Link
+      href={`/forum/denunciar?tipo=${kind}&id=${id}&volta=${encodeURIComponent(back)}`}
+      className={buttonVariants({ variant: "ghost", className: GHOST })}
+      rel="nofollow"
+    >
+      <Flag aria-hidden />
+      Denunciar
+    </Link>
+  );
+}
+
+/** The team's quick decisions on a post, from the topic page. */
+export function ModerateButtons({
+  kind,
+  id,
+  status,
+  path,
+}: {
+  kind: "topic" | "post";
+  id: string;
+  status: string;
+  path: string;
+}) {
+  const op = (name: string, label: string, confirm?: string, reason?: string) => (
+    <form action={moderateAction} key={name}>
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="op" value={name} />
+      <input type="hidden" name="path" value={path} />
+      {reason && <input type="hidden" name="reason" value={reason} />}
+      <SubmitButton
+        variant={name === "approve" || name === "restore" ? "outline" : "destructive"}
+        className="h-11 px-3"
+        confirm={confirm}
+        pendingLabel="Salvando…"
+      >
+        {label}
+      </SubmitButton>
+    </form>
+  );
+  if (status === "pending") {
+    return (
+      <>
+        {op("approve", "Aprovar")}
+        {op(
+          "hide",
+          "Recusar",
+          "Recusar este post? O autor recebe um aviso.",
+          "Fora das regras do fórum",
+        )}
+      </>
+    );
+  }
+  if (status === "hidden") return op("restore", "Restaurar");
+  return op(
+    "hide",
+    "Ocultar",
+    "Ocultar este post? O autor recebe um aviso.",
+    "Fora das regras do fórum",
   );
 }

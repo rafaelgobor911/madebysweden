@@ -14,6 +14,7 @@ export interface PublicProfile {
   bio: string | null;
   role: string;
   createdAt: Date;
+  reputation: number;
   avatar: MemberPhoto | null;
   garage: GarageVehicle[];
 }
@@ -22,7 +23,8 @@ export async function getPublicProfile(handle: string): Promise<PublicProfile | 
   if (!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(handle)) return null;
   return asAnon(async (tx) => {
     const [p] = await tx<Omit<PublicProfile, "avatar" | "garage">[]>`
-      select id, handle, display_name as "displayName", city, uf, bio, role, created_at as "createdAt"
+      select id, handle, display_name as "displayName", city, uf, bio, role, created_at as "createdAt",
+        reputation
       from mbs.profiles where handle = ${handle}`;
     if (!p) return null;
     const [avatar] = await tx<MemberPhoto[]>`

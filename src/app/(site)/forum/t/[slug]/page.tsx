@@ -10,8 +10,10 @@ import { PostForm } from "@/components/forum/post-form";
 import {
   DeleteReply,
   EditLink,
+  ModerateButtons,
   QuoteLink,
   Reactions,
+  ReportLink,
   SolutionButton,
 } from "@/components/forum/post-tools";
 import { StaffTools } from "@/components/forum/staff-tools";
@@ -35,7 +37,9 @@ import {
   viewerState,
 } from "@/lib/forum/queries";
 import { canEdit, isForumStaff } from "@/lib/forum/rules";
-import { forumViewer } from "@/lib/forum/session";
+import { forumViewer, viewerGate } from "@/lib/forum/session";
+import { publicEnv } from "@/lib/env/public";
+import { turnstileEnabled } from "@/lib/security/turnstile";
 import { countView } from "@/lib/forum/write";
 import { forumTopicJsonLd } from "@/lib/seo/json-ld";
 
@@ -66,15 +70,18 @@ const fmtKm = (km: number) => `${km.toLocaleString("pt-BR")} km`;
 async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
   const { slug } = await params;
   const number = topicNumber(slug);
-  const topic = number ? await getTopic(number) : null;
+  const viewer = await forumViewer();
+  const staff = viewer ? isForumStaff(viewer.role) : false;
+  const topic = number
+    ? await getTopic(number, viewer ? { profileId: viewer.profileId, staff } : undefined)
+    : null;
   if (!topic) notFound();
   // Old or partial addresses go to the current one (the number is what counts).
   if (decodeURIComponent(slug) !== topic.path.slice("/forum/t/".length))
     permanentRedirect(topic.path);
 
   const sp = await searchParams;
-  const viewer = await forumViewer();
-  const staff = viewer ? isForumStaff(viewer.role) : false;
+  const { gate, blocked } = await viewerGate(viewer);
   const [media, state, sections, related] = await Promise.all([
     forumMedia([topic.body, ...topic.posts.map((p) => p.body)]),
     viewer
@@ -94,7 +101,8 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
 
   const path = topic.path;
   const closed = topic.status === "closed";
-  const canReply = Boolean(viewer) && (!closed || staff);
+  const publicTopic = topic.status === "open" || closed;
+  const canReply = Boolean(viewer) && !blocked && publicTopic && (!closed || staff);
   const canEditTopic = viewer ? canEdit(viewer, topic.authorId) && (!closed || staff) : false;
   const canMarkSolution =
     topic.kind === "question" && viewer ? canEdit(viewer, topic.authorId) : false;
@@ -120,6 +128,11 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
     { label: topic.category.name, href: `/forum/${topic.category.slug}` },
   ];
   const others = related.items.filter((t) => t.id !== topic.id).slice(0, 5);
+  const turnstileKey =
+    gate?.firstPost && turnstileEnabled() ? publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY : undefined;
+  const reviewNote = gate?.review
+    ? "Como você é novo por aqui, a sua primeira participação passa pela equipe antes de aparecer."
+    : null;
 
   return (
     <>
@@ -173,6 +186,22 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
       </Wrap>
 
       <Wrap className="grid gap-8 pb-12">
+        {sp.denuncia === "enviada" && (
+          <Callout tone="success" title="Denúncia enviada. Obrigado!">
+            A equipe vai olhar. Quem foi denunciado não sabe quem denunciou.
+          </Callout>
+        )}
+        {topic.status === "pending" && (
+          <Callout tone="warning" title="Aguardando aprovação da equipe">
+            Por enquanto, só {staff ? "o autor e a equipe veem" : "você e a equipe veem"} este
+            tópico. Ele aparece no fórum assim que for aprovado.
+          </Callout>
+        )}
+        {topic.status === "hidden" && (
+          <Callout tone="error" title="Tópico oculto pela equipe">
+            Só a equipe vê este tópico.
+          </Callout>
+        )}
         {topic.kind === "event" && topic.eventStartsAt && (
           <EventBox startsAt={topic.eventStartsAt} place={topic.eventPlace} />
         )}
@@ -191,15 +220,23 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
             meta={<PostMeta createdAt={topic.createdAt} editedAt={topic.editedAt} />}
             actions={
               <>
-                <Reactions
-                  target={{ kind: "topic", id: topic.id }}
-                  likes={topic.likes}
-                  useful={topic.useful}
-                  reacted={reacted("topic", topic.id)}
-                  canReact={Boolean(viewer) && viewer?.profileId !== topic.authorId}
-                  path={path}
-                />
-                {canEditTopic && <EditLink href={`${path}/editar`} />}
+                {publicTopic && (
+                  <Reactions
+                    target={{ kind: "topic", id: topic.id }}
+                    likes={topic.likes}
+                    useful={topic.useful}
+                    reacted={reacted("topic", topic.id)}
+                    canReact={Boolean(viewer) && !blocked && viewer?.profileId !== topic.authorId}
+                    path={path}
+                  />
+                )}
+                {canEditTopic && topic.status !== "hidden" && <EditLink href={`${path}/editar`} />}
+                {viewer && publicTopic && viewer.profileId !== topic.authorId && (
+                  <ReportLink kind="topic" id={topic.id} back={path} />
+                )}
+                {staff && (topic.status === "pending" || topic.status === "hidden") && (
+                  <ModerateButtons kind="topic" id={topic.id} status={topic.status} path={path} />
+                )}
               </>
             }
           >
@@ -217,8 +254,9 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
           {topic.posts.map((p) => {
             const mine = viewer?.profileId === p.author?.id;
             const isSolution = p.id === topic.solutionPostId;
+            const visible = p.status === "visible";
             const editable = viewer
-              ? canEdit(viewer, p.author?.id ?? null) && (!closed || staff)
+              ? canEdit(viewer, p.author?.id ?? null) && (!closed || staff) && p.status !== "hidden"
               : false;
             return (
               <PostFrame
@@ -226,19 +264,22 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
                 id={`post-${p.id}`}
                 author={p.author}
                 solution={isSolution}
+                status={p.status}
                 meta={<PostMeta createdAt={p.createdAt} editedAt={p.editedAt} />}
                 actions={
                   <>
-                    <Reactions
-                      target={{ kind: "post", id: p.id }}
-                      likes={p.likes}
-                      useful={p.useful}
-                      reacted={reacted("post", p.id)}
-                      canReact={Boolean(viewer) && !mine}
-                      path={path}
-                    />
-                    {canReply && <QuoteLink path={path} postId={p.id} />}
-                    {canMarkSolution && (
+                    {visible && (
+                      <Reactions
+                        target={{ kind: "post", id: p.id }}
+                        likes={p.likes}
+                        useful={p.useful}
+                        reacted={reacted("post", p.id)}
+                        canReact={Boolean(viewer) && !blocked && !mine}
+                        path={path}
+                      />
+                    )}
+                    {canReply && visible && <QuoteLink path={path} postId={p.id} />}
+                    {canMarkSolution && visible && (
                       <SolutionButton
                         topicId={topic.id}
                         postId={p.id}
@@ -248,6 +289,12 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
                     )}
                     {editable && <EditLink href={`${path}/editar?resposta=${p.id}`} />}
                     {editable && <DeleteReply postId={p.id} path={path} />}
+                    {viewer && visible && !mine && (
+                      <ReportLink kind="post" id={p.id} back={`${path}#post-${p.id}`} />
+                    )}
+                    {staff && !mine && (
+                      <ModerateButtons kind="post" id={p.id} status={p.status} path={path} />
+                    )}
                   </>
                 }
               >
@@ -276,6 +323,8 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
               initial={emptyDoc()}
               draftKey={`mbs-draft-reply-${topic.id}`}
               path={path}
+              reviewNote={reviewNote}
+              turnstileSiteKey={turnstileKey}
               quote={
                 quoted
                   ? {
@@ -287,6 +336,14 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
                   : null
               }
             />
+          ) : blocked ? (
+            <Callout tone="warning" title="Você não pode responder agora">
+              {blocked}
+            </Callout>
+          ) : !publicTopic ? (
+            <Callout title="Respostas depois da aprovação">
+              O tópico recebe respostas assim que a equipe aprovar.
+            </Callout>
           ) : closed ? (
             <Callout title="Tópico fechado">Este tópico não recebe mais respostas.</Callout>
           ) : (
@@ -306,7 +363,7 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
           )}
         </div>
 
-        {staff && sections && (
+        {staff && sections && publicTopic && (
           <StaffTools
             topicId={topic.id}
             path={path}

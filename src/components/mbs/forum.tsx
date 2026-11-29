@@ -147,6 +147,10 @@ export function PostAuthor({ author }: { author: ForumAuthor | null }) {
           {author.handle}
         </Link>
         {author.car && <GarageBadge car={author.car} />}
+        <p className="text-[0.8125rem] font-semibold">
+          <span className="sr-only">Nível: </span>
+          {author.level}
+        </p>
         <p className="text-[0.8125rem] text-muted-foreground">
           desde{" "}
           {new Intl.DateTimeFormat("pt-BR", {
@@ -165,6 +169,7 @@ export function PostFrame({
   id,
   author,
   solution = false,
+  status = "visible",
   meta,
   children,
   actions,
@@ -172,6 +177,8 @@ export function PostFrame({
   id: string;
   author: ForumAuthor | null;
   solution?: boolean;
+  /** pending: waiting for the team; hidden: taken down (only the team sees it) */
+  status?: string;
   meta: React.ReactNode;
   children: React.ReactNode;
   actions?: React.ReactNode;
@@ -182,10 +189,22 @@ export function PostFrame({
       className={cn(
         "grid scroll-mt-24 gap-4 border-t border-border py-6 sm:grid-cols-[11rem_1fr] sm:gap-8",
         solution && "border-l-4 border-l-primary bg-pine-soft/60 px-4 sm:px-6",
+        status === "pending" && "border-l-4 border-l-warning bg-warning-soft/60 px-4 sm:px-6",
+        status === "hidden" && "border-l-4 border-l-destructive px-4 opacity-80 sm:px-6",
       )}
     >
       <PostAuthor author={author} />
       <div className="grid min-w-0 content-start gap-4">
+        {status === "pending" && (
+          <p className="text-meta font-bold text-warning-foreground">
+            Aguardando aprovação da equipe. Por enquanto, só o autor e a equipe veem este post.
+          </p>
+        )}
+        {status === "hidden" && (
+          <p className="text-meta font-bold text-destructive">
+            Oculto pela equipe. Só a equipe vê este post.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
           {solution && <SolvedBadge />}
           {solution && <span className="font-bold text-primary">Solução aceita</span>}

@@ -25,7 +25,17 @@ export const FORUM_RATE = {
   replies: { limit: 20, windowSeconds: 3600 },
   reactions: { limit: 120, windowSeconds: 3600 },
   photos: { limit: 30, windowSeconds: 86_400 },
+  reports: { limit: 20, windowSeconds: 86_400 },
 } as const;
+
+/** Stricter limits while the member is at the first level (plan 4.6, D-94). */
+export const FORUM_RATE_NEW = {
+  topics: { limit: 2, windowSeconds: 3600 },
+  replies: { limit: 6, windowSeconds: 3600 },
+} as const;
+
+/** Name of the hidden field robots fill in (honeypot). */
+export const HONEYPOT_FIELD = "website";
 
 export interface ForumActor {
   profileId: string;

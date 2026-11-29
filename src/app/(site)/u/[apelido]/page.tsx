@@ -7,6 +7,7 @@ import { MemberImage } from "@/components/account/photo";
 import { Avatar, Label, Photo } from "@/components/mbs/bits";
 import { Section, Wrap } from "@/components/mbs/layout";
 import { formatRelative } from "@/lib/content/format";
+import { levelFor, nextLevel } from "@/lib/forum/levels";
 import { memberActivity } from "@/lib/forum/queries";
 import { vehicleLabel } from "@/lib/members/garage";
 import { getPublicProfile } from "@/lib/members/public";
@@ -38,6 +39,8 @@ async function Profile({ params }: PageProps<"/u/[apelido]">) {
   if (!profile) notFound();
   const [viewer, activity] = await Promise.all([currentMember(), memberActivity(profile.id, 10)]);
   const own = viewer?.profile?.id === profile.id;
+  const level = levelFor(profile.reputation);
+  const next = nextLevel(profile.reputation);
   const primary = profile.garage.find((c) => c.isPrimary);
   const place = [profile.city, profile.uf].filter(Boolean).join("/");
   return (
@@ -60,6 +63,20 @@ async function Profile({ params }: PageProps<"/u/[apelido]">) {
             {place ? ` · ${place}` : ""} · membro desde {monthYear(profile.createdAt)}
           </p>
           {primary && <p className="font-bold">Volvo {vehicleLabel(primary)}</p>}
+          <p className="text-meta">
+            <span className="font-bold">{level.name}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              · {profile.reputation.toLocaleString("pt-BR")}{" "}
+              {profile.reputation === 1 ? "ponto" : "pontos"} na comunidade
+            </span>
+            {own && next && (
+              <span className="text-muted-foreground">
+                {" "}
+                · faltam {next.min - profile.reputation} para {next.name}
+              </span>
+            )}
+          </p>
           {own && (
             <p className="flex flex-wrap gap-4 text-meta">
               <Link href="/conta/perfil" className="underline underline-offset-4">
@@ -67,6 +84,17 @@ async function Profile({ params }: PageProps<"/u/[apelido]">) {
               </Link>
               <Link href="/conta/garagem" className="underline underline-offset-4">
                 Editar garagem
+              </Link>
+            </p>
+          )}
+          {viewer?.profile?.onboardedAt && !own && (
+            <p className="text-meta">
+              <Link
+                href={`/forum/denunciar?tipo=profile&id=${profile.id}&volta=${encodeURIComponent(`/u/${profile.handle}`)}`}
+                rel="nofollow"
+                className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Denunciar perfil
               </Link>
             </p>
           )}
