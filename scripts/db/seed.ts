@@ -3,7 +3,11 @@
  * production project: `isSharedProduction` refuses it). Content comes from the
  * Phase 1 samples; the taxonomy from the BMV copy plus MBS extras.
  */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import { b, bodyToText, type BodyDoc } from "../../src/lib/content/body";
+import { extractRelease, readEmail } from "../../src/lib/releases/parse";
 import { models as sampleModels } from "../../src/lib/sample/community";
 import { CATEGORIES, getArticle, stories, type Story } from "../../src/lib/sample/content";
 import { MODELS } from "../../src/lib/taxonomy/bmv-data";
@@ -130,7 +134,8 @@ export async function seed(sql: Sql, log = console.log) {
     await tx.unsafe(`
       truncate mbs.post_tags, mbs.post_models, mbs.post_revisions, mbs.posts, mbs.tags,
         mbs.categories, mbs.media, mbs.redirects, mbs.vehicle_generations, mbs.vehicle_models,
-        mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks restart identity cascade`);
+        mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks, mbs.press_releases,
+        mbs.inbound_emails restart identity cascade`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
 
     // Taxonomy
@@ -285,6 +290,35 @@ export async function seed(sql: Sql, log = console.log) {
         author: "Redação",
         publishedAt: new Date("2026-11-28T12:00:00Z"),
       });
+    }
+
+    // Press release pipeline: the real Hexagon release (fixtures/, anonymized) and
+    // the news post above that came from it, plus an ignored e-mail.
+    const raw = await readFile(
+      path.join(process.cwd(), "fixtures/releases/2026-11-26-volvo-cars-hexagon-humanoids.eml"),
+    );
+    const email = await readEmail(raw);
+    const release = extractRelease(email)!;
+    const [source] = await tx<
+      { id: string }[]
+    >`select id from mbs.release_sources order by created_at limit 1`;
+    const [post] = await tx<{ id: string; title: string; dek: string }[]>`
+      select id, title, dek from mbs.posts where slug = 'volvo-cars-treina-robos-humanoides-hexagon-ghent'`;
+    if (source && post) {
+      const [inbound] = await tx<{ id: string }[]>`
+        insert into mbs.inbound_emails (message_id, from_address, subject, received_at, source_id, status, created_at)
+        values (${email.messageId}, ${email.fromAddress}, ${email.subject}, ${email.date}, ${source.id}, 'release', ${email.date})
+        returning id`;
+      await tx`
+        insert into mbs.press_releases (inbound_email_id, source_id, original_url, title, released_at, blocks, images,
+          status, attempts, post_id, translation, created_at, translated_at)
+        values (${inbound!.id}, ${source.id}, ${release.originalUrl}, ${release.title}, ${release.releasedAt},
+          ${tx.json(release.blocks as never)}, ${tx.json(release.images as never)}, 'drafted', 1, ${post.id},
+          ${tx.json({ title: post.title, dek: post.dek, notes: "" })}, ${email.date}, ${email.date})`;
+      await tx`
+        insert into mbs.inbound_emails (message_id, from_address, subject, received_at, status, created_at)
+        values ('<exemplo-ignorado@example.com>', 'newsletter@example.com', 'Promoções da semana',
+          ${email.date}, 'ignored', ${email.date})`;
     }
   });
 

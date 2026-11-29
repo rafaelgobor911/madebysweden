@@ -55,7 +55,7 @@ Títulos com `text-wrap: balance`; parágrafos com `pretty`. Números que se ali
 ## Componentes (em `src/components/`)
 
 - `site/`: barra do ecossistema, cabeçalho (nome tipográfico, navegação, busca, tema, entrar, menu do celular com `<details>`), rodapé com o aviso de independência, alternância de tema.
-- `ui/`: botão (padrão verde, contorno de 2px, secundário granito, fantasma, destrutivo, link; 36/44/48px), campos de 44px com dica e erro ligados ao campo (`Field`).
+- `ui/`: botão (padrão verde, contorno de 2px, secundário granito, fantasma, destrutivo (vermelho claro; cheio ao passar o mouse, para manter o contraste), link; 36/44/48px), campos de 44px com dica e erro ligados ao campo (`Field`).
 - `mbs/bits.tsx`: foto (com o nome do modelo enquanto não há imagem) e legenda com crédito, rótulo, selos (modelo, garagem, resolvido, situação), avatar, título de seção, link de ação, trilha, paginação, avisos (informação, sucesso, atenção, erro), estado vazio e espaço de anúncio.
 - `mbs/story.tsx`: destaque da home, card com foto, linha de notícia, item com miniatura. `mbs/article.tsx`: notícia, matéria e guia (sumário, aplicabilidade, revisão, fonte, compartilhar, "Discuta no fórum").
 - `mbs/forum.tsx`: linha de tópico, linha de categoria, post (garagem, reputação, reações, solução), caixa de resposta.
