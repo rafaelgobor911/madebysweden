@@ -77,7 +77,9 @@ src/
     content/        consultas públicas com cache, texto do editor (body.ts), datas
     admin/          acesso e papéis, login, posts, catálogo, perfis
     media/          processamento (sharp), armazenamento, biblioteca
-    jobs/           tarefas agendadas (runner + publish-scheduled)
+    jobs/           tarefas agendadas (runner, index com a lista, publish-scheduled)
+    releases/       pipeline de press releases (leitura da caixa, tradução, rascunho, aviso)
+    ai/             chamada estruturada ao Claude, preços e sugestões
     seo/            metadados e dados estruturados
     taxonomy/       modelos do BMV (cópia) + clássicos
     site.ts         nome, endereços, menus e aviso de independência
@@ -109,6 +111,13 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Toda escrita do painel registra no `audit_log` e chama `updateTag("content")` para limpar o cache público.
 - O texto dos posts é JSON do TipTap, desenhado por `src/components/mbs/body.tsx`, que só aceita blocos conhecidos. Bloco novo no editor exige o bloco correspondente no renderizador e em `src/lib/content/body.ts`.
 - Leituras públicas sempre por `asAnon()` (RLS do papel `anon`), nunca pelo `db()` direto.
+
+## Press releases (Fase 3)
+
+- O pipeline nunca publica: `translate-releases` só cria rascunhos (regra 4). Nenhum código novo pode mudar isso.
+- Chamadas ao Claude sempre por `structuredCall` (`src/lib/ai/claude.ts`); modelos nas variáveis `ANTHROPIC_MODEL_*`. Antes de mexer, carregue a skill `claude-api`.
+- Imagens só de hosts da lista em `src/lib/releases/deps.ts`; nunca siga os links de rastreamento dos e-mails.
+- Releases reais para teste ficam em `fixtures/releases/`, sempre sem dados do destinatário (cabeçalhos, links e pixel pessoais removidos).
 
 ## Regras inegociáveis
 

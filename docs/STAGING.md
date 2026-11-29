@@ -97,3 +97,24 @@ No GitHub, em `rafaelgobor911/madebysweden` → **Settings → Secrets and varia
 Se quiser `staging.madebysweden.com.br`, me avise: são dois passos, um na Vercel e um no DNS da Hostinger.
 
 O login com Google no painel também fica para depois. O login de teste basta para revisar.
+
+## Fase 3: press releases no staging
+
+Com a caixa e a chave prontas, acrescente na Vercel, em **Settings → Environment Variables** (só **Preview**, como as outras):
+
+| Variável                 | O que colocar                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`      | A chave da Anthropic só do MBS (console.anthropic.com → API Keys)                                          |
+| `RELEASES_MAIL_USER`     | `releases@madebysweden.com.br`                                                                             |
+| `RELEASES_MAIL_PASSWORD` | A senha dessa caixa na Hostinger                                                                           |
+| `RELEASES_NOTIFY_TO`     | Opcional: quem recebe o aviso de rascunhos novos (vírgula entre e-mails). Sem ela, vai para `ADMIN_EMAILS` |
+
+Depois, me avise aqui: eu atualizo o branch `staging` e a Vercel publica com as variáveis novas.
+
+Para testar:
+
+1. Encaminhe um press release para a caixa com o encaminhamento automático, ou espere um chegar pela lista da Volvo.
+2. No painel, abra **Press releases** e clique em **Verificar a caixa agora**. Leva um ou dois minutos.
+3. Abra o release, confira a tradução ao lado do original e clique em **Publicar agora**, ou descarte.
+
+Depois que a Fase 3 for aprovada, a caixa passa a ser lida sozinha a cada 15 minutos.

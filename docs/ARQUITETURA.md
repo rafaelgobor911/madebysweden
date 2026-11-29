@@ -262,7 +262,7 @@ Todas as tabelas no schema `mbs`, com RLS ligada, `anon` com grants por coluna s
 
 **Releases**
 
-- `release_sources` (remetentes e padrões de assunto), `inbound_emails` (Message-ID único, situação, erro), `press_releases` (URL original única, texto original, tradução, imagens, post rascunho gerado, situação), `glossary_terms` (termo, tradução fixa ou "não traduzir", observação).
+- `release_sources` (remetentes e padrões de assunto), `inbound_emails` (Message-ID único, situação, erro), `press_releases` (URL original única, texto original, tradução, imagens, post rascunho gerado, situação), `glossary_terms` (termo, tradução fixa ou "não traduzir", observação). Feito na Fase 3 (seção 18).
 
 **Fórum**
 
@@ -392,3 +392,20 @@ Sem anúncios por enquanto (resposta P9). A ideia é ligar quando houver conteú
 **Rotas de apoio.** `/feed.xml` (RSS das notícias, matérias e guias), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`, `/api/cron/<job>` (tarefas, D-13), `/media/...` (imagens locais no desenvolvimento), `/admin/midia/upload` e `/admin/midia/lista` (painel).
 
 **Testes.** Integração com Postgres de verdade (`TEST_DATABASE_URL`, recriado a cada execução de `npm test`): migrations, RLS, tarefas e posts do painel. O e2e recria o banco local com o seed antes de rodar e percorre o fluxo inteiro do Rafa: entrar, escrever, enviar imagem, publicar, ver no site; agendar e ver aparecer só na hora.
+
+## 18. Fase 3: pipeline de press releases
+
+```
+caixa releases@ (Hostinger, IMAP, só leitura)
+  └─ read-releases ─ fonte pelo remetente → leitura da Cision → mbs.inbound_emails + mbs.press_releases (pending)
+       └─ translate-releases ─ Claude (glossário + listas do site) → fotos de mb.cision.com → post rascunho (press release)
+            └─ aviso por e-mail (SMTP da mesma caixa) → revisão em /admin/releases/<id> → o editor publica
+```
+
+**Código.** `src/lib/releases/`: `parse.ts` (e-mail → release), `mailbox.ts` (IMAP), `ingest.ts` (read-releases), `translate.ts` (instruções e esquema da tradução), `draft.ts` (rascunho, fotos), `pipeline.ts` (translate-releases), `notify.ts` (aviso), `deps.ts` (tudo que vem do ambiente). `src/lib/ai/`: `claude.ts` (chamada estruturada), `cost.ts` (preços), `suggest.ts` (sugestões do editor). As tarefas ficam em `src/lib/jobs/index.ts`, chamadas por `/api/cron/<job>`.
+
+**Variáveis.** `ANTHROPIC_API_KEY` (chave só do MBS, D-21), `ANTHROPIC_MODEL_TRANSLATION` e `ANTHROPIC_MODEL_SUGGESTIONS` (padrão `claude-opus-5-5`), `RELEASES_MAIL_USER` e `RELEASES_MAIL_PASSWORD` (a caixa; IMAP e SMTP da Hostinger por padrão), `RELEASES_NOTIFY_TO` (padrão: `ADMIN_EMAILS`). Sem a caixa, a leitura não roda; sem a chave, os releases esperam na fila. Nada disso é obrigatório para o build.
+
+**Segurança.** A caixa não é alterada; o e-mail bruto não é guardado; as imagens só vêm de `mb.cision.com`; o rascunho nunca é publicado pelo pipeline; tradução limitada a 2 por rodada e 30 por dia.
+
+**Custo.** Cada release guarda os tokens e o custo estimado (US$); o painel mostra o total dos últimos 30 dias.

@@ -5,7 +5,7 @@
 | 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026          |
 | 1    | Identidade visual e design system                 | aprovada em 28/11/2026          |
 | 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026          |
-| 3    | Pipeline de press releases                        | em andamento (branch `phase-3`) |
+| 3    | Pipeline de press releases                        | entregue, aguardando aprovação (branch `phase-3`) |
 | 4    | Contas, perfis e garagem                          | —                               |
 | 5    | Fórum (núcleo)                                    | —                               |
 | 6    | Moderação, antispam e reputação                   | —                               |
@@ -101,3 +101,29 @@
 - [x] Staging no ar (Vercel + Supabase de staging); o Rafa escreveu e publicou uma matéria com imagens e a viu no site.
 - [x] Respostas: o editor publica direto; login com Google fica para a Fase 4; sem domínio próprio para o staging.
 - [x] Fase 2 aprovada pelo Rafa, com merge na `main` (sem deploy de produção, D-53).
+
+## Fase 3 (branch `phase-3`)
+
+### Feito (29/11/2026)
+
+- [x] Tabelas do pipeline (migration `20261130120000_mbs_releases.sql`): fontes, e-mails recebidos, press releases e glossário, sem acesso público. A fonte "Volvo Cars Global (Cision)" e os termos de exemplo do plano já vêm cadastrados.
+- [x] Leitura da caixa `releases@` por IMAP, só para leitura (D-61): identifica a fonte pelo remetente (D-62), lê o release da Cision (título, subtítulos, parágrafos, link original, fotos em tamanho original, sem o texto institucional, D-63) e não repete e-mail (Message-ID) nem release (link original).
+- [x] Tradução com o Claude (D-58, D-59): tom jornalístico brasileiro, glossário à risca, números e datas no padrão brasileiro, moeda original; título, linha fina, SEO, legendas, categoria, tags e modelos sugeridos, e observações para o revisor.
+- [x] Rascunho de notícia marcado como press release, assinado por "Redação", com as fotos importadas (crédito e link do original), nunca publicado (D-64, D-65).
+- [x] Custo estimado por release e por rodada; aviso por e-mail dos rascunhos novos (D-60).
+- [x] Tarefas `read-releases` e `translate-releases`, chamadas a cada 15 minutos junto com a publicação dos agendados, com novas tentativas e limite diário (D-66).
+- [x] Painel: lista de releases com custo, registro das execuções e dos e-mails lidos, revisão lado a lado, descartar, voltar para a fila, "Traduzir agora", "Verificar a caixa agora", glossário e fontes (D-67).
+- [x] Sugestão de categoria, tags e modelos no editor de posts (D-68).
+- [x] Seed: o release real da Hexagon ligado à notícia já publicada e um e-mail ignorado de exemplo.
+
+### Testes
+
+- [x] Unidade: leitura do e-mail real da Cision, regras de fonte, imagens, texto puro; chamada ao Claude (novas tentativas, recusa, fallback só nos modelos que aceitam, cache); custo; aviso por e-mail; sugestões.
+- [x] Integração (Postgres real, Claude simulado): leitura com ensaio, ignorados e repetidos; tradução que vira rascunho nunca publicado, com crédito, link e custo; recusa registrada sem repetir na hora; imagem que falha vai para as observações; sem chave, ensaio e limite diário não chamam o Claude.
+- [x] E2E: lista e revisão lado a lado (desktop e celular, com axe), revisar e publicar um rascunho, descartar e trazer de volta, glossário, fontes.
+
+### Pendências
+
+- Testar com 3 a 5 releases reais: há um em `fixtures/` (Hexagon); faltam os outros que o Rafa vai mandar.
+- Teste de verdade no staging: depende da caixa `releases@`, da chave da Anthropic e da senha da caixa na Vercel (passo a passo em `docs/STAGING.md`, seção "Fase 3").
+- As tarefas agendadas do GitHub só rodam a partir da `main`: até o merge da Fase 3, a leitura e a tradução no staging são pelo botão "Verificar a caixa agora".
