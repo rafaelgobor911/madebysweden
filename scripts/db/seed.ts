@@ -14,6 +14,7 @@ import { MODELS } from "../../src/lib/taxonomy/bmv-data";
 import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
 
 import type { Sql } from "./lib";
+import { seedForum } from "./seed-forum";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -135,7 +136,10 @@ export async function seed(sql: Sql, log = console.log) {
       truncate mbs.post_tags, mbs.post_models, mbs.post_revisions, mbs.posts, mbs.tags,
         mbs.categories, mbs.media, mbs.redirects, mbs.vehicle_generations, mbs.vehicle_models,
         mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks, mbs.press_releases,
-        mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits restart identity cascade`);
+        mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits, mbs.forum_sections, mbs.forum_categories,
+        mbs.forum_topics, mbs.forum_posts, mbs.forum_edits, mbs.forum_reactions, mbs.forum_subscriptions,
+        mbs.notifications restart identity cascade`);
+    await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
 
     // Taxonomy
@@ -340,6 +344,8 @@ export async function seed(sql: Sql, log = console.log) {
         values ('<exemplo-ignorado@example.com>', 'newsletter@example.com', 'Promoções da semana',
           ${email.date}, 'ignored', ${email.date})`;
     }
+
+    await seedForum(tx);
   });
 
   const [{ count } = { count: "0" }] = await sql<
