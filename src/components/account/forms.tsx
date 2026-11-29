@@ -48,14 +48,22 @@ function Accept({ error, checked }: { error?: string; checked?: boolean }) {
           Li e aceito os{" "}
           <Link href="/termos" target="_blank" className="font-bold underline underline-offset-4">
             Termos de uso
-          </Link>{" "}
-          e a{" "}
+          </Link>
+          , a{" "}
           <Link
             href="/privacidade"
             target="_blank"
             className="font-bold underline underline-offset-4"
           >
             Política de privacidade
+          </Link>{" "}
+          e as{" "}
+          <Link
+            href="/regras-do-forum"
+            target="_blank"
+            className="font-bold underline underline-offset-4"
+          >
+            Regras do fórum
           </Link>
           .
         </span>

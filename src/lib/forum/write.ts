@@ -5,11 +5,17 @@ import "server-only";
  * solutions, following and the staff tools. Every function gets the database
  * handle (integration tests pass their own) and the actor, and checks the
  * permission itself: Server Actions only translate forms.
+ *
+ * Phase 6: a write first asks where its author stands (sanctions, level, new
+ * member), then checks the text against the blocked lists. A new member's
+ * first posts, and texts with a term under review, wait for the team
+ * ("pending"); followers hear about them only when they are approved.
  */
 import type postgres from "postgres";
 
 import { type BodyDoc, slugify } from "@/lib/content/body";
 
+import { POINTS } from "./levels";
 import { linkMentions, mentionedHandles, sanitizeForumBody } from "./body";
 import { topicPath } from "./paths";
 import type { TopicKind } from "./queries";
@@ -20,6 +26,8 @@ import {
   parseLocalDateTime,
   type TopicFormInput,
 } from "./rules";
+import { judgeContent, spamLists } from "./spam";
+import { type Gate, memberGate, recomputeReputation } from "./standing";
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -65,6 +73,20 @@ function safeJson(value: string): unknown {
   }
 }
 
+/** Members mentioned in a text (onboarded, not the author). */
+async function mentionIds(
+  sql: Sql | Tx,
+  doc: BodyDoc,
+  authorId: string | null,
+  skip = new Set<string>(),
+) {
+  const handles = mentionedHandles(doc).filter((h) => !skip.has(h));
+  if (!handles.length) return [];
+  const found = await sql<{ id: string }[]>`
+    select id from mbs.profiles where handle in ${sql(handles)} and onboarded_at is not null`;
+  return found.map((f) => f.id).filter((id) => id !== authorId);
+}
+
 /** Cleans the text, links the @mentions of real members and returns who was mentioned. */
 async function prepareBody(
   sql: Sql | Tx,
@@ -84,9 +106,42 @@ async function prepareBody(
   return {
     doc,
     text: clean.text,
+    images: clean.imageIds.length,
     // only people not mentioned before are notified again after an edit
     mentioned: found.filter((f) => f.id !== authorId && !before.has(f.handle)).map((f) => f.id),
   };
+}
+
+/** Hosts of this deployment (staging, preview): links to them count as internal. */
+function siteHosts(): string[] {
+  const url = process.env.NEXT_PUBLIC_SITE_URL;
+  try {
+    return url ? [new URL(url).hostname] : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Refuses (throws) or holds a text: blocked term or domain, links before the
+ * level allows them, too many images. Returns why it must wait for the team.
+ */
+async function screen(
+  tx: Tx,
+  gate: Gate,
+  body: { text: string; doc: BodyDoc; images: number },
+  title?: string,
+): Promise<"first_post" | "term" | null> {
+  if (gate.staff) return null;
+  const verdict = judgeContent(
+    { text: body.text, title, doc: body.doc, images: body.images },
+    await spamLists(tx),
+    gate.permissions,
+    siteHosts(),
+  );
+  if (verdict.refuse) throw new ForumError(verdict.refuse);
+  if (gate.review) return "first_post";
+  return verdict.review ? "term" : null;
 }
 
 async function follow(tx: Tx | Sql, profileId: string, topicId: string) {
@@ -97,14 +152,15 @@ async function follow(tx: Tx | Sql, profileId: string, topicId: string) {
 
 interface NewNotification {
   profileId: string;
-  kind: "reply" | "mention" | "solution" | "new_topic";
-  topicId: string;
+  kind: "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation";
+  topicId: string | null;
   postId?: string | null;
+  message?: string | null;
 }
 
 /** One notification per person and post: a mention wins over a plain reply. */
-async function notify(tx: Tx, actorId: string, items: NewNotification[]) {
-  const rank = { mention: 3, solution: 2, reply: 1, new_topic: 0 };
+export async function notify(tx: Tx, actorId: string | null, items: NewNotification[]) {
+  const rank = { moderation: 5, approved: 4, mention: 3, solution: 2, reply: 1, new_topic: 0 };
   const best = new Map<string, NewNotification>();
   for (const n of items) {
     if (n.profileId === actorId) continue;
@@ -118,8 +174,49 @@ async function notify(tx: Tx, actorId: string, items: NewNotification[]) {
     topic_id: n.topicId,
     post_id: n.postId ?? null,
     actor_id: actorId,
+    message: n.message ?? null,
   }));
-  await tx`insert into mbs.notifications ${tx(rows, "profile_id", "kind", "topic_id", "post_id", "actor_id")}`;
+  await tx`insert into mbs.notifications ${tx(rows, "profile_id", "kind", "topic_id", "post_id", "actor_id", "message")}`;
+}
+
+/** A topic became public: the area's followers and the people mentioned hear about it. */
+export async function topicPublished(tx: Tx, topicId: string) {
+  const [t] = await tx<{ category_id: string; author_id: string | null; body: BodyDoc }[]>`
+    select category_id, author_id, body from mbs.forum_topics where id = ${topicId}`;
+  if (!t) return;
+  await recountCategory(tx, t.category_id);
+  const followers = await tx<{ profile_id: string }[]>`
+    select profile_id from mbs.forum_subscriptions where category_id = ${t.category_id}`;
+  const mentioned = await mentionIds(tx, t.body, t.author_id);
+  await notify(tx, t.author_id, [
+    ...followers.map((f) => ({ profileId: f.profile_id, kind: "new_topic" as const, topicId })),
+    ...mentioned.map((id) => ({ profileId: id, kind: "mention" as const, topicId })),
+  ]);
+}
+
+/** A reply became public: the topic's followers and the people mentioned hear about it. */
+export async function replyPublished(tx: Tx, postId: string) {
+  const [p] = await tx<{ topic_id: string; author_id: string | null; body: BodyDoc }[]>`
+    select topic_id, author_id, body from mbs.forum_posts where id = ${postId}`;
+  if (!p) return;
+  await recount(tx, p.topic_id);
+  const followers = await tx<{ profile_id: string }[]>`
+    select profile_id from mbs.forum_subscriptions where topic_id = ${p.topic_id}`;
+  const mentioned = await mentionIds(tx, p.body, p.author_id);
+  await notify(tx, p.author_id, [
+    ...followers.map((f) => ({
+      profileId: f.profile_id,
+      kind: "reply" as const,
+      topicId: p.topic_id,
+      postId,
+    })),
+    ...mentioned.map((id) => ({
+      profileId: id,
+      kind: "mention" as const,
+      topicId: p.topic_id,
+      postId,
+    })),
+  ]);
 }
 
 /** Counters and "last post" of a topic and its category, from the data. */
@@ -140,12 +237,14 @@ export async function recount(tx: Tx | Sql, topicId: string) {
 export async function recountCategory(tx: Tx | Sql, categoryId: string) {
   await tx`
     update mbs.forum_categories c set
-      topics_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden'),
-      posts_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden')
+      topics_count = (select count(*) from mbs.forum_topics t
+                       where t.category_id = c.id and t.status in ('open', 'closed')),
+      posts_count = (select count(*) from mbs.forum_topics t
+                      where t.category_id = c.id and t.status in ('open', 'closed'))
         + (select count(*) from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
-           where t.category_id = c.id and p.status = 'visible' and t.status <> 'hidden'),
+           where t.category_id = c.id and p.status = 'visible' and t.status in ('open', 'closed')),
       last_post_at = (select max(t.last_post_at) from mbs.forum_topics t
-                       where t.category_id = c.id and t.status <> 'hidden')
+                       where t.category_id = c.id and t.status in ('open', 'closed'))
     where c.id = ${categoryId}`;
 }
 
@@ -199,8 +298,9 @@ export async function createTopic(
   actor: ForumActor,
   input: TopicFormInput,
   rawBody: unknown,
-): Promise<{ id: string; number: number; path: string }> {
+): Promise<{ id: string; number: number; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
+    const gate = await memberGate(tx, actor, ForumError);
     const [category] = await tx<{ id: string; staff_only: boolean }[]>`
       select id, staff_only from mbs.forum_categories where id = ${input.categoryId} and active`;
     if (!category) throw new ForumError("Escolha uma área do fórum que exista.");
@@ -208,6 +308,7 @@ export async function createTopic(
       throw new ForumError("Só a equipe abre tópicos nesta área.");
     }
     const body = await prepareBody(tx, actor.profileId, rawBody);
+    const held = await screen(tx, gate, body, input.title);
     const car = await carFields(tx, input);
     const event = eventFields(input);
     const [topic] = await tx<{ id: string; number: number; slug: string }[]>`
@@ -220,24 +321,16 @@ export async function createTopic(
         slug: slugify(input.title),
         body: tx.json(body.doc as unknown as postgres.JSONValue),
         body_text: body.text,
+        status: held ? "pending" : "open",
+        held_reason: held,
         ...car,
         ...event,
       })}
       returning id, number, slug`;
     const t = topic!;
     await follow(tx, actor.profileId, t.id);
-    await recountCategory(tx, category.id);
-    const followers = await tx<{ profile_id: string }[]>`
-      select profile_id from mbs.forum_subscriptions where category_id = ${category.id}`;
-    await notify(tx, actor.profileId, [
-      ...followers.map((f) => ({
-        profileId: f.profile_id,
-        kind: "new_topic" as const,
-        topicId: t.id,
-      })),
-      ...body.mentioned.map((id) => ({ profileId: id, kind: "mention" as const, topicId: t.id })),
-    ]);
-    return { id: t.id, number: t.number, path: topicPath(t) };
+    if (!held) await topicPublished(tx, t.id);
+    return { id: t.id, number: t.number, path: topicPath(t), pending: Boolean(held) };
   });
 }
 
@@ -248,21 +341,32 @@ interface TopicRow {
   author_id: string | null;
   category_id: string;
   kind: TopicKind;
-  status: "open" | "closed" | "hidden";
+  status: "pending" | "open" | "closed" | "hidden";
   title: string;
   body: BodyDoc;
   solution_post_id: string | null;
 }
 
-async function loadTopic(tx: Tx, topicId: string, lock = false): Promise<TopicRow> {
-  const [topic] = lock
+/** A public topic; with `pendingFor`, also a pending one the actor may edit (author or team). */
+async function loadTopic(
+  tx: Tx,
+  topicId: string,
+  options: { lock?: boolean; pendingFor?: ForumActor } = {},
+): Promise<TopicRow> {
+  const [topic] = options.lock
     ? await tx<TopicRow[]>`
         select id, number, slug, author_id, category_id, kind, status, title, body, solution_post_id
         from mbs.forum_topics where id = ${topicId} for update`
     : await tx<TopicRow[]>`
         select id, number, slug, author_id, category_id, kind, status, title, body, solution_post_id
         from mbs.forum_topics where id = ${topicId}`;
-  if (!topic || topic.status === "hidden") throw new ForumError("Tópico não encontrado.");
+  const pendingOk =
+    topic?.status === "pending" &&
+    options.pendingFor &&
+    canEdit(options.pendingFor, topic.author_id);
+  if (!topic || topic.status === "hidden" || (topic.status === "pending" && !pendingOk)) {
+    throw new ForumError("Tópico não encontrado.");
+  }
   return topic;
 }
 
@@ -272,9 +376,10 @@ export async function editTopic(
   topicId: string,
   input: TopicFormInput,
   rawBody: unknown,
-): Promise<{ path: string }> {
+): Promise<{ path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
-    const topic = await loadTopic(tx, topicId, true);
+    const gate = await memberGate(tx, actor, ForumError);
+    const topic = await loadTopic(tx, topicId, { lock: true, pendingFor: actor });
     if (!canEdit(actor, topic.author_id)) throw new ForumError("Você não pode editar este tópico.");
     if (topic.status === "closed" && !isForumStaff(actor.role)) {
       throw new ForumError("Este tópico foi fechado pela equipe.");
@@ -286,6 +391,9 @@ export async function editTopic(
       if (c) categoryId = input.categoryId;
     }
     const body = await prepareBody(tx, topic.author_id ?? actor.profileId, rawBody, [topic.body]);
+    // Editing a public text into a term under review sends it back to the team.
+    const held = await screen(tx, { ...gate, review: false }, body, input.title);
+    const status = topic.status === "pending" || held ? "pending" : topic.status;
     await tx`
       insert into mbs.forum_edits (topic_id, editor_id, title, body)
       values (${topic.id}, ${actor.profileId}, ${topic.title}, ${tx.json(topic.body as unknown as postgres.JSONValue)})`;
@@ -298,25 +406,35 @@ export async function editTopic(
         body: tx.json(body.doc as unknown as postgres.JSONValue),
         body_text: body.text,
         edited_at: new Date(),
+        status,
+        ...(status === "pending" && topic.status !== "pending" ? { held_reason: "term" } : {}),
         ...(await carFields(tx, input)),
         ...eventFields(input),
       })}
       where id = ${topic.id}
       returning slug, number`;
-    if (categoryId !== topic.category_id) {
+    if (categoryId !== topic.category_id || status !== topic.status) {
       await recountCategory(tx, topic.category_id);
-      await recountCategory(tx, categoryId);
-      await audit(tx, actor, "forum.topic.move", topic.id, { categoryId });
+      if (categoryId !== topic.category_id) {
+        await recountCategory(tx, categoryId);
+        await audit(tx, actor, "forum.topic.move", topic.id, { categoryId });
+      }
     }
     if (topic.author_id !== actor.profileId) {
       await audit(tx, actor, "forum.topic.edit", topic.id);
     }
-    await notify(
-      tx,
-      actor.profileId,
-      body.mentioned.map((id) => ({ profileId: id, kind: "mention" as const, topicId: topic.id })),
-    );
-    return { path: topicPath(updated!) };
+    if (status !== "pending") {
+      await notify(
+        tx,
+        actor.profileId,
+        body.mentioned.map((id) => ({
+          profileId: id,
+          kind: "mention" as const,
+          topicId: topic.id,
+        })),
+      );
+    }
+    return { path: topicPath(updated!), pending: status === "pending" };
   });
 }
 
@@ -328,8 +446,9 @@ export async function createReply(
   topicId: string,
   rawBody: unknown,
   quotePostId: string | null = null,
-): Promise<{ id: string; path: string }> {
+): Promise<{ id: string; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
+    const gate = await memberGate(tx, actor, ForumError);
     const topic = await loadTopic(tx, topicId);
     if (topic.status === "closed" && !isForumStaff(actor.role)) {
       throw new ForumError("Este tópico foi fechado e não recebe mais respostas.");
@@ -341,31 +460,16 @@ export async function createReply(
       quote = q ? quotePostId : null;
     }
     const body = await prepareBody(tx, actor.profileId, rawBody);
+    const held = await screen(tx, gate, body);
     const [post] = await tx<{ id: string }[]>`
-      insert into mbs.forum_posts (topic_id, author_id, body, body_text, quote_post_id)
+      insert into mbs.forum_posts (topic_id, author_id, body, body_text, quote_post_id, status, held_reason)
       values (${topic.id}, ${actor.profileId}, ${tx.json(body.doc as unknown as postgres.JSONValue)},
-        ${body.text}, ${quote})
+        ${body.text}, ${quote}, ${held ? "pending" : "visible"}, ${held})
       returning id`;
     const id = post!.id;
-    await recount(tx, topic.id);
-    const followers = await tx<{ profile_id: string }[]>`
-      select profile_id from mbs.forum_subscriptions where topic_id = ${topic.id}`;
-    await notify(tx, actor.profileId, [
-      ...followers.map((f) => ({
-        profileId: f.profile_id,
-        kind: "reply" as const,
-        topicId: topic.id,
-        postId: id,
-      })),
-      ...body.mentioned.map((p) => ({
-        profileId: p,
-        kind: "mention" as const,
-        topicId: topic.id,
-        postId: id,
-      })),
-    ]);
+    if (!held) await replyPublished(tx, id);
     await follow(tx, actor.profileId, topic.id);
-    return { id, path: `${topicPath(topic)}#post-${id}` };
+    return { id, path: `${topicPath(topic)}#post-${id}`, pending: Boolean(held) };
   });
 }
 
@@ -377,10 +481,14 @@ interface PostRow {
   status: string;
 }
 
-async function loadPost(tx: Tx, postId: string): Promise<PostRow> {
+/** A visible reply; with `pendingFor`, also a pending one the actor may edit. */
+async function loadPost(tx: Tx, postId: string, pendingFor?: ForumActor): Promise<PostRow> {
   const [post] = await tx<PostRow[]>`
     select id, topic_id, author_id, body, status from mbs.forum_posts where id = ${postId} for update`;
-  if (!post || post.status !== "visible") throw new ForumError("Resposta não encontrada.");
+  const ok =
+    post?.status === "visible" ||
+    (post?.status === "pending" && pendingFor && canEdit(pendingFor, post.author_id));
+  if (!post || !ok) throw new ForumError("Resposta não encontrada.");
   return post;
 }
 
@@ -389,9 +497,10 @@ export async function editReply(
   actor: ForumActor,
   postId: string,
   rawBody: unknown,
-): Promise<{ path: string }> {
+): Promise<{ path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
-    const post = await loadPost(tx, postId);
+    const gate = await memberGate(tx, actor, ForumError);
+    const post = await loadPost(tx, postId, actor);
     const topic = await loadTopic(tx, post.topic_id);
     if (!canEdit(actor, post.author_id))
       throw new ForumError("Você não pode editar esta resposta.");
@@ -399,25 +508,31 @@ export async function editReply(
       throw new ForumError("Este tópico foi fechado pela equipe.");
     }
     const body = await prepareBody(tx, post.author_id ?? actor.profileId, rawBody, [post.body]);
+    const held = await screen(tx, { ...gate, review: false }, body);
+    const status = post.status === "pending" || held ? "pending" : "visible";
     await tx`
       insert into mbs.forum_edits (post_id, editor_id, body)
       values (${post.id}, ${actor.profileId}, ${tx.json(post.body as unknown as postgres.JSONValue)})`;
     await tx`
       update mbs.forum_posts set body = ${tx.json(body.doc as unknown as postgres.JSONValue)},
-        body_text = ${body.text}, edited_at = now()
-      where id = ${post.id}`;
+        body_text = ${body.text}, edited_at = now(), status = ${status},
+        held_reason = ${status === "pending" && post.status !== "pending" ? "term" : null}
+      where id = ${post.id} and status = ${post.status}`;
+    if (post.status !== status) await recount(tx, topic.id);
     if (post.author_id !== actor.profileId) await audit(tx, actor, "forum.post.edit", post.id);
-    await notify(
-      tx,
-      actor.profileId,
-      body.mentioned.map((p) => ({
-        profileId: p,
-        kind: "mention" as const,
-        topicId: topic.id,
-        postId: post.id,
-      })),
-    );
-    return { path: `${topicPath(topic)}#post-${post.id}` };
+    if (status === "visible") {
+      await notify(
+        tx,
+        actor.profileId,
+        body.mentioned.map((p) => ({
+          profileId: p,
+          kind: "mention" as const,
+          topicId: topic.id,
+          postId: post.id,
+        })),
+      );
+    }
+    return { path: `${topicPath(topic)}#post-${post.id}`, pending: status === "pending" };
   });
 }
 
@@ -428,12 +543,13 @@ export async function deleteReply(
   postId: string,
 ): Promise<{ path: string }> {
   return sql.begin(async (tx) => {
-    const post = await loadPost(tx, postId);
-    const topic = await loadTopic(tx, post.topic_id, true);
+    const post = await loadPost(tx, postId, actor);
+    const topic = await loadTopic(tx, post.topic_id, { lock: true });
     if (!canEdit(actor, post.author_id))
       throw new ForumError("Você não pode apagar esta resposta.");
     await tx`update mbs.forum_posts set status = 'deleted' where id = ${post.id}`;
     if (topic.solution_post_id === post.id) {
+      await clearSolutionPoints(tx, post.id);
       await tx`update mbs.forum_topics set solution_post_id = null where id = ${topic.id}`;
     }
     await tx`delete from mbs.notifications where post_id = ${post.id}`;
@@ -445,7 +561,10 @@ export async function deleteReply(
 
 // --- Reactions and solution -----------------------------------------------------------------
 
-/** Adds or removes a reaction. Nobody reacts to their own text. */
+/**
+ * Adds or removes a reaction. Nobody reacts to their own text. "Útil" gives the
+ * author a reputation point (D-94).
+ */
 export async function toggleReaction(
   sql: Sql,
   actor: ForumActor,
@@ -453,13 +572,14 @@ export async function toggleReaction(
   reaction: "like" | "useful",
 ): Promise<{ active: boolean }> {
   return sql.begin(async (tx) => {
+    await memberGate(tx, actor, ForumError);
     const [row] =
       target.kind === "topic"
         ? await tx<{ author_id: string | null }[]>`
-            select author_id from mbs.forum_topics where id = ${target.id} and status <> 'hidden'`
+            select author_id from mbs.forum_topics where id = ${target.id} and status in ('open', 'closed')`
         : await tx<{ author_id: string | null }[]>`
             select p.author_id from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
-            where p.id = ${target.id} and p.status = 'visible' and t.status <> 'hidden'`;
+            where p.id = ${target.id} and p.status = 'visible' and t.status in ('open', 'closed')`;
     if (!row) throw new ForumError("Não encontramos esse post.");
     if (row.author_id === actor.profileId)
       throw new ForumError("Você não pode reagir ao próprio post.");
@@ -468,15 +588,42 @@ export async function toggleReaction(
       where target_kind = ${target.kind} and target_id = ${target.id}
         and profile_id = ${actor.profileId} and kind = ${reaction}
       returning 1`;
-    if (removed.length) return { active: false };
-    await tx`
-      insert into mbs.forum_reactions (target_kind, target_id, profile_id, kind)
-      values (${target.kind}, ${target.id}, ${actor.profileId}, ${reaction})`;
-    return { active: true };
+    if (!removed.length) {
+      await tx`
+        insert into mbs.forum_reactions (target_kind, target_id, profile_id, kind)
+        values (${target.kind}, ${target.id}, ${actor.profileId}, ${reaction})`;
+    }
+    if (reaction === "useful" && row.author_id) {
+      if (removed.length) {
+        await tx`
+          delete from mbs.reputation_events
+          where kind = 'useful' and target_kind = ${target.kind} and target_id = ${target.id}
+            and actor_id = ${actor.profileId}`;
+      } else {
+        await tx`
+          insert into mbs.reputation_events (profile_id, kind, points, target_kind, target_id, actor_id)
+          values (${row.author_id}, 'useful', ${POINTS.useful}, ${target.kind}, ${target.id}, ${actor.profileId})
+          on conflict do nothing`;
+      }
+      await recomputeReputation(tx, row.author_id);
+    }
+    return { active: !removed.length };
   });
 }
 
-/** The author of a question (or the team) marks one reply as the solution, or clears it. */
+/** Takes back the points of a solution (unmarked, deleted or hidden reply). */
+export async function clearSolutionPoints(tx: Tx, postId: string) {
+  const gone = await tx<{ profile_id: string }[]>`
+    delete from mbs.reputation_events
+    where kind = 'solution' and target_kind = 'post' and target_id = ${postId}
+    returning profile_id`;
+  for (const g of gone) await recomputeReputation(tx, g.profile_id);
+}
+
+/**
+ * The author of a question (or the team) marks one reply as the solution, or
+ * clears it. The reply's author earns the solution points (not for one's own reply).
+ */
 export async function setSolution(
   sql: Sql,
   actor: ForumActor,
@@ -484,7 +631,8 @@ export async function setSolution(
   postId: string | null,
 ): Promise<{ path: string }> {
   return sql.begin(async (tx) => {
-    const topic = await loadTopic(tx, topicId, true);
+    await memberGate(tx, actor, ForumError);
+    const topic = await loadTopic(tx, topicId, { lock: true });
     if (topic.kind !== "question") throw new ForumError("Só perguntas técnicas têm solução.");
     if (!canEdit(actor, topic.author_id)) {
       throw new ForumError("Só quem perguntou pode marcar a solução.");
@@ -497,8 +645,18 @@ export async function setSolution(
       if (!post) throw new ForumError("Resposta não encontrada.");
       author = post.author_id;
     }
+    if (topic.solution_post_id && topic.solution_post_id !== postId) {
+      await clearSolutionPoints(tx, topic.solution_post_id);
+    }
     await tx`update mbs.forum_topics set solution_post_id = ${postId} where id = ${topic.id}`;
     if (postId && author && postId !== topic.solution_post_id) {
+      if (author !== topic.author_id) {
+        await tx`
+          insert into mbs.reputation_events (profile_id, kind, points, target_kind, target_id, actor_id)
+          values (${author}, 'solution', ${POINTS.solution}, 'post', ${postId}, ${actor.profileId})
+          on conflict do nothing`;
+        await recomputeReputation(tx, author);
+      }
       await notify(tx, actor.profileId, [
         { profileId: author, kind: "solution", topicId: topic.id, postId },
       ]);
@@ -541,7 +699,7 @@ export async function staffTopic(
 ): Promise<{ path: string }> {
   if (!isForumStaff(actor.role)) throw new ForumError("Só a equipe pode fazer isso.");
   return sql.begin(async (tx) => {
-    const topic = await loadTopic(tx, topicId, true);
+    const topic = await loadTopic(tx, topicId, { lock: true });
     if (typeof action === "object") {
       const [c] = await tx`select 1 from mbs.forum_categories where id = ${action.move} and active`;
       if (!c) throw new ForumError("Área não encontrada.");

@@ -233,7 +233,7 @@ Aprovado pelo Rafa em 28/11/2026, sem o V90 (não foi vendido no Brasil). Os sub
 
 ### Técnico por motor e plataforma
 
-Clássicos (redblock e afins) · **4 cilindros da era Ford** (Duratec e EcoBoost: S40, V50, C30, V40, S60/V60/XC60 T4 e T5 de 2011 a 2015) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T8; o T6 híbrido não veio ao Brasil) · Elétricos · **Câmbio e tração** (Geartronic, Powershift, AWD) · Elétrica e eletrônica · Suspensão, freios e rodas
+Clássicos (redblock e afins) · **4 cilindros da era Ford** (2.0 Duratec B4204S3 do C30, S40 e V50; 1.6 turbo B4164T de 180 cv e 2.0 turbo B4204T7 de 240 cv da linha 2011–2015, com câmbio Powershift MPS6; D-91) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T8; o T6 híbrido não veio ao Brasil) · Elétricos · **Câmbio e tração** (Geartronic, Powershift, AWD) · Elétrica e eletrônica · Suspensão, freios e rodas
 
 Ajustes do Rafa em 28/11/2026: Câmbio e tração aprovado, Híbridos só com o T8 e a área dos 4 cilindros da era Ford. Quais motores entram nessa área (o nome proposto cita Duratec e EcoBoost) se confirma na Fase 5, com a taxonomia.
 

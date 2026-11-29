@@ -121,7 +121,7 @@ const CATEGORIES: [string, string, string, string | null, string[], boolean?][] 
     "tecnico",
     "4-cilindros-era-ford",
     "4 cilindros da era Ford",
-    "Os 4 cilindros da época em que a Volvo pertencia à Ford.",
+    "2.0 Duratec (B4204S3) do C30, S40 e V50; 1.6 turbo de 180 cv (B4164T) e 2.0 turbo de 240 cv (B4204T7) da linha 2011–2015, com o câmbio Powershift de dupla embreagem (MPS6).",
     [],
   ],
   ["tecnico", "5-e-6-cilindros", "5 e 6 cilindros", null, []],
@@ -481,11 +481,11 @@ export async function seedForum(tx: Tx) {
       last_post_author_id = coalesce((select author_id from mbs.forum_posts p where p.topic_id = t.id order by created_at desc limit 1), t.author_id)`;
   await tx`
     update mbs.forum_categories c set
-      topics_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden'),
-      posts_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden')
+      topics_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status in ('open', 'closed')),
+      posts_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status in ('open', 'closed'))
         + (select count(*) from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
-           where t.category_id = c.id and p.status = 'visible' and t.status <> 'hidden'),
-      last_post_at = (select max(t.last_post_at) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden')`;
+           where t.category_id = c.id and p.status = 'visible' and t.status in ('open', 'closed')),
+      last_post_at = (select max(t.last_post_at) from mbs.forum_topics t where t.category_id = c.id and t.status in ('open', 'closed'))`;
 
   // The ERAD guide points to its forum topic (article ↔ topic); every other
   // published post gets its own topic in "Notícias e matérias" (D-85).

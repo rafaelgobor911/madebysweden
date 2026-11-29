@@ -93,12 +93,12 @@ export async function ensureArticleTopic(sql: Sql, postId: string): Promise<stri
     }
     await sql`
       update mbs.forum_categories c set
-        topics_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden'),
-        posts_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden')
+        topics_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status in ('open', 'closed')),
+        posts_count = (select count(*) from mbs.forum_topics t where t.category_id = c.id and t.status in ('open', 'closed'))
           + (select count(*) from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
-             where t.category_id = c.id and p.status = 'visible' and t.status <> 'hidden'),
+             where t.category_id = c.id and p.status = 'visible' and t.status in ('open', 'closed')),
         last_post_at = (select max(t.last_post_at) from mbs.forum_topics t
-                         where t.category_id = c.id and t.status <> 'hidden')
+                         where t.category_id = c.id and t.status in ('open', 'closed'))
       where c.id = ${category.id}`;
   }
   await sql`update mbs.posts set forum_topic_url = ${path} where id = ${post.id}`;

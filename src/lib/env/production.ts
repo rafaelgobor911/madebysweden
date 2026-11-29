@@ -32,6 +32,9 @@ export function productionProblems(env: Record<string, string | undefined>): str
     // Account e-mails (confirmation, password reset): without them nobody can sign up.
     "MAIL_SMTP_USER",
     "MAIL_SMTP_PASSWORD",
+    // Anti-robot check at sign-up and on first posts (D-95).
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "TURNSTILE_SECRET_KEY",
   ]) {
     if (!set(key)) problems.push(`${key} is required in production.`);
   }
