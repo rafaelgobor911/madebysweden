@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { SignupForm } from "@/components/account/forms";
+import { publicEnv } from "@/lib/env/public";
+import { turnstileEnabled } from "@/lib/security/turnstile";
 import { AccountShell } from "@/components/account/shell";
 import { Callout } from "@/components/mbs/bits";
 import { authBackend } from "@/lib/auth";
@@ -33,7 +35,10 @@ async function SignUp() {
   }
   return (
     <div className="grid gap-8">
-      <SignupForm action={signupAction} />
+      <SignupForm
+        action={signupAction}
+        turnstileSiteKey={turnstileEnabled() ? publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY : undefined}
+      />
       <p className="border-t border-border pt-6">
         Já tem conta, aqui ou no Buy My Volvo?{" "}
         <Link href="/entrar" className="font-bold underline underline-offset-4">

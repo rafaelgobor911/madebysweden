@@ -14,13 +14,14 @@ export const ROLE_LABEL: Record<Role, string> = {
   user: "Usuário",
 };
 
-/** Areas of the panel. Moderation tools arrive in Phase 6. */
-export type Area = "dashboard" | "content" | "media" | "catalog" | "settings" | "users";
+/** Areas of the panel. */
+export type Area =
+  "dashboard" | "content" | "media" | "catalog" | "moderation" | "settings" | "users";
 
 const ACCESS: Record<Role, Area[]> = {
-  admin: ["dashboard", "content", "media", "catalog", "settings", "users"],
-  editor: ["dashboard", "content", "media", "catalog"],
-  moderator: ["dashboard"],
+  admin: ["dashboard", "content", "media", "catalog", "moderation", "settings", "users"],
+  editor: ["dashboard", "content", "media", "catalog", "moderation"],
+  moderator: ["dashboard", "moderation"],
   user: [],
 };
 

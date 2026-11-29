@@ -5,6 +5,8 @@ import { useActionState, useState } from "react";
 
 import type { AccountFormState } from "@/app/(site)/conta/actions";
 import { Callout } from "@/components/mbs/bits";
+import { Honeypot } from "@/components/security/honeypot";
+import { Turnstile } from "@/components/security/turnstile";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -130,12 +132,19 @@ function NameAndHandle({
   );
 }
 
-export function SignupForm({ action }: { action: Action }) {
+export function SignupForm({
+  action,
+  turnstileSiteKey,
+}: {
+  action: Action;
+  turnstileSiteKey?: string;
+}) {
   const [state, formAction, pending] = useActionState(action, {});
   if (state.ok) return <Result state={state} />;
   const err = state.errors ?? {};
   return (
-    <form action={formAction} className="grid gap-5" noValidate>
+    <form action={formAction} className="relative grid gap-5" noValidate>
+      <Honeypot />
       <Result state={state} />
       <NameAndHandle values={state.values} errors={err} />
       <Field label="E-mail" error={err.email}>
@@ -156,6 +165,7 @@ export function SignupForm({ action }: { action: Action }) {
         )}
       </Field>
       <Accept error={err.accept} checked={state.values?.accept === "on"} />
+      <Turnstile siteKey={turnstileSiteKey} />
       <Button type="submit" size="lg" disabled={pending} className="justify-self-start">
         {pending ? "Criando…" : "Criar conta"}
       </Button>

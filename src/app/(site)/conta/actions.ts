@@ -19,6 +19,9 @@ import {
 } from "@/lib/members/rules";
 import { clientIp, currentMember } from "@/lib/members/session";
 import { site } from "@/lib/site";
+import { isBlockedEmail } from "@/lib/forum/spam";
+import { HONEYPOT_FIELD } from "@/lib/forum/rules";
+import { TURNSTILE_FIELD, verifyTurnstile } from "@/lib/security/turnstile";
 
 export interface AccountFormState {
   ok?: boolean;
@@ -89,8 +92,26 @@ export async function signupAction(
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const data = parsed.data;
 
+  // A robot that filled the hidden field gets the usual answer and nothing else (plan 4.6).
+  if (text(form, HONEYPOT_FIELD)) {
+    return {
+      ok: true,
+      message: `Conta criada. Enviamos um link de confirmação para ${data.email}: abra o e-mail para ativar a conta.`,
+    };
+  }
   if (await limited("signup", [await ipKey(), `email:${data.email}`], 5, 3600)) {
     return { ...TOO_MANY, values };
+  }
+  if (!(await verifyTurnstile(form.get(TURNSTILE_FIELD), await clientIp()))) {
+    return { message: "Confirme a verificação contra robôs e tente de novo.", values };
+  }
+  if (await isBlockedEmail(db(), data.email)) {
+    return {
+      errors: {
+        email: "Use um e-mail pessoal ou de trabalho: endereços temporários não são aceitos.",
+      },
+      values,
+    };
   }
   if (await handleTaken(db(), data.handle)) {
     return { errors: { handle: "Esse apelido já está em uso. Escolha outro." }, values };

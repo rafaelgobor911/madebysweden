@@ -11,6 +11,7 @@ import { STATUS_LABEL, statusCounts } from "@/lib/admin/posts";
 import { formatDateTime } from "@/lib/content/format";
 import { TYPE_LABEL, type PostType } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
+import { pendingCount } from "@/lib/forum/moderation";
 
 import { createPostAction } from "./posts/actions";
 
@@ -29,6 +30,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
   const { erro } = await searchParams;
   const sql = db();
   const content = canAccess(staff.role, "content");
+  const moderation = canAccess(staff.role, "moderation") ? await pendingCount(sql) : null;
   const [counts, upcoming, recent, lastJob]: [
     Record<string, number>,
     { id: string; title: string; type: PostType; scheduled_for: Date }[],
@@ -59,8 +61,26 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
       {erro === "sem-permissao" && (
         <Callout tone="warning" title="Seu papel não dá acesso a essa área." className="mb-6" />
       )}
-      {!content && (
-        <p className="text-muted-foreground">As ferramentas de moderação chegam na Fase 6.</p>
+      {moderation && (
+        <ul className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Moderação">
+          {[
+            [moderation.queue, moderation.queue === 1 ? "post aguardando" : "posts aguardando"],
+            [
+              moderation.reports,
+              moderation.reports === 1 ? "denúncia aberta" : "denúncias abertas",
+            ],
+          ].map(([n, label]) => (
+            <li key={String(label)}>
+              <Link
+                href="/admin/moderacao"
+                className="grid gap-1 border-2 border-foreground p-4 hover:bg-granite"
+              >
+                <span className="text-[2rem] leading-none font-extrabold tabular-nums">{n}</span>
+                <span className="text-meta text-muted-foreground">{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       {content && (
         <div className="grid gap-8">

@@ -18,6 +18,9 @@ describe("roles", () => {
     expect(canAccess("editor", "settings")).toBe(false);
     expect(canAccess("editor", "users")).toBe(false);
     expect(canAccess("moderator", "content")).toBe(false);
+    expect(canAccess("moderator", "moderation")).toBe(true);
+    expect(canAccess("editor", "moderation")).toBe(true);
+    expect(canAccess("user", "moderation")).toBe(false);
     expect(canAccess("user", "dashboard")).toBe(false);
   });
 
