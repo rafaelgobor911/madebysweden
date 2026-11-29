@@ -3,9 +3,10 @@
  *
  * - Staging password (D-12): with STAGING_PASSWORD set, the whole site asks for
  *   it (Basic Auth). The cron route keeps its own CRON_SECRET check.
- * - Admin panel: keeps it out of search engines and refreshes the Supabase Auth
- *   session cookie (Server Components cannot write cookies). Authorization itself
- *   happens in every page and Server Action (requireStaff), never here.
+ * - Supabase Auth session: refreshed on the admin panel, the account area and
+ *   any page a signed-in visitor opens (Server Components cannot write cookies).
+ *   Authorization itself happens in every page and Server Action, never here.
+ * - Admin panel and account area: kept out of search engines.
  */
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
@@ -26,7 +27,9 @@ export async function proxy(request: NextRequest) {
     });
   }
 
-  if (!path.startsWith("/admin")) return NextResponse.next();
+  const privateArea = path.startsWith("/admin") || path.startsWith("/conta");
+  const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  if (!privateArea && !hasSession) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -51,7 +54,7 @@ export async function proxy(request: NextRequest) {
       // Auth server unreachable: pages treat the visitor as signed out.
     }
   }
-  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (privateArea) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

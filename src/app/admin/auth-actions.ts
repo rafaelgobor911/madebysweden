@@ -1,13 +1,25 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { createTestSession, TEST_SESSION_COOKIE, TEST_SESSION_HOURS } from "@/lib/admin/access";
+import {
+  createTestSession,
+  isAdminEmail,
+  TEST_SESSION_COOKIE,
+  TEST_SESSION_HOURS,
+} from "@/lib/admin/access";
 import { enabledTestLogin } from "@/lib/admin/auth";
 import { supabaseConfigured, supabaseServer } from "@/lib/admin/supabase";
+import { accountMail, authBackend } from "@/lib/auth";
+import { db } from "@/lib/db/client";
+import { sendEmail } from "@/lib/email/send";
+import { adminLoginEmail } from "@/lib/email/templates";
 import { serverEnv } from "@/lib/env/server";
+import { hashKey, overLimit } from "@/lib/members/rate-limit";
 import { site } from "@/lib/site";
 
 /** "Entrar com Google" (Supabase Auth OAuth with PKCE). */
@@ -24,8 +36,9 @@ export async function signInWithGoogle() {
 }
 
 /**
- * "Receber link por e-mail". The answer is the same for any e-mail (no hint about
- * who is staff); access is decided after the login, by role.
+ * "Receber link por e-mail". The MBS writes and sends the e-mail itself (the
+ * shared Supabase project's templates belong to Buy My Volvo, D-72), and only
+ * to staff; the answer is the same for any address (no hint about who is staff).
  */
 export async function requestLoginLink(form: FormData) {
   if (form.get("site")) redirect("/admin/entrar?link=enviado"); // honeypot
@@ -39,17 +52,28 @@ export async function requestLoginLink(form: FormData) {
         .toLowerCase(),
     );
   if (!parsed.success) redirect("/admin/entrar?erro=email");
-  const { error } = await (
-    await supabaseServer()
-  ).auth.signInWithOtp({
-    email: parsed.data,
-    options: {
-      emailRedirectTo: `${site.url}/admin/auth/callback?next=%2Fadmin`,
-      shouldCreateUser: true,
-    },
-  });
-  if (error) redirect(`/admin/entrar?erro=${error.status === 429 ? "limite" : "falha"}`);
-  redirect("/admin/entrar?link=enviado");
+  const email = parsed.data;
+  const env = serverEnv();
+  const salt = env.HASH_SALT ?? "no-salt";
+  if (await overLimit(db(), `admin-link:${hashKey(salt, email)}`, 5, 3600)) {
+    redirect("/admin/entrar?erro=limite");
+  }
+  const [staff] = await db()`select 1 from mbs.profiles where email = ${email} and role <> 'user'`;
+  if (!staff && !isAdminEmail(email, env.ADMIN_EMAILS)) redirect("/admin/entrar?link=enviado");
+
+  const backend = authBackend();
+  if (!backend) redirect("/admin/entrar?erro=indisponivel");
+  let token = await backend.linkToken(email, "magiclink");
+  let type = "magiclink";
+  if (!token) {
+    // First login of someone in ADMIN_EMAILS: a login without a password (the link sets it up).
+    const created = await backend.createLogin(email, randomBytes(24).toString("base64url"));
+    if (created.ok) [token, type] = [created.tokenHash, "signup"];
+  }
+  if (!token) redirect("/admin/entrar?erro=falha");
+  const link = `${site.url}/admin/auth/callback?token_hash=${encodeURIComponent(token)}&type=${type}`;
+  const sent = await sendEmail(db(), adminLoginEmail(email, link), accountMail());
+  redirect(sent ? "/admin/entrar?link=enviado" : "/admin/entrar?erro=falha");
 }
 
 /** Test login (e2e and staging review only; see enabledTestLogin). */
