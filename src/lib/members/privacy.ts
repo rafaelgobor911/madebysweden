@@ -1,0 +1,163 @@
+/**
+ * LGPD tools (rule 6): e-mail preferences, accepting new versions of the legal
+ * texts, exporting a member's data and deleting the account. Deleting removes
+ * everything the MBS keeps about the person; the login itself is shared with
+ * Buy My Volvo and stays (D-75).
+ */
+import type postgres from "postgres";
+
+import type { MediaStorage } from "@/lib/media/storage";
+import { mediaUrl } from "@/lib/media/url";
+
+import { LEGAL_VERSIONS } from "./rules";
+
+type Sql = postgres.Sql;
+
+export interface EmailPreferences {
+  replies: boolean;
+  dailyDigest: boolean;
+  newsletter: boolean;
+}
+
+export async function getPreferences(sql: Sql, profileId: string): Promise<EmailPreferences> {
+  const [row] = await sql<EmailPreferences[]>`
+    select replies, daily_digest as "dailyDigest", newsletter from mbs.email_preferences where profile_id = ${profileId}`;
+  return row ?? { replies: true, dailyDigest: false, newsletter: false };
+}
+
+export async function savePreferences(sql: Sql, profileId: string, prefs: EmailPreferences) {
+  await sql`
+    insert into mbs.email_preferences (profile_id, replies, daily_digest, newsletter, updated_at)
+    values (${profileId}, ${prefs.replies}, ${prefs.dailyDigest}, ${prefs.newsletter}, now())
+    on conflict (profile_id) do update set replies = excluded.replies, daily_digest = excluded.daily_digest,
+      newsletter = excluded.newsletter, updated_at = now()`;
+  await sql`insert into mbs.audit_log (actor, action, entity, entity_id, after)
+            values (${`member:${profileId}`}, 'preferences.update', 'member', ${profileId}, ${sql.json(prefs as never)})`;
+}
+
+/** Legal texts whose current version the member has not accepted yet. */
+export async function pendingLegal(sql: Sql, profileId: string): Promise<string[]> {
+  const rows = await sql<{ document: string; version: string }[]>`
+    select distinct on (document) document, version from mbs.terms_acceptances
+    where profile_id = ${profileId} order by document, accepted_at desc`;
+  return Object.entries(LEGAL_VERSIONS)
+    .filter(([doc, version]) => rows.find((r) => r.document === doc)?.version !== version)
+    .map(([doc]) => doc);
+}
+
+export async function acceptCurrentLegal(sql: Sql, profileId: string) {
+  for (const document of await pendingLegal(sql, profileId)) {
+    await sql`insert into mbs.terms_acceptances (profile_id, document, version)
+              values (${profileId}, ${document}, ${LEGAL_VERSIONS[document as keyof typeof LEGAL_VERSIONS]})`;
+  }
+}
+
+/** Everything the MBS keeps about the member, in plain Portuguese keys (portability). */
+export async function exportMemberData(sql: Sql, profileId: string, loginEmail: string) {
+  const [profile] = await sql`
+    select handle, display_name, email, city, uf, bio, role, created_at, onboarded_at
+    from mbs.profiles where id = ${profileId}`;
+  const garage = await sql`
+    select g.id, m.name as modelo, g.year as ano, g.version as versao, g.color as cor, g.km,
+      g.ownership, g.is_primary, g.created_at
+    from mbs.garage_vehicles g join mbs.vehicle_models m on m.id = g.model_id
+    where g.profile_id = ${profileId} order by g.sort_order`;
+  const photos = await sql<
+    {
+      kind: string;
+      vehicle_id: string | null;
+      variants: { path: string; w: number; format: string }[];
+      created_at: Date;
+    }[]
+  >`
+    select kind, vehicle_id, variants, created_at from mbs.member_photos where profile_id = ${profileId}`;
+  const acceptances = await sql`
+    select document, version, accepted_at from mbs.terms_acceptances where profile_id = ${profileId} order by accepted_at`;
+  const prefs = await getPreferences(sql, profileId);
+  const emails = await sql`
+    select kind, subject, status, created_at from mbs.email_outbox
+    where lower(to_address) = ${loginEmail.toLowerCase()} order by created_at desc limit 500`;
+  return {
+    exportado_em: new Date().toISOString(),
+    site: "Made by Sweden (madebysweden.com.br)",
+    conta: profile
+      ? {
+          email_de_login: loginEmail,
+          apelido: profile.handle,
+          nome: profile.display_name,
+          cidade: profile.city,
+          uf: profile.uf,
+          sobre: profile.bio,
+          papel: profile.role,
+          membro_desde: profile.created_at,
+          perfil_completo_em: profile.onboarded_at,
+        }
+      : null,
+    garagem: garage.map((g) => ({
+      modelo: g.modelo,
+      ano: g.ano,
+      versao: g.versao,
+      cor: g.cor,
+      km: g.km,
+      situacao: g.ownership === "own" ? "tenho" : "já tive",
+      principal: g.is_primary,
+      cadastrado_em: g.created_at,
+      fotos: photos
+        .filter((p) => p.vehicle_id === g.id)
+        .map((p) =>
+          mediaUrl(p.variants.reduce((a, b) => (b.w > a.w && b.format === "webp" ? b : a)).path),
+        ),
+    })),
+    foto_do_perfil: photos
+      .filter((p) => p.kind === "avatar")
+      .map((p) =>
+        mediaUrl(p.variants.reduce((a, b) => (b.w > a.w && b.format === "webp" ? b : a)).path),
+      ),
+    aceites: acceptances.map((a) => ({
+      documento: a.document,
+      versao: a.version,
+      aceito_em: a.accepted_at,
+    })),
+    preferencias_de_email: {
+      respostas_e_mencoes: prefs.replies,
+      resumo_diario: prefs.dailyDigest,
+      novidades: prefs.newsletter,
+    },
+    emails_enviados: emails.map((e) => ({
+      tipo: e.kind,
+      assunto: e.subject,
+      situacao: e.status,
+      data: e.created_at,
+    })),
+  };
+}
+
+export class StaffAccountError extends Error {}
+
+/**
+ * Deletes the member's data in the MBS: profile, garage, photos (files too),
+ * acceptances and preferences. Staff accounts are refused (an admin removes
+ * the role first). The audit log keeps only that an account was deleted.
+ */
+export async function deleteMemberData(
+  sql: Sql,
+  storage: MediaStorage | null,
+  profileId: string,
+  loginEmail: string,
+) {
+  const [profile] = await sql<
+    { role: string }[]
+  >`select role from mbs.profiles where id = ${profileId}`;
+  if (!profile) return;
+  if (profile.role !== "user") throw new StaffAccountError();
+  const photos = await sql<{ variants: { path: string }[] }[]>`
+    select variants from mbs.member_photos where profile_id = ${profileId}`;
+  await sql.begin(async (tx) => {
+    await tx`update mbs.profiles set avatar_photo_id = null where id = ${profileId}`;
+    await tx`delete from mbs.profiles where id = ${profileId}`;
+    await tx`delete from mbs.email_outbox where lower(to_address) = ${loginEmail.toLowerCase()}`;
+    await tx`insert into mbs.audit_log (actor, action, entity, entity_id)
+             values ('member:removed', 'account.delete', 'member', ${profileId})`;
+  });
+  await storage?.remove?.(photos.flatMap((p) => p.variants.map((v) => v.path))).catch(() => {});
+}

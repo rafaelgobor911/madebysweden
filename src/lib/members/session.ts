@@ -9,6 +9,7 @@ import type { AuthUser } from "@/lib/auth/backend";
 import { authBackend } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 
+import { pendingLegal } from "./privacy";
 import { findMemberProfile, type MemberProfile } from "./profiles";
 
 export interface Member {
@@ -27,11 +28,21 @@ export const currentMember = cache(async function currentMember(): Promise<Membe
   return { user, profile: await findMemberProfile(db(), user) };
 });
 
-/** Pages of the account area: signed in and onboarded, or off to the right step. */
-export async function requireMember(path: string): Promise<Member & { profile: MemberProfile }> {
+/**
+ * Pages of the account area: signed in, onboarded and with the current legal
+ * texts accepted, or off to the right step.
+ */
+export async function requireMember(
+  path: string,
+  options: { legal?: boolean } = {},
+): Promise<Member & { profile: MemberProfile }> {
   const member = await currentMember();
-  if (!member) redirect(`/entrar?next=${encodeURIComponent(path)}`);
-  if (!member.profile?.onboardedAt) redirect(`/conta/bem-vindo?next=${encodeURIComponent(path)}`);
+  const next = encodeURIComponent(path);
+  if (!member) redirect(`/entrar?next=${next}`);
+  if (!member.profile?.onboardedAt) redirect(`/conta/bem-vindo?next=${next}`);
+  if (options.legal !== false && (await pendingLegal(db(), member.profile.id)).length) {
+    redirect(`/conta/termos?next=${next}`);
+  }
   return member as Member & { profile: MemberProfile };
 }
 

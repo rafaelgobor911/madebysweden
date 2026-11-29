@@ -218,4 +218,61 @@ test.describe("contas (escritas só no desktop)", () => {
     await expect(page.getByText("Carro removido da garagem.")).toBeVisible();
     await expect(page.getByText("Sua garagem está vazia.", { exact: false })).toBeVisible();
   });
+
+  test("preferências, baixar os dados e excluir a conta", async ({ page }) => {
+    const id = unique();
+    const who = {
+      name: "Carla Teste",
+      handle: `carla.${id}`,
+      email: `carla.${id}@example.com`,
+      password: "senha-boa-123",
+    };
+    await signUp(page, who);
+    await openDemoLink(page);
+
+    await page.goto("/conta/preferencias");
+    await a11y(page);
+    await page.getByRole("checkbox", { name: /Novidades do Made by Sweden/ }).check();
+    await page.getByRole("button", { name: "Salvar preferências" }).click();
+    await expect(page.getByText("Preferências salvas.")).toBeVisible();
+
+    const exported = await page.request.get("/conta/dados/exportar");
+    expect(exported.headers()["content-disposition"]).toMatch(
+      /attachment; filename="madebysweden-meus-dados-/,
+    );
+    const data = await exported.json();
+    expect(data.conta).toMatchObject({
+      apelido: who.handle,
+      nome: "Carla Teste",
+      email_de_login: who.email,
+    });
+    expect(data.preferencias_de_email.novidades).toBe(true);
+    expect(data.aceites.map((a: { documento: string }) => a.documento).sort()).toEqual([
+      "privacidade",
+      "termos",
+    ]);
+
+    await page.goto("/conta/dados");
+    await a11y(page);
+    await page.getByLabel(/Para confirmar, digite o seu apelido/).fill("outro");
+    await page.getByRole("button", { name: "Excluir minha conta" }).click();
+    await expect(page.getByText(/digite o seu apelido exatamente/)).toBeVisible();
+    await page.getByLabel(/Para confirmar, digite o seu apelido/).fill(who.handle);
+    await page.getByRole("button", { name: "Excluir minha conta" }).click();
+    await expect(page.getByRole("heading", { name: "Conta excluída" })).toBeVisible();
+
+    const gone = await page.goto(`/u/${who.handle}`);
+    await expect(page.getByRole("heading", { name: "Carla Teste" })).toHaveCount(0);
+    expect(gone?.status()).toBeLessThan(500);
+
+    // The login is shared with Buy My Volvo and stays: signing in again starts a new profile.
+    await page.goto("/entrar");
+    await page.getByLabel("E-mail").first().fill(who.email);
+    await page.getByLabel("Senha", { exact: true }).fill(who.password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL(/\/conta\/bem-vindo/);
+    await expect(
+      page.getByRole("heading", { name: "Boas-vindas ao Made by Sweden" }),
+    ).toBeVisible();
+  });
 });
