@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AdminHeader, AdminTable, td, th } from "@/components/admin/bits";
 import { Callout } from "@/components/mbs/bits";
+import { Button } from "@/components/ui/button";
 import { canAccess } from "@/lib/admin/access";
 import { requireStaff } from "@/lib/admin/auth";
 import { STATUS_LABEL } from "@/lib/admin/posts";
@@ -19,7 +20,12 @@ import { formatDateTime, formatUsd } from "@/lib/content/format";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
 
+import { checkMailboxNowAction } from "./actions";
+
 export const metadata: Metadata = { title: "Press releases" };
+
+// "Verificar a caixa agora" reads and translates inside the request.
+export const maxDuration = 300;
 
 const JOB_LABEL: Record<string, string> = {
   "read-releases": "Leitura da caixa",
@@ -45,7 +51,7 @@ function runSummary(job: string, stats: Record<string, unknown>): string {
   return `${n("translated")} traduzidos${n("errors") ? ` · ${n("errors")} com erro` : ""}${cost}${stats.notifyError ? " · aviso por e-mail falhou" : ""}`;
 }
 
-export default function ReleasesPage() {
+export default function ReleasesPage(props: PageProps<"/admin/releases">) {
   return (
     <>
       <AdminHeader
@@ -60,14 +66,15 @@ export default function ReleasesPage() {
         </Link>
       </AdminHeader>
       <Suspense fallback={<div className="min-h-svh" />}>
-        <Content />
+        <Content {...props} />
       </Suspense>
     </>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: PageProps<"/admin/releases">) {
   const staff = await requireStaff("content");
+  const sp = await searchParams;
   const sql = db();
   const env = serverEnv();
   const [releases, runs, inbound, cost] = await Promise.all([
@@ -79,8 +86,29 @@ async function Content() {
   const mailbox = Boolean(env.RELEASES_MAIL_USER && env.RELEASES_MAIL_PASSWORD);
   const ai = Boolean(env.ANTHROPIC_API_KEY);
 
+  const flash =
+    sp.ok === "verificado"
+      ? `Caixa verificada: ${Number(sp.novos ?? 0)} release(s) novo(s), ${Number(sp.traduzidos ?? 0)} traduzido(s).`
+      : null;
+  const failure =
+    sp.erro === "leitura"
+      ? "Não foi possível ler a caixa. Veja o erro em “Últimas execuções”."
+      : sp.erro === "sem-caixa"
+        ? "A caixa de releases não está configurada neste ambiente."
+        : null;
+
   return (
     <div className="grid gap-10">
+      {flash && <Callout tone="success" title={flash} />}
+      {failure && <Callout tone="error" title={failure} />}
+      {mailbox && (
+        <form action={checkMailboxNowAction} className="grid justify-items-start gap-2">
+          <Button type="submit">Verificar a caixa agora</Button>
+          <p className="text-meta text-muted-foreground">
+            Lê os e-mails novos e traduz até dois releases. Pode levar um ou dois minutos.
+          </p>
+        </form>
+      )}
       {(!mailbox || !ai) && (
         <Callout tone="warning" title="O pipeline ainda não está completo neste ambiente">
           <ul className="list-disc pl-5">

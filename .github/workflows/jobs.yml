@@ -14,8 +14,11 @@ on:
       job:
         description: "Tarefa"
         type: choice
-        default: publish-scheduled
+        default: todas
         options:
+          - todas
+          - read-releases
+          - translate-releases
           - publish-scheduled
       dry_run:
         description: "Ensaio (não grava nada)"
@@ -30,21 +33,29 @@ jobs:
   run:
     if: ${{ vars.SITE_URL != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Call the jobs
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          JOB: ${{ inputs.job || 'publish-scheduled' }}
+          JOB: ${{ inputs.job || 'todas' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "::error::CRON_SECRET vazio. Crie em Settings → Secrets and variables → Actions → Repository secrets."
             exit 1
           fi
-          status=$(curl -sS -o response.json -w "%{http_code}" -X POST \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "${SITE_URL%/}/api/cron/${JOB}?dry_run=${DRY_RUN}")
-          cat response.json; echo
-          test "$status" = "200"
+          # In order: read the releases mailbox, translate what arrived, publish what is due.
+          if [ "$JOB" = "todas" ]; then jobs="read-releases translate-releases publish-scheduled"; else jobs="$JOB"; fi
+          failed=0
+          for job in $jobs; do
+            echo "::group::$job"
+            status=$(curl -sS -o response.json -w "%{http_code}" --max-time 330 -X POST \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "${SITE_URL%/}/api/cron/${job}?dry_run=${DRY_RUN}") || status="000"
+            cat response.json 2>/dev/null; echo
+            echo "::endgroup::"
+            if [ "$status" != "200" ]; then echo "::error::$job respondeu $status"; failed=1; fi
+          done
+          exit $failed

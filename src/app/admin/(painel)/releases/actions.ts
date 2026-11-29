@@ -14,7 +14,8 @@ import {
 import { CONTENT_TAG } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
-import { translateDeps } from "@/lib/releases/deps";
+import { readDeps, translateDeps } from "@/lib/releases/deps";
+import { readReleases } from "@/lib/releases/ingest";
 import { translateReleases } from "@/lib/releases/pipeline";
 
 const str = (form: FormData, key: string, max = 200) =>
@@ -53,6 +54,28 @@ export async function translateNowAction(form: FormData) {
   updateTag(CONTENT_TAG);
   if (result.status === "skipped") redirect(`/admin/releases/${id}?erro=ocupado`);
   redirect(`/admin/releases/${id}?ok=traduzido`);
+}
+
+/**
+ * "Verificar a caixa agora": the same as a scheduled round (read the mailbox,
+ * translate up to two new releases), without waiting for the next one.
+ */
+export async function checkMailboxNowAction() {
+  await requireStaff("content");
+  const env = serverEnv();
+  const sql = db();
+  const read = await readReleases(sql, readDeps(env));
+  if (read.status === "error") redirect(`/admin/releases?erro=leitura`);
+  if (typeof read.stats.skipped === "string") redirect(`/admin/releases?erro=sem-caixa`);
+  const deps = translateDeps(env);
+  let translated = 0;
+  if (deps.translate) {
+    const result = await translateReleases(sql, deps);
+    translated = Number(result.stats.translated ?? 0);
+    updateTag(CONTENT_TAG);
+  }
+  const fresh = Number(read.stats.releases ?? 0);
+  redirect(`/admin/releases?ok=verificado&novos=${fresh}&traduzidos=${translated}`);
 }
 
 export async function saveTermAction(form: FormData) {
