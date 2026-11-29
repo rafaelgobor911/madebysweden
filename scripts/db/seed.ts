@@ -292,6 +292,21 @@ export async function seed(sql: Sql, log = console.log) {
       });
     }
 
+    // A sample member with a garage (the profile the Phase 1 forum samples link to).
+    const [marina] = await tx<{ id: string }[]>`
+      insert into mbs.profiles (handle, display_name, role, city, uf, bio, onboarded_at, created_at)
+      values ('marina.c', 'Marina C.', 'user', 'Campinas', 'SP',
+        'Engenheira, dona de Volvo desde 2015. Gosto de viajar de carro e de entender como as coisas funcionam.',
+        '2025-03-10T12:00:00Z', '2025-03-10T12:00:00Z')
+      returning id`;
+    await tx`
+      insert into mbs.garage_vehicles (profile_id, model_id, generation_id, year, version, color, km, ownership, is_primary, sort_order)
+      values
+        (${marina!.id}, 'xc60', (select id from mbs.vehicle_generations where model_id = 'xc60' and year_start <= 2019
+           and (year_end is null or year_end >= 2019) limit 1), 2019, 'T8 Inscription', 'Cinza Thunder', 92000, 'own', true, 1),
+        (${marina!.id}, 'v40', null, 2015, 'T4 Dynamic', 'Branco Cristal', null, 'owned', false, 2)`;
+    await tx`insert into mbs.email_preferences (profile_id) values (${marina!.id})`;
+
     // Press release pipeline: the real Hexagon release (fixtures/, anonymized) and
     // the news post above that came from it, plus an ignored e-mail.
     const raw = await readFile(

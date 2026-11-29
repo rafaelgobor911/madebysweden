@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import sharp from "sharp";
 
 // Accounts run on the local stand-in for Supabase Auth (D-73): demo mode without
 // e-mail shows the link of each account e-mail on screen.
@@ -156,5 +157,65 @@ test.describe("contas (escritas só no desktop)", () => {
     await page.goto(link.pathname + link.search);
     await expect(page).toHaveURL(/\/entrar\?erro=link/);
     await expect(page.getByText(/Esse link expirou ou já foi usado/)).toBeVisible();
+  });
+
+  test("edita o perfil, monta a garagem com foto e vê tudo no perfil público", async ({ page }) => {
+    const id = unique();
+    const who = {
+      name: "Bruno Teste",
+      handle: `bruno.${id}`,
+      email: `bruno.${id}@example.com`,
+      password: "senha-boa-123",
+    };
+    await signUp(page, who);
+    await openDemoLink(page);
+    await expect(page).toHaveURL(/\/conta$/);
+
+    await page.getByRole("link", { name: /Editar perfil/ }).click();
+    await page.getByLabel("Cidade").fill("Curitiba");
+    await page.getByLabel("UF").selectOption("PR");
+    await page.getByLabel("Sobre você").fill("Dono de um 240 desde 1998.");
+    await page.getByRole("button", { name: "Salvar perfil" }).click();
+    await expect(page.getByText("Perfil salvo.")).toBeVisible();
+
+    await page.goto("/conta/garagem");
+    await a11y(page);
+    const add = page.getByRole("region", { name: "Adicionar um carro" });
+    await add.getByLabel("Modelo").selectOption("xc60");
+    await add.getByLabel("Ano").fill("2019");
+    await add.getByLabel("Versão ou motor").fill("T8 Inscription");
+    await add.getByLabel("Cor").fill("Cinza");
+    await add.getByLabel("Quilometragem").fill("92.000");
+    await add.getByRole("button", { name: "Adicionar à garagem" }).click();
+    await expect(page.getByText("Carro adicionado à garagem.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Volvo XC60 T8 Inscription 2019" }),
+    ).toBeVisible();
+    await expect(page.getByText("Tenho · principal")).toBeVisible();
+
+    const photo = await sharp({
+      create: { width: 1200, height: 900, channels: 3, background: { r: 40, g: 80, b: 70 } },
+    })
+      .jpeg()
+      .toBuffer();
+    await page
+      .getByLabel("Enviar fotos do XC60")
+      .setInputFiles({ name: "xc60.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(
+      page.getByRole("img", { name: "Volvo XC60 T8 Inscription 2019, foto 1" }),
+    ).toBeVisible();
+
+    await page.goto(`/u/${who.handle}`);
+    await expect(page.getByRole("heading", { name: "Bruno Teste", level: 1 })).toBeVisible();
+    await expect(page.getByText(/Curitiba\/PR · membro desde/)).toBeVisible();
+    await expect(page.getByText("Dono de um 240 desde 1998.")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Volvo XC60 T8 Inscription 2019" })).toBeVisible();
+    await expect(page.getByText("92.000 km", { exact: false })).toBeVisible();
+    await a11y(page);
+
+    await page.goto("/conta/garagem");
+    await page.getByRole("button", { name: /Remover da garagem/ }).click();
+    await expect(page.getByText("Carro removido da garagem.")).toBeVisible();
+    await expect(page.getByText("Sua garagem está vazia.", { exact: false })).toBeVisible();
   });
 });

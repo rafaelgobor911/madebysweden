@@ -1,95 +1,140 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { MemberImage } from "@/components/account/photo";
 import { Avatar, Label, Photo } from "@/components/mbs/bits";
 import { Section, Wrap } from "@/components/mbs/layout";
-import { profile } from "@/lib/sample/community";
+import { vehicleLabel } from "@/lib/members/garage";
+import { getPublicProfile } from "@/lib/members/public";
+import { currentMember } from "@/lib/members/session";
 
-export function generateStaticParams() {
-  return [{ apelido: profile.handle }];
-}
+const monthYear = (d: Date) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Sao_Paulo",
+  }).format(d);
 
 export async function generateMetadata({ params }: PageProps<"/u/[apelido]">): Promise<Metadata> {
-  return decodeURIComponent((await params).apelido) === profile.handle
-    ? { title: profile.name }
-    : {};
+  const profile = await getPublicProfile(decodeURIComponent((await params).apelido));
+  return profile ? { title: profile.displayName } : {};
+}
+
+export default function ProfilePage(props: PageProps<"/u/[apelido]">) {
+  return (
+    <Suspense fallback={<div className="min-h-svh" />}>
+      <Profile {...props} />
+    </Suspense>
+  );
 }
 
 /** Public profile with the member's garage. */
-export default async function ProfilePage({ params }: PageProps<"/u/[apelido]">) {
-  if (decodeURIComponent((await params).apelido) !== profile.handle) notFound();
-  const primary = profile.garage.find((c) => c.primary);
+async function Profile({ params }: PageProps<"/u/[apelido]">) {
+  const profile = await getPublicProfile(decodeURIComponent((await params).apelido));
+  if (!profile) notFound();
+  const viewer = await currentMember();
+  const own = viewer?.profile?.id === profile.id;
+  const primary = profile.garage.find((c) => c.isPrimary);
+  const place = [profile.city, profile.uf].filter(Boolean).join("/");
   return (
     <>
       <Wrap as="header" className="grid gap-6 pt-10 pb-8 md:grid-cols-[auto_1fr] md:items-center">
-        <Avatar name={profile.name} size="lg" />
+        {profile.avatar ? (
+          <MemberImage
+            photo={profile.avatar}
+            alt=""
+            sizes="80px"
+            className="size-20 rounded-full object-cover"
+          />
+        ) : (
+          <Avatar name={profile.displayName} size="lg" />
+        )}
         <div className="grid gap-2">
-          <h1 className="text-headline">{profile.name}</h1>
+          <h1 className="text-headline">{profile.displayName}</h1>
           <p className="text-meta text-muted-foreground">
-            @{profile.handle} · {profile.city} · membro desde {profile.joined}
+            @{profile.handle}
+            {place ? ` · ${place}` : ""} · membro desde {monthYear(profile.createdAt)}
           </p>
-          {primary && (
-            <p className="font-bold">
-              {primary.model} {primary.version} {primary.year}
+          {primary && <p className="font-bold">Volvo {vehicleLabel(primary)}</p>}
+          {own && (
+            <p className="flex flex-wrap gap-4 text-meta">
+              <Link href="/conta/perfil" className="underline underline-offset-4">
+                Editar perfil
+              </Link>
+              <Link href="/conta/garagem" className="underline underline-offset-4">
+                Editar garagem
+              </Link>
             </p>
           )}
         </div>
       </Wrap>
 
-      <Wrap className="grid gap-8 pb-10 md:grid-cols-[2fr_1fr]">
-        <p className="max-w-[38rem] text-lead">{profile.bio}</p>
-        <dl className="grid grid-cols-2 gap-4 border-2 border-foreground p-5">
-          <div>
-            <dt className="text-label font-bold text-muted-foreground uppercase">Reputação</dt>
-            <dd className="text-[1.75rem] font-extrabold tabular-nums">{profile.reputation}</dd>
-          </div>
-          <div>
-            <dt className="text-label font-bold text-muted-foreground uppercase">Soluções</dt>
-            <dd className="text-[1.75rem] font-extrabold tabular-nums">{profile.solutions}</dd>
-          </div>
-        </dl>
-      </Wrap>
+      {profile.bio && (
+        <Wrap className="pb-10">
+          <p className="max-w-[38rem] text-lead whitespace-pre-line">{profile.bio}</p>
+        </Wrap>
+      )}
 
       <Section labelledBy="h-garagem">
         <h2 id="h-garagem" className="text-title">
           Garagem
         </h2>
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {profile.garage.map((car) => (
-            <li key={car.model + car.year} className="grid content-start gap-2">
-              <Photo name={car.model} ratio="4/3" size="md" />
-              <Label>
-                {car.status === "tenho" ? (car.primary ? "Tenho · principal" : "Tenho") : "Já tive"}
-              </Label>
-              <h3 className="text-heading">
-                Volvo {car.model} {car.version}
-              </h3>
-              <p className="text-meta text-muted-foreground">
-                {car.year} · {car.color}
-                {car.km ? ` · ${car.km}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section labelledBy="h-atividade">
-        <h2 id="h-atividade" className="text-title">
-          Atividade recente
-        </h2>
-        <ul>
-          {profile.recent.map((r) => (
-            <li key={r.title} className="grid gap-1 border-t border-border py-4">
-              <p className="text-label font-bold text-muted-foreground uppercase">
-                {r.kind} · {r.when}
-              </p>
-              <Link href={r.href} className="text-heading hover:text-primary">
-                {r.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {profile.garage.length === 0 ? (
+          <p className="text-muted-foreground">
+            {own ? (
+              <>
+                Sua garagem está vazia.{" "}
+                <Link href="/conta/garagem" className="font-bold underline underline-offset-4">
+                  Adicione o seu Volvo
+                </Link>
+                .
+              </>
+            ) : (
+              "Ainda sem carros na garagem."
+            )}
+          </p>
+        ) : (
+          <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {profile.garage.map((car) => {
+              const label = `Volvo ${vehicleLabel(car)}`;
+              return (
+                <li key={car.id} className="grid content-start gap-2">
+                  {car.photos[0] ? (
+                    <MemberImage
+                      photo={car.photos[0]}
+                      alt={label}
+                      className="aspect-[4/3] w-full bg-granite object-cover"
+                    />
+                  ) : (
+                    <Photo name={car.modelName} ratio="4/3" size="md" />
+                  )}
+                  <Label>
+                    {car.ownership === "own"
+                      ? car.isPrimary
+                        ? "Tenho · principal"
+                        : "Tenho"
+                      : "Já tive"}
+                  </Label>
+                  <h3 className="text-heading">{label}</h3>
+                  <p className="text-meta text-muted-foreground">
+                    {[
+                      car.generationName,
+                      car.color,
+                      car.km != null ? `${car.km.toLocaleString("pt-BR")} km` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {car.photos.length > 1 && (
+                    <p className="text-meta text-muted-foreground">{car.photos.length} fotos</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Section>
     </>
   );

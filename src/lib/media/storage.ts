@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
@@ -18,6 +18,8 @@ import { MEDIA_BUCKET } from "./url";
 export interface MediaStorage {
   kind: "supabase" | "local";
   put(objectPath: string, data: Buffer, contentType: string): Promise<void>;
+  /** Deletes files (member photos removed or an account deleted). */
+  remove?(objectPaths: string[]): Promise<void>;
 }
 
 export const LOCAL_MEDIA_DIR = path.join(process.cwd(), ".data", "media");
@@ -56,6 +58,11 @@ function supabaseStorage(url: string, secret: string): MediaStorage {
         .upload(objectPath, data, { contentType, upsert: true, cacheControl: "31536000" });
       if (error) throw error;
     },
+    async remove(objectPaths) {
+      if (!objectPaths.length) return;
+      const { error } = await storage.from(MEDIA_BUCKET).remove(objectPaths);
+      if (error) throw error;
+    },
   };
 }
 
@@ -66,6 +73,12 @@ const localStorage: MediaStorage = {
     const file = path.join(LOCAL_MEDIA_DIR, objectPath);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, data);
+  },
+  async remove(objectPaths) {
+    for (const objectPath of objectPaths) {
+      if (SAFE_MEDIA_PATH.test(objectPath))
+        await rm(path.join(LOCAL_MEDIA_DIR, objectPath), { force: true });
+    }
   },
 };
 
