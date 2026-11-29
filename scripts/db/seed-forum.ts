@@ -3,6 +3,7 @@
  * sample topics, now as data. Members, posts and reactions are fictitious.
  */
 import { b, bodyToText, type BodyDoc } from "../../src/lib/content/body";
+import { ensureArticleTopic } from "../../src/lib/forum/articles";
 
 import type postgres from "postgres";
 
@@ -56,6 +57,14 @@ const CATEGORIES: [string, string, string, string | null, string[], boolean?][] 
     [],
   ],
   ["comunidade", "geral", "Geral", "O que não se encaixa nas outras áreas.", []],
+  [
+    "comunidade",
+    "noticias-e-materias",
+    "Notícias e matérias",
+    "Cada notícia, matéria e guia do site ganha um tópico aqui: os comentários ficam no fórum.",
+    [],
+    true,
+  ],
   [
     "modelos",
     "classicos-amazon-pv-p1800",
@@ -478,7 +487,12 @@ export async function seedForum(tx: Tx) {
            where t.category_id = c.id and p.status = 'visible' and t.status <> 'hidden'),
       last_post_at = (select max(t.last_post_at) from mbs.forum_topics t where t.category_id = c.id and t.status <> 'hidden')`;
 
-  // The ERAD guide points to its forum topic (article ↔ topic).
+  // The ERAD guide points to its forum topic (article ↔ topic); every other
+  // published post gets its own topic in "Notícias e matérias" (D-85).
   await tx`update mbs.posts set forum_topic_url = '/forum/t/barulho-no-erad-do-xc60-t8-2019-1042'
            where slug = 'erad-t8-quando-trocar-o-fluido'`;
+  const published = await tx<{ id: string }[]>`
+    select id from mbs.posts where status = 'published' and type <> 'page' and forum_topic_url is null
+    order by published_at`;
+  for (const p of published) await ensureArticleTopic(tx, p.id);
 }

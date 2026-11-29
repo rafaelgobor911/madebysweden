@@ -1,0 +1,229 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { db } from "@/lib/db/client";
+import { serverEnv } from "@/lib/env/server";
+import { ForumBodyError } from "@/lib/forum/body";
+import { FORUM_RATE, type ForumActor, topicSchema } from "@/lib/forum/rules";
+import { forumWriter } from "@/lib/forum/session";
+import {
+  createReply,
+  createTopic,
+  deleteReply,
+  editReply,
+  editTopic,
+  ForumError,
+  setFollowing,
+  setSolution,
+  type StaffAction,
+  staffTopic,
+  toggleReaction,
+} from "@/lib/forum/write";
+import { hashKey, overLimit } from "@/lib/members/rate-limit";
+
+export interface ForumFormState {
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  values?: Record<string, string>;
+}
+
+const UUID = /^[0-9a-f-]{36}$/;
+const str = (form: FormData, key: string) => String(form.get(key) ?? "");
+
+async function writer(next: string): Promise<ForumActor> {
+  const actor = await forumWriter();
+  if (!actor) redirect(`/entrar?next=${encodeURIComponent(next)}`);
+  return actor;
+}
+
+async function limited(actor: ForumActor, what: keyof typeof FORUM_RATE) {
+  const { limit, windowSeconds } = FORUM_RATE[what];
+  const key = `forum-${what}:${hashKey(serverEnv().HASH_SALT ?? "mbs", actor.profileId)}`;
+  return overLimit(db(), key, limit, windowSeconds);
+}
+
+const RATE_MESSAGE = {
+  topics: "Você abriu muitos tópicos na última hora. Espere um pouco e tente de novo.",
+  replies: "Você respondeu muitas vezes na última hora. Espere um pouco e tente de novo.",
+  reactions: "Muitas reações seguidas. Espere um pouco.",
+  photos: "",
+};
+
+function formValues(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === "string" && !k.startsWith("$")) out[k] = v;
+  return out;
+}
+
+function failure(e: unknown, values?: Record<string, string>): ForumFormState {
+  if (e instanceof ForumError || e instanceof ForumBodyError) return { error: e.message, values };
+  console.error("forum write failed", e);
+  return { error: "Não foi possível salvar agora. Tente de novo em instantes.", values };
+}
+
+function parseTopic(form: FormData) {
+  const parsed = topicSchema.safeParse({
+    categoryId: str(form, "categoryId"),
+    kind: str(form, "kind"),
+    title: str(form, "title"),
+    modelId: str(form, "modelId"),
+    year: str(form, "year"),
+    engine: str(form, "engine"),
+    km: str(form, "km"),
+    eventStartsAt: str(form, "eventStartsAt"),
+    eventPlace: str(form, "eventPlace"),
+  });
+  if (parsed.success) return { data: parsed.data };
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    fieldErrors[key] ??= issue.message;
+  }
+  return { fieldErrors };
+}
+
+// --- Topics -----------------------------------------------------------------------------
+
+export async function createTopicAction(
+  _prev: ForumFormState,
+  form: FormData,
+): Promise<ForumFormState> {
+  const actor = await writer("/forum/novo");
+  const values = formValues(form);
+  const parsed = parseTopic(form);
+  if (!parsed.data) return { fieldErrors: parsed.fieldErrors, values };
+  if (await limited(actor, "topics")) return { error: RATE_MESSAGE.topics, values };
+  let path: string;
+  try {
+    path = (await createTopic(db(), actor, parsed.data, str(form, "body"))).path;
+  } catch (e) {
+    return failure(e, values);
+  }
+  redirect(path);
+}
+
+export async function editTopicAction(
+  topicId: string,
+  _prev: ForumFormState,
+  form: FormData,
+): Promise<ForumFormState> {
+  const actor = await writer("/forum");
+  const values = formValues(form);
+  const parsed = parseTopic(form);
+  if (!parsed.data) return { fieldErrors: parsed.fieldErrors, values };
+  let path: string;
+  try {
+    path = (await editTopic(db(), actor, topicId, parsed.data, str(form, "body"))).path;
+  } catch (e) {
+    return failure(e, values);
+  }
+  redirect(path);
+}
+
+// --- Replies ----------------------------------------------------------------------------
+
+export async function replyAction(
+  topicId: string,
+  _prev: ForumFormState,
+  form: FormData,
+): Promise<ForumFormState> {
+  const actor = await writer(str(form, "path") || "/forum");
+  const values = formValues(form);
+  if (await limited(actor, "replies")) return { error: RATE_MESSAGE.replies, values };
+  let path: string;
+  try {
+    const quote = str(form, "quote");
+    path = (
+      await createReply(db(), actor, topicId, str(form, "body"), UUID.test(quote) ? quote : null)
+    ).path;
+  } catch (e) {
+    return failure(e, values);
+  }
+  redirect(path);
+}
+
+export async function editReplyAction(
+  postId: string,
+  _prev: ForumFormState,
+  form: FormData,
+): Promise<ForumFormState> {
+  const actor = await writer("/forum");
+  const values = formValues(form);
+  let path: string;
+  try {
+    path = (await editReply(db(), actor, postId, str(form, "body"))).path;
+  } catch (e) {
+    return failure(e, values);
+  }
+  redirect(path);
+}
+
+export async function deleteReplyAction(form: FormData) {
+  const actor = await writer("/forum");
+  const postId = str(form, "postId");
+  if (!UUID.test(postId)) return;
+  const { path } = await deleteReply(db(), actor, postId).catch((e) => {
+    if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
+    throw e;
+  });
+  redirect(path);
+}
+
+// --- Reactions, solution, following, staff ---------------------------------------------------
+
+export async function reactAction(form: FormData) {
+  const path = str(form, "path") || "/forum";
+  const actor = await writer(path);
+  const kind = str(form, "targetKind") === "topic" ? "topic" : "post";
+  const id = str(form, "targetId");
+  const reaction = str(form, "reaction") === "useful" ? "useful" : "like";
+  if (!UUID.test(id) || (await limited(actor, "reactions"))) return;
+  await toggleReaction(db(), actor, { kind, id }, reaction).catch((e) => {
+    if (!(e instanceof ForumError)) throw e;
+  });
+  refresh();
+}
+
+export async function solutionAction(form: FormData) {
+  const actor = await writer(str(form, "path") || "/forum");
+  const topicId = str(form, "topicId");
+  const postId = str(form, "postId");
+  if (!UUID.test(topicId)) return;
+  const { path } = await setSolution(db(), actor, topicId, UUID.test(postId) ? postId : null).catch(
+    (e) => {
+      if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
+      throw e;
+    },
+  );
+  redirect(path);
+}
+
+export async function followAction(form: FormData) {
+  const actor = await writer(str(form, "path") || "/forum");
+  const on = str(form, "on") === "1";
+  const topicId = str(form, "topicId");
+  const categoryId = str(form, "categoryId");
+  if (UUID.test(topicId)) await setFollowing(db(), actor.profileId, { topicId }, on);
+  else if (UUID.test(categoryId)) await setFollowing(db(), actor.profileId, { categoryId }, on);
+  refresh();
+}
+
+export async function staffAction(form: FormData) {
+  const actor = await writer(str(form, "path") || "/forum");
+  const topicId = str(form, "topicId");
+  const op = str(form, "op");
+  const move = str(form, "categoryId");
+  if (!UUID.test(topicId)) return;
+  const action: StaffAction | null =
+    op === "move" && UUID.test(move)
+      ? { move }
+      : ((["pin", "unpin", "close", "open", "hide"] as const).find((a) => a === op) ?? null);
+  if (!action) return;
+  const { path } = await staffTopic(db(), actor, topicId, action).catch((e) => {
+    if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
+    throw e;
+  });
+  redirect(path);
+}

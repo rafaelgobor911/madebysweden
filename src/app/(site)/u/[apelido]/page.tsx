@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { MemberImage } from "@/components/account/photo";
 import { Avatar, Label, Photo } from "@/components/mbs/bits";
 import { Section, Wrap } from "@/components/mbs/layout";
+import { formatRelative } from "@/lib/content/format";
+import { memberActivity } from "@/lib/forum/queries";
 import { vehicleLabel } from "@/lib/members/garage";
 import { getPublicProfile } from "@/lib/members/public";
 import { currentMember } from "@/lib/members/session";
@@ -34,7 +36,7 @@ export default function ProfilePage(props: PageProps<"/u/[apelido]">) {
 async function Profile({ params }: PageProps<"/u/[apelido]">) {
   const profile = await getPublicProfile(decodeURIComponent((await params).apelido));
   if (!profile) notFound();
-  const viewer = await currentMember();
+  const [viewer, activity] = await Promise.all([currentMember(), memberActivity(profile.id, 10)]);
   const own = viewer?.profile?.id === profile.id;
   const primary = profile.garage.find((c) => c.isPrimary);
   const place = [profile.city, profile.uf].filter(Boolean).join("/");
@@ -133,6 +135,36 @@ async function Profile({ params }: PageProps<"/u/[apelido]">) {
                 </li>
               );
             })}
+          </ul>
+        )}
+      </Section>
+
+      <Section labelledBy="h-forum">
+        <h2 id="h-forum" className="text-title">
+          No fórum
+        </h2>
+        {activity.length === 0 ? (
+          <p className="text-muted-foreground">
+            {own ? "Você ainda não participou do fórum." : "Ainda não participou do fórum."}
+          </p>
+        ) : (
+          <ul>
+            {activity.map((a, i) => (
+              <li
+                key={`${a.path}-${i}`}
+                className="grid gap-1 border-t border-border py-3 sm:grid-cols-[1fr_auto] sm:gap-4"
+              >
+                <p>
+                  <span className="text-muted-foreground">
+                    {a.kind === "topic" ? "Abriu " : "Respondeu em "}
+                  </span>
+                  <Link href={a.path} className="font-bold hover:text-primary">
+                    {a.title}
+                  </Link>
+                </p>
+                <p className="text-meta text-muted-foreground">{formatRelative(a.at)}</p>
+              </li>
+            ))}
           </ul>
         )}
       </Section>

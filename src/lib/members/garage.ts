@@ -8,11 +8,14 @@ import type postgres from "postgres";
 
 import type { ProcessedImage } from "@/lib/media/process";
 import type { MediaStorage } from "@/lib/media/storage";
+import { FAMILY_LABEL } from "@/lib/taxonomy/extra";
 
 type Sql = postgres.Sql;
 
 export const GARAGE_PHOTOS_MAX = 6;
 export const GARAGE_VEHICLES_MAX = 20;
+/** Images a member can upload to the forum in 24 hours (plan 4.5: a limit per user). */
+export const FORUM_PHOTOS_PER_DAY = 30;
 
 export const UFS = [
   "AC",
@@ -95,9 +98,22 @@ export async function addMemberPhoto(
   storage: MediaStorage,
   profileId: string,
   image: ProcessedImage,
-  target: { kind: "avatar" } | { kind: "garage"; vehicleId: string; alt: string },
+  target:
+    | { kind: "avatar" }
+    | { kind: "garage"; vehicleId: string; alt: string }
+    | { kind: "forum"; alt: string },
   now = new Date(),
 ): Promise<string> {
+  if (target.kind === "forum") {
+    const [{ n } = { n: 0 }] = await sql<{ n: number }[]>`
+      select count(*)::int as n from mbs.member_photos
+      where profile_id = ${profileId} and kind = 'forum' and created_at > ${now} - interval '1 day'`;
+    if (n >= FORUM_PHOTOS_PER_DAY) {
+      throw new LimitError(
+        `Você enviou ${FORUM_PHOTOS_PER_DAY} imagens nas últimas 24 horas. Tente de novo amanhã.`,
+      );
+    }
+  }
   if (target.kind === "garage") {
     const [vehicle] =
       await sql`select 1 from mbs.garage_vehicles where id = ${target.vehicleId} and profile_id = ${profileId}`;
@@ -116,7 +132,7 @@ export async function addMemberPhoto(
     variants.push({ w: v.w, format: v.format, path: objectPath });
   }
   const vehicleId = target.kind === "garage" ? target.vehicleId : null;
-  const alt = target.kind === "garage" ? target.alt : "";
+  const alt = target.kind === "avatar" ? "" : target.alt;
   await sql`
     insert into mbs.member_photos (id, profile_id, kind, vehicle_id, storage_key, width, height, variants, alt, sort_order)
     values (${id}, ${profileId}, ${target.kind}, ${vehicleId}, ${key}, ${image.width}, ${image.height},
@@ -259,3 +275,16 @@ export async function listGarage(
 /** "XC60 T8 2022": the car shown next to the member's name. */
 export const vehicleLabel = (v: { modelName: string; version: string | null; year: number }) =>
   [v.modelName, v.version, v.year].filter(Boolean).join(" ");
+
+/** Models grouped by family for the selects (garage, forum topic). */
+export async function modelGroups(sql: Sql) {
+  const order = ["atual", "eletricos", "2000-2018", "classicos"] as const;
+  const models = await sql<{ id: string; name: string; family: string }[]>`
+    select id, name, family from mbs.vehicle_models where parent_id is null order by sort_order`;
+  return order
+    .map((family) => ({
+      family: FAMILY_LABEL[family],
+      items: models.filter((m) => m.family === family).map(({ id, name }) => ({ id, name })),
+    }))
+    .filter((g) => g.items.length);
+}

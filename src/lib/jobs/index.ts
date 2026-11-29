@@ -2,10 +2,14 @@ import "server-only";
 
 import type postgres from "postgres";
 
+import { accountMail } from "@/lib/auth";
+import { sendEmail } from "@/lib/email/send";
 import { serverEnv } from "@/lib/env/server";
+import { sendNotifications } from "@/lib/forum/notifications";
 import { readDeps, translateDeps } from "@/lib/releases/deps";
 import { readReleases } from "@/lib/releases/ingest";
 import { translateReleases } from "@/lib/releases/pipeline";
+import { site } from "@/lib/site";
 
 import { publishScheduled } from "./publish-scheduled";
 import type { JobResult } from "./runner";
@@ -18,4 +22,12 @@ export const JOBS: Record<string, Job> = {
   "read-releases": (sql, options) => readReleases(sql, readDeps(serverEnv()), options),
   "translate-releases": (sql, options) =>
     translateReleases(sql, translateDeps(serverEnv()), options),
+  "send-notifications": (sql, options) => {
+    const mail = accountMail();
+    return sendNotifications(
+      sql,
+      { send: (tx, message) => sendEmail(tx, message, mail), siteUrl: site.url },
+      options,
+    );
+  },
 };

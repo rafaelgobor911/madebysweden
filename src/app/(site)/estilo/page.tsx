@@ -26,7 +26,7 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { cars, parts } from "@/lib/sample/community";
 import { listPosts } from "@/lib/content/queries";
-import { topics } from "@/lib/sample/forum";
+import type { TopicListItem } from "@/lib/forum/queries";
 
 export const metadata: Metadata = { title: "Guia de estilo" };
 
@@ -435,8 +435,9 @@ export default async function StyleGuidePage() {
         </h2>
         <Demo title="Linha de tópico">
           <ul>
-            <TopicRow topic={topics[0]!} />
-            <TopicRow topic={topics[4]!} />
+            {EXAMPLE_TOPICS.map((t) => (
+              <TopicRow key={t.id} topic={t} />
+            ))}
           </ul>
         </Demo>
       </Section>
@@ -522,3 +523,47 @@ export default async function StyleGuidePage() {
     </>
   );
 }
+
+/** Static examples for the style guide (the forum itself reads the database). */
+const EXAMPLE_TOPICS: TopicListItem[] = [
+  {
+    id: "exemplo-1",
+    number: 1042,
+    slug: "barulho-no-erad-do-xc60-t8-2019",
+    path: "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042",
+    title: "Barulho no ERAD do XC60 T8 2019",
+    kind: "question",
+    status: "open",
+    pinned: false,
+    solved: true,
+    category: { slug: "hibridos-t8", name: "Híbridos (T8)" },
+    author: { handle: "marina.c", name: "Marina C.", car: "XC60 T8 Inscription 2019" },
+    repliesCount: 3,
+    viewsCount: 412,
+    lastPostAt: new Date("2026-11-27T15:10:00-03:00"),
+    createdAt: new Date("2026-11-26T10:00:00-03:00"),
+    modelId: "xc60",
+    year: 2019,
+    engine: "T8",
+  },
+  {
+    id: "exemplo-2",
+    number: 1036,
+    slug: "encontro-volvo-em-curitiba-14-12",
+    path: "/forum/t/encontro-volvo-em-curitiba-14-12-1036",
+    title: "Encontro Volvo em Curitiba (14/12)",
+    kind: "event",
+    status: "open",
+    pinned: true,
+    solved: false,
+    category: { slug: "encontros-e-eventos", name: "Encontros e eventos" },
+    author: { handle: "clube.pr", name: "Clube PR", car: null },
+    repliesCount: 12,
+    viewsCount: 980,
+    lastPostAt: new Date("2026-11-25T19:40:00-03:00"),
+    createdAt: new Date("2026-11-20T12:00:00-03:00"),
+    modelId: null,
+    year: null,
+    engine: null,
+  },
+];

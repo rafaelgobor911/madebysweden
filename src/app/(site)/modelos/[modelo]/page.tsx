@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { Breadcrumbs, EmptyState, MoreLink, SectionHeading } from "@/components/mbs/bits";
 import { TopicRow } from "@/components/mbs/forum";
@@ -8,7 +10,7 @@ import { CarCard, CarRow } from "@/components/mbs/market";
 import { StoryCard } from "@/components/mbs/story";
 import { getModel, listPosts, modelIds } from "@/lib/content/queries";
 import { cars } from "@/lib/sample/community";
-import { topics } from "@/lib/sample/forum";
+import { categoriesForModel, listTopics } from "@/lib/forum/queries";
 import { bmvLinks } from "@/lib/site";
 import { BODY_LABELS, type BodyType } from "@/lib/taxonomy/types";
 
@@ -37,10 +39,7 @@ export default async function ModelHubPage({ params }: PageProps<"/modelos/[mode
   const model = await getModel((await params).modelo);
   if (!model) notFound();
   const related = (await listPosts({ modelId: model.id, pageSize: 6 })).items;
-  // Forum (Phase 5) and Buy My Volvo listings (Phase 7) are still samples.
-  const modelTopics = topics.filter(
-    (t) => t.title.includes(model.name) || t.garage.includes(model.name),
-  );
+  // Buy My Volvo listings are still samples (Phase 7).
   const modelCars = cars.filter((c) => c.plate === model.name);
   const body = model.bodyTypes.map((b) => BODY_LABELS[b as BodyType] ?? b).join(", ");
 
@@ -138,21 +137,15 @@ export default async function ModelHubPage({ params }: PageProps<"/modelos/[mode
       </Section>
 
       <Section labelledBy="h-forum">
-        <SectionHeading
-          id="h-forum"
-          title={`${model.name} no fórum`}
-          action={{ label: "Ir para o fórum", href: "/forum" }}
-        />
-        <p className="text-meta text-muted-foreground">
-          Exemplos: o fórum de verdade abre na Fase 5.
-        </p>
-        {modelTopics.length > 0 && (
-          <ul>
-            {modelTopics.map((t) => (
-              <TopicRow key={t.slug} topic={t} />
-            ))}
-          </ul>
-        )}
+        <Suspense
+          fallback={
+            <h2 id="h-forum" className="text-title">
+              {model.name} no fórum
+            </h2>
+          }
+        >
+          <ModelForum id={model.id} name={model.name} />
+        </Suspense>
       </Section>
 
       {model.inBmv && (
@@ -174,6 +167,46 @@ export default async function ModelHubPage({ params }: PageProps<"/modelos/[mode
             <MoreLink href={bmvLinks.sell}>Anunciar meu Volvo</MoreLink>
           </div>
         </Section>
+      )}
+    </>
+  );
+}
+
+/** Topics about the model (the car on the topic, D-18) and its areas of the forum. */
+async function ModelForum({ id, name }: { id: string; name: string }) {
+  const [{ items }, areas] = await Promise.all([
+    listTopics({ modelIds: [id], pageSize: 5 }),
+    categoriesForModel(id),
+  ]);
+  const area = areas[0];
+  return (
+    <>
+      <SectionHeading
+        id="h-forum"
+        title={`${name} no fórum`}
+        action={
+          area
+            ? { label: `Área do ${name} no fórum`, href: `/forum/${area.slug}` }
+            : { label: "Ir para o fórum", href: "/forum" }
+        }
+      />
+      {items.length > 0 ? (
+        <ul>
+          {items.map((t) => (
+            <TopicRow key={t.id} topic={t} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">
+          Ainda não há tópicos sobre o {name}.{" "}
+          <Link
+            href={area ? `/forum/novo?categoria=${area.slug}` : "/forum/novo"}
+            className="font-bold text-foreground underline underline-offset-4"
+          >
+            Abra o primeiro
+          </Link>
+          .
+        </p>
       )}
     </>
   );

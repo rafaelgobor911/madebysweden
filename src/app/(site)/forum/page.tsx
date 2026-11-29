@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { SectionHeading } from "@/components/mbs/bits";
 import { CategoryRow, TopicRow } from "@/components/mbs/forum";
 import { PageHeader, Section, Wrap } from "@/components/mbs/layout";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { forumGroups, topics } from "@/lib/sample/forum";
+import { listSections, listTopics } from "@/lib/forum/queries";
 
-export const metadata: Metadata = { title: "Fórum" };
+export const metadata: Metadata = {
+  title: "Fórum",
+  description:
+    "Fórum de donos de Volvo no Brasil: experiência por modelo, dúvidas técnicas por motor e plataforma, projetos e encontros.",
+};
 
-/** Forum index: groups and categories (structure approved on 28/11/2026). */
+/** Forum index: sections and categories (structure approved on 28/11/2026). */
 export default function ForumPage() {
   return (
     <>
@@ -34,31 +39,55 @@ export default function ForumPage() {
           Novo tópico
         </Link>
       </Wrap>
+      <Suspense fallback={<div className="min-h-svh" />}>
+        <ForumIndex />
+      </Suspense>
+    </>
+  );
+}
 
+async function ForumIndex() {
+  const [sections, recent] = await Promise.all([listSections(), listTopics({ pageSize: 6 })]);
+  return (
+    <>
       <Section labelledBy="h-recentes">
         <SectionHeading id="h-recentes" title="Movimento recente" />
         <ul>
-          {topics.map((t) => (
-            <TopicRow key={t.slug} topic={t} />
+          {recent.items.map((t) => (
+            <TopicRow key={t.id} topic={t} />
           ))}
         </ul>
       </Section>
 
-      {forumGroups.map((g, i) => (
-        <Section key={g.name} labelledBy={`h-grupo-${i}`}>
+      {sections.map((s) => (
+        <Section key={s.id} labelledBy={`h-secao-${s.id}`}>
           <div className="grid gap-1">
-            <h2 id={`h-grupo-${i}`} className="text-title">
-              {g.name}
+            <h2 id={`h-secao-${s.id}`} className="text-title">
+              {s.name}
             </h2>
-            <p className="text-muted-foreground">{g.description}</p>
+            {s.description && <p className="text-muted-foreground">{s.description}</p>}
           </div>
           <ul>
-            {g.categories.map((c) => (
-              <CategoryRow key={c.slug} category={c} />
+            {s.categories.map((c) => (
+              <CategoryRow key={c.id} category={c} />
             ))}
           </ul>
         </Section>
       ))}
+
+      <Section labelledBy="h-classificados">
+        <div className="grid gap-1">
+          <h2 id="h-classificados" className="text-title">
+            Classificados
+          </h2>
+          <p className="text-muted-foreground">Peças e acessórios. Carros ficam no Buy My Volvo.</p>
+        </div>
+        <p>
+          <Link href="/pecas" className="font-bold underline underline-offset-4">
+            Ver peças e acessórios
+          </Link>
+        </p>
+      </Section>
     </>
   );
 }

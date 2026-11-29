@@ -223,7 +223,7 @@ export async function seed(sql: Sql, log = console.log) {
           ${bodyToText(p.body)}, ${authorId(p.author)}, ${p.category ? (categoryId.get(p.category) ?? null) : null},
           ${article?.credit ?? null}, ${article?.source ? "Volvo Cars Global" : null}, ${article?.source?.url ?? null},
           ${Boolean(p.extra?.pressRelease)}, ${article?.appliesTo ? tx.json(article.appliesTo) : null},
-          ${article?.reviewedAt ? brDate(article.reviewedAt) : null}, ${article?.forumTopic.href ?? null},
+          ${article?.reviewedAt ? brDate(article.reviewedAt) : null}, null,
           ${p.publishedAt ?? null}, ${p.scheduledFor ?? null})
         returning id`;
       await tx`insert into mbs.post_revisions (post_id, version, title, dek, body, editor_id)

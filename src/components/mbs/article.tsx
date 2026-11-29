@@ -152,7 +152,7 @@ export async function ArticlePage({ post, adsOn }: { post: Post; adsOn: boolean 
               </p>
             ) : (
               <p className="text-muted-foreground">
-                O tópico de discussão é criado automaticamente quando o fórum abrir.
+                O tópico de discussão é aberto no fórum assim que o texto é publicado.
               </p>
             )}
           </aside>

@@ -19,6 +19,11 @@ const OK: Record<string, string> = {
 };
 
 const LINKS = [
+  {
+    href: "/conta/notificacoes",
+    label: "Notificações",
+    hint: "Respostas, menções e soluções no fórum.",
+  },
   { href: "/conta/perfil", label: "Editar perfil", hint: "Nome, apelido, cidade, foto e bio." },
   { href: "/conta/garagem", label: "Minha garagem", hint: "Os Volvo que você tem ou já teve." },
   {

@@ -1,5 +1,7 @@
 import type postgres from "postgres";
 
+import { ensureArticleTopic } from "@/lib/forum/articles";
+
 import { runJob } from "./runner";
 
 /**
@@ -17,6 +19,7 @@ export function publishScheduled(sql: postgres.Sql, options: { dryRun?: boolean 
       for (const r of rows) {
         await tx`insert into mbs.audit_log (actor, action, entity, entity_id, after)
                  values ('job:publish-scheduled', 'post.publish', 'post', ${r.id}, ${tx.json({ type: r.type, slug: r.slug })})`;
+        await ensureArticleTopic(tx, r.id);
       }
       return rows;
     });
