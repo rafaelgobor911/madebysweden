@@ -49,9 +49,21 @@ async function deliver(message: Parameters<typeof sendEmail>[1], link: string) {
   return { sent, demoLink: !mail.mailer && mail.keepBody ? link : undefined };
 }
 
-async function limited(kind: string, values: string[], limit: number, windowSeconds: number) {
+const ipKey = async () => {
+  const ip = await clientIp();
+  return ip ? `ip:${ip}` : null;
+};
+
+/** Rate limit by IP (when the hosting reports one) and by e-mail. */
+async function limited(
+  kind: string,
+  values: (string | null)[],
+  limit: number,
+  windowSeconds: number,
+) {
   const salt = serverEnv().HASH_SALT ?? "no-salt";
   for (const value of values) {
+    if (!value) continue;
     if (await overLimit(db(), `${kind}:${hashKey(salt, value)}`, limit, windowSeconds)) return true;
   }
   return false;
@@ -67,6 +79,7 @@ export async function signupAction(
     name: text(form, "name"),
     handle: text(form, "handle"),
     email: text(form, "email"),
+    accept: form.get("accept") === "on" ? "on" : "",
   };
   const parsed = signupSchema.safeParse({
     ...values,
@@ -76,7 +89,7 @@ export async function signupAction(
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const data = parsed.data;
 
-  if (await limited("signup", [`ip:${await clientIp()}`, `email:${data.email}`], 5, 3600)) {
+  if (await limited("signup", [await ipKey(), `email:${data.email}`], 5, 3600)) {
     return { ...TOO_MANY, values };
   }
   if (await handleTaken(db(), data.handle)) {
@@ -132,7 +145,7 @@ export async function loginAction(
   if (!email.success || !password) {
     return { errors: { form: "Preencha o e-mail e a senha." }, values };
   }
-  if (await limited("login", [`ip:${await clientIp()}`, `email:${email.data}`], 10, 900)) {
+  if (await limited("login", [await ipKey(), `email:${email.data}`], 10, 900)) {
     return { ...TOO_MANY, values };
   }
   const result = await backend.signInWithPassword(email.data, password);
@@ -161,7 +174,7 @@ export async function magicLinkAction(
   const values = { email: text(form, "email") };
   const email = emailSchema.safeParse(values.email);
   if (!email.success) return { errors: { email: "Confira o e-mail digitado." }, values };
-  if (await limited("link", [`ip:${await clientIp()}`, `email:${email.data}`], 5, 3600)) {
+  if (await limited("link", [await ipKey(), `email:${email.data}`], 5, 3600)) {
     return { ...TOO_MANY, values };
   }
   const token = await backend.linkToken(email.data, "magiclink");
@@ -182,7 +195,7 @@ export async function forgotPasswordAction(
   const values = { email: text(form, "email") };
   const email = emailSchema.safeParse(values.email);
   if (!email.success) return { errors: { email: "Confira o e-mail digitado." }, values };
-  if (await limited("recovery", [`ip:${await clientIp()}`, `email:${email.data}`], 5, 3600)) {
+  if (await limited("recovery", [await ipKey(), `email:${email.data}`], 5, 3600)) {
     return { ...TOO_MANY, values };
   }
   const token = await backend.linkToken(email.data, "recovery");
@@ -218,7 +231,11 @@ export async function onboardingAction(
 ): Promise<AccountFormState> {
   const member = await currentMember();
   if (!member) redirect("/entrar");
-  const values = { name: text(form, "name"), handle: text(form, "handle") };
+  const values = {
+    name: text(form, "name"),
+    handle: text(form, "handle"),
+    accept: form.get("accept") === "on" ? "on" : "",
+  };
   const parsed = onboardingSchema.safeParse({ ...values, accept: form.get("accept") === "on" });
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   try {

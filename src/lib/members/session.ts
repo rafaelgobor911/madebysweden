@@ -35,8 +35,11 @@ export async function requireMember(path: string): Promise<Member & { profile: M
   return member as Member & { profile: MemberProfile };
 }
 
-/** The visitor's IP as the hosting reports it (only ever stored hashed). */
-export async function clientIp(): Promise<string> {
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+/** The visitor's IP as the hosting reports it (only ever stored hashed); null locally. */
+export async function clientIp(): Promise<string | null> {
   const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  return ip && !LOOPBACK.has(ip) ? ip : null;
 }

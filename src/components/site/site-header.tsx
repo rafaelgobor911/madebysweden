@@ -1,8 +1,10 @@
 import { Menu, Search } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { mainNav, site } from "@/lib/site";
 
+import { AccountLink, AccountLinkFallback } from "./account-link";
 import { EcosystemBar } from "./ecosystem-bar";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
@@ -48,12 +50,9 @@ export function SiteHeader({ current = "mbs" }: { current?: "mbs" | "forum" }) {
               <Search className="size-5" aria-hidden />
             </Link>
             <ThemeToggle />
-            <Link
-              href="/entrar"
-              className="hidden h-11 items-center border-2 border-foreground px-4 text-[0.9375rem] font-bold hover:bg-granite sm:inline-flex"
-            >
-              Entrar
-            </Link>
+            <Suspense fallback={<AccountLinkFallback variant="header" />}>
+              <AccountLink variant="header" />
+            </Suspense>
             <details className="group relative lg:hidden">
               <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 border-2 border-foreground px-3 font-bold [&::-webkit-details-marker]:hidden">
                 <Menu className="size-5" aria-hidden />
@@ -61,11 +60,7 @@ export function SiteHeader({ current = "mbs" }: { current?: "mbs" | "forum" }) {
               </summary>
               <div className="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-64 border-2 border-foreground bg-background">
                 <ul>
-                  {[
-                    ...mainNav,
-                    { label: "Fórum", href: "/forum" },
-                    { label: "Entrar", href: "/entrar" },
-                  ].map((item) => (
+                  {[...mainNav, { label: "Fórum", href: "/forum" }].map((item) => (
                     <li key={item.href} className="border-t border-border first:border-t-0">
                       <Link
                         href={item.href}
@@ -75,6 +70,11 @@ export function SiteHeader({ current = "mbs" }: { current?: "mbs" | "forum" }) {
                       </Link>
                     </li>
                   ))}
+                  <li className="border-t border-border">
+                    <Suspense fallback={<AccountLinkFallback variant="menu" />}>
+                      <AccountLink variant="menu" />
+                    </Suspense>
+                  </li>
                 </ul>
               </div>
             </details>

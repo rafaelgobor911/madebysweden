@@ -135,7 +135,7 @@ export async function seed(sql: Sql, log = console.log) {
       truncate mbs.post_tags, mbs.post_models, mbs.post_revisions, mbs.posts, mbs.tags,
         mbs.categories, mbs.media, mbs.redirects, mbs.vehicle_generations, mbs.vehicle_models,
         mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks, mbs.press_releases,
-        mbs.inbound_emails restart identity cascade`);
+        mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits restart identity cascade`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
 
     // Taxonomy
