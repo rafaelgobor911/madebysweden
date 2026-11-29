@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/admin/auth";
 import { listCatalog } from "@/lib/admin/catalog";
 import { postFormValues } from "@/lib/admin/post-values";
 import { getAdminPost } from "@/lib/admin/posts";
-import { getRelease, RELEASE_STATUS_LABEL } from "@/lib/admin/releases";
+import { getRelease, releaseLabel } from "@/lib/admin/releases";
 import { formatDateTime, formatUsd } from "@/lib/content/format";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
@@ -89,7 +89,7 @@ async function Review({ params, searchParams }: PageProps<"/admin/releases/[id]"
       />
       <AdminHeader
         title={release.title}
-        lead={`${release.sourceName ?? "Fonte removida"} · recebido em ${formatDateTime(release.createdAt)} · ${RELEASE_STATUS_LABEL[release.status] ?? release.status}`}
+        lead={`${release.sourceName ?? "Fonte removida"} · recebido em ${formatDateTime(release.createdAt)} · ${releaseLabel(release)}`}
       >
         {release.originalUrl && (
           <a

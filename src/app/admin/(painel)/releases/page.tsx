@@ -11,8 +11,8 @@ import { STATUS_LABEL } from "@/lib/admin/posts";
 import {
   INBOUND_STATUS_LABEL,
   listReleases,
-  RELEASE_STATUS_LABEL,
   recentInbound,
+  releaseLabel,
   recentRuns,
   releaseCostSummary,
 } from "@/lib/admin/releases";
@@ -39,16 +39,28 @@ const RUN_LABEL: Record<string, string> = {
   running: "Rodando",
 };
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** One line out of a run's numbers, in Portuguese. */
 function runSummary(job: string, stats: Record<string, unknown>): string {
   if (typeof stats.skipped === "string") return `Não rodou: ${stats.skipped}`;
   const n = (k: string) => Number(stats[k] ?? 0);
+  const errors = n("errors") ? ` · ${count(n("errors"), "com erro", "com erro")}` : "";
   if (job === "read-releases") {
-    return `${n("listed")} e-mails na caixa · ${n("releases")} novos releases · ${n("ignored")} ignorados · ${n("duplicates")} repetidos${n("errors") ? ` · ${n("errors")} com erro` : ""}`;
+    return (
+      [
+        count(n("listed"), "e-mail na caixa", "e-mails na caixa"),
+        count(n("releases"), "release novo", "releases novos"),
+        count(n("ignored"), "ignorado", "ignorados"),
+        count(n("duplicates"), "repetido", "repetidos"),
+      ].join(" · ") + errors
+    );
   }
-  if ("wouldTranslate" in stats) return `Ensaio: ${n("wouldTranslate")} seriam traduzidos`;
+  if ("wouldTranslate" in stats) {
+    return `Ensaio: ${count(n("wouldTranslate"), "seria traduzido", "seriam traduzidos")}`;
+  }
   const cost = n("costUsd") ? ` · ${formatUsd(n("costUsd"))}` : "";
-  return `${n("translated")} traduzidos${n("errors") ? ` · ${n("errors")} com erro` : ""}${cost}${stats.notifyError ? " · aviso por e-mail falhou" : ""}`;
+  return `${count(n("translated"), "traduzido", "traduzidos")}${errors}${cost}${stats.notifyError ? " · aviso por e-mail falhou" : ""}`;
 }
 
 export default function ReleasesPage(props: PageProps<"/admin/releases">) {
@@ -134,7 +146,8 @@ async function Content({ searchParams }: PageProps<"/admin/releases">) {
             Releases recebidos
           </h2>
           <p className="text-meta text-muted-foreground">
-            Últimos 30 dias: {cost.translated30Days} traduzidos, custo estimado de{" "}
+            Últimos 30 dias: {cost.translated30Days} traduzido
+            {cost.translated30Days === 1 ? "" : "s"}, custo estimado de{" "}
             {formatUsd(cost.last30DaysUsd)}.
           </p>
         </div>
@@ -164,7 +177,7 @@ async function Content({ searchParams }: PageProps<"/admin/releases">) {
                     </span>
                   </td>
                   <td className={td}>
-                    {RELEASE_STATUS_LABEL[r.status] ?? r.status}
+                    {releaseLabel(r)}
                     {r.status === "error" && (
                       <span className="block text-[0.8125rem] text-destructive">
                         {r.attempts} tentativa{r.attempts === 1 ? "" : "s"}

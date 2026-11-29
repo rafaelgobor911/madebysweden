@@ -20,6 +20,13 @@ export const RELEASE_STATUS_LABEL: Record<string, string> = {
   discarded: "Descartado",
 };
 
+/** What the editor sees: a drafted release whose post went out says so. */
+export function releaseLabel(r: { status: string; postStatus: string | null }): string {
+  if (r.status === "drafted" && r.postStatus === "published") return "Publicado";
+  if (r.status === "drafted" && r.postStatus === "scheduled") return "Agendado";
+  return RELEASE_STATUS_LABEL[r.status] ?? r.status;
+}
+
 export const INBOUND_STATUS_LABEL: Record<string, string> = {
   release: "Virou release",
   ignored: "Ignorado (remetente desconhecido)",
