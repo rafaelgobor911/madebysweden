@@ -190,7 +190,7 @@ export function PostFrame({
         "grid scroll-mt-24 gap-4 border-t border-border py-6 sm:grid-cols-[11rem_1fr] sm:gap-8",
         solution && "border-l-4 border-l-primary bg-pine-soft/60 px-4 sm:px-6",
         status === "pending" && "border-l-4 border-l-warning bg-warning-soft/60 px-4 sm:px-6",
-        status === "hidden" && "border-l-4 border-l-destructive px-4 opacity-80 sm:px-6",
+        status === "hidden" && "border-l-4 border-l-destructive px-4 sm:px-6",
       )}
     >
       <PostAuthor author={author} />

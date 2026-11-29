@@ -163,12 +163,14 @@ test.describe("moderação (escritas só no desktop)", () => {
 
     // A robot fills the hidden field: same answer as usual, but no account.
     await page.goto("/cadastro");
-    await page.locator('input[name="website"]').fill("http://spam.example", { force: true });
     await page.getByLabel("Nome", { exact: true }).fill("Robô");
     await page.getByLabel("Apelido").fill(`robo.${id}`);
     await page.getByLabel("E-mail").fill(`robo.${id}@example.com`);
     await page.getByLabel("Senha", { exact: true }).fill("senha-boa-123");
     await page.getByRole("checkbox", { name: /Li e aceito/ }).check();
+    const trap = page.locator('input[name="website"]');
+    await trap.fill("http://spam.example", { force: true });
+    await expect(trap).toHaveValue("http://spam.example");
     await page.getByRole("button", { name: "Criar conta" }).click();
     await expect(page.getByText(/Conta criada\. Enviamos um link/)).toBeVisible();
     await expect(page.getByRole("link", { name: "abrir o link do e-mail" })).toHaveCount(0);
