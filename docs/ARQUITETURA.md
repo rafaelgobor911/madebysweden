@@ -409,3 +409,23 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Segurança.** A caixa não é alterada; o e-mail bruto não é guardado; as imagens só vêm de `mb.cision.com`; o rascunho nunca é publicado pelo pipeline; tradução limitada a 2 por rodada e 30 por dia.
 
 **Custo.** Cada release guarda os tokens e o custo estimado (US$); o painel mostra o total dos últimos 30 dias.
+
+## 19. Fase 4: contas e conta única com o BMV
+
+**Como funciona hoje (staging e, no lançamento, produção).** O login é o Supabase Auth. Em produção, o projeto é o mesmo do BMV (D-05), então o `auth.users` é um só: quem tem login no BMV entra no MBS com o mesmo e-mail e a mesma senha (ou link). O que cada site guarda sobre a pessoa fica em cada site: no MBS, `mbs.profiles` (apelido, nome, cidade, foto, garagem, aceites, preferências); no BMV, as tabelas dele (`public.sellers`). O MBS não lê nem grava nada do BMV.
+
+| Situação                                             | O que acontece                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Pessoa nova se cadastra no MBS                       | O MBS cria o login (sem confirmar), o perfil e os aceites, e manda o e-mail de confirmação |
+| Quem já tem login no BMV tenta se cadastrar no MBS   | Aviso de que a conta já existe; entra com a senha ou com o link de acesso                  |
+| Quem tem login no BMV entra no MBS pela primeira vez | A tela de boas-vindas pede nome, apelido e o aceite dos termos e cria o perfil do MBS      |
+| Esqueci a senha no MBS                               | O link do MBS troca a senha do login compartilhado: vale nos dois sites                    |
+| Excluir conta no MBS                                 | Apaga os dados do MBS; o login continua (D-75)                                             |
+
+**E-mails.** Todos os e-mails de conta do MBS são do MBS (D-72): o token vem da API de administração do Supabase e o link aponta para o próprio MBS. Os modelos de e-mail do projeto compartilhado (do BMV) não são usados nem alterados.
+
+**O que muda no projeto do BMV (só com autorização do Rafa, no lançamento).** Apenas para o Google: incluir `https://madebysweden.com.br/conta/confirmar` e `https://madebysweden.com.br/admin/auth/callback` nas URLs de retorno do Supabase Auth. Nada no código do BMV.
+
+**Depois (Fase 7, se aprovado).** Entrar uma vez e valer nos dois sites (redirecionamento assinado entre domínios); o BMV mostrar o "membro do MBS desde…" do vendedor; o MBS mostrar os carros que a pessoa anuncia no BMV.
+
+**Código.** `src/lib/auth/` (interface única, Supabase e login local, D-73), `src/lib/members/` (regras, perfis, garagem, privacidade, limites, sessão), `src/lib/email/` (envio e modelos), páginas em `src/app/(site)/entrar`, `cadastro`, `senha`, `conta/*` e `u/[apelido]`.

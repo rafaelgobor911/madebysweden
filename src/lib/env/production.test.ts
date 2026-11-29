@@ -12,6 +12,8 @@ const good = {
   NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
+  MAIL_SMTP_USER: "nao-responda@madebysweden.com.br",
+  MAIL_SMTP_PASSWORD: "mail-password",
 };
 
 describe("productionProblems", () => {

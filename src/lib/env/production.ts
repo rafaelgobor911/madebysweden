@@ -29,6 +29,9 @@ export function productionProblems(env: Record<string, string | undefined>): str
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
+    // Account e-mails (confirmation, password reset): without them nobody can sign up.
+    "MAIL_SMTP_USER",
+    "MAIL_SMTP_PASSWORD",
   ]) {
     if (!set(key)) problems.push(`${key} is required in production.`);
   }
