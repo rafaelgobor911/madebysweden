@@ -305,6 +305,11 @@ export async function seed(sql: Sql, log = console.log) {
     const [post] = await tx<{ id: string; title: string; dek: string }[]>`
       select id, title, dek from mbs.posts where slug = 'volvo-cars-treina-robos-humanoides-hexagon-ghent'`;
     if (source && post) {
+      // Release news is signed by its source (D-71).
+      const [volvo] = await tx<{ id: string }[]>`
+        insert into mbs.profiles (handle, display_name, role) values ('volvo-cars-global', 'Volvo Cars Global', 'user')
+        returning id`;
+      await tx`update mbs.posts set author_id = ${volvo!.id} where id = ${post.id}`;
       const [inbound] = await tx<{ id: string }[]>`
         insert into mbs.inbound_emails (message_id, from_address, subject, received_at, source_id, status, created_at)
         values (${email.messageId}, ${email.fromAddress}, ${email.subject}, ${email.date}, ${source.id}, 'release', ${email.date})

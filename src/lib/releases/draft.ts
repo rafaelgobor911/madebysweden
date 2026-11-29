@@ -8,7 +8,7 @@ import type postgres from "postgres";
 
 import { postFormSchema } from "@/lib/admin/post-form";
 import { createPost, savePost } from "@/lib/admin/posts";
-import { b, type BodyDoc, type BodyNode } from "@/lib/content/body";
+import { b, type BodyDoc, type BodyNode, slugify } from "@/lib/content/body";
 import { createMedia } from "@/lib/media/library";
 import { processImage } from "@/lib/media/process";
 import type { MediaStorage } from "@/lib/media/storage";
@@ -42,11 +42,18 @@ export interface Author {
   actor: string;
 }
 
-/** The byline of drafts made by the pipeline ("Redação"), created on first use. */
-export async function releasesAuthor(sql: Sql): Promise<Author> {
-  await sql`insert into mbs.profiles (handle, display_name, role) values ('redacao', 'Redação', 'editor')
+/**
+ * The byline of a release's draft is its source ("Volvo Cars Global"): a
+ * profile without login, created on first use (D-71). "Redação" when the
+ * source has no usable name.
+ */
+export async function releasesAuthor(sql: Sql, sourceName: string): Promise<Author> {
+  const name = sourceName.trim().slice(0, 80);
+  const handle = slugify(name).slice(0, 30).replace(/-+$/, "");
+  const [h, n] = handle.length >= 2 ? [handle, name] : ["redacao", "Redação"];
+  await sql`insert into mbs.profiles (handle, display_name, role) values (${h}, ${n}, 'user')
             on conflict (handle) do nothing`;
-  const [row] = await sql<{ id: string }[]>`select id from mbs.profiles where handle = 'redacao'`;
+  const [row] = await sql<{ id: string }[]>`select id from mbs.profiles where handle = ${h}`;
   return { profileId: row!.id, actor: "job:translate-releases" };
 }
 

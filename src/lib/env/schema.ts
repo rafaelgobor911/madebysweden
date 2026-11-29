@@ -36,8 +36,10 @@ export const PRODUCTION_SITE_URL = "https://madebysweden.com.br";
 export const DEFAULT_SITE_URL = "http://localhost:3000";
 /** Buy My Volvo, the ecosystem's car marketplace. */
 export const DEFAULT_BMV_URL = "https://buymyvolvo.com.br";
-/** Default Claude model for translation and suggestions (override per task in env). */
+/** Default Claude model for suggestions (override in env). */
 export const DEFAULT_AI_MODEL = "claude-opus-5-5";
+/** Translation: the cheaper model, Rafa's call on 29/11/2026 (D-59). */
+export const DEFAULT_TRANSLATION_MODEL = "claude-haiku-5-5";
 
 export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_NAME: z.preprocess(
@@ -109,7 +111,7 @@ export const serverEnvSchema = z.object({
   /** Model that translates press releases. */
   ANTHROPIC_MODEL_TRANSLATION: z.preprocess(
     blankToUndefined,
-    z.string().min(1).default(DEFAULT_AI_MODEL),
+    z.string().min(1).default(DEFAULT_TRANSLATION_MODEL),
   ),
   /** Model that suggests category, tags and models for a post. */
   ANTHROPIC_MODEL_SUGGESTIONS: z.preprocess(

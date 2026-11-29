@@ -109,7 +109,7 @@
 - [x] Tabelas do pipeline (migration `20261130120000_mbs_releases.sql`): fontes, e-mails recebidos, press releases e glossário, sem acesso público. A fonte "Volvo Cars Global (Cision)" e os termos de exemplo do plano já vêm cadastrados.
 - [x] Leitura da caixa `releases@` por IMAP, só para leitura (D-61): identifica a fonte pelo remetente (D-62), lê o release da Cision (título, subtítulos, parágrafos, link original, fotos em tamanho original, sem o texto institucional, D-63) e não repete e-mail (Message-ID) nem release (link original).
 - [x] Tradução com o Claude (D-58, D-59): tom jornalístico brasileiro, glossário à risca, números e datas no padrão brasileiro, moeda original; título, linha fina, SEO, legendas, categoria, tags e modelos sugeridos, e observações para o revisor.
-- [x] Rascunho de notícia marcado como press release, assinado por "Redação", com as fotos importadas (crédito e link do original), nunca publicado (D-64, D-65).
+- [x] Rascunho de notícia marcado como press release, assinado pela fonte ("Volvo Cars Global", D-71), com as fotos importadas (crédito e link do original), nunca publicado (D-64, D-65).
 - [x] Custo estimado por release e por rodada; aviso por e-mail dos rascunhos novos (D-60).
 - [x] Tarefas `read-releases` e `translate-releases`, chamadas a cada 15 minutos junto com a publicação dos agendados, com novas tentativas e limite diário (D-66).
 - [x] Painel: lista de releases com custo, registro das execuções e dos e-mails lidos, revisão lado a lado, descartar, voltar para a fila, "Traduzir agora", "Verificar a caixa agora", glossário e fontes (D-67).

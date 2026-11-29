@@ -404,7 +404,7 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 
 **Código.** `src/lib/releases/`: `parse.ts` (e-mail → release), `mailbox.ts` (IMAP), `ingest.ts` (read-releases), `translate.ts` (instruções e esquema da tradução), `draft.ts` (rascunho, fotos), `pipeline.ts` (translate-releases), `notify.ts` (aviso), `deps.ts` (tudo que vem do ambiente). `src/lib/ai/`: `claude.ts` (chamada estruturada), `cost.ts` (preços), `suggest.ts` (sugestões do editor). As tarefas ficam em `src/lib/jobs/index.ts`, chamadas por `/api/cron/<job>`.
 
-**Variáveis.** `ANTHROPIC_API_KEY` (chave só do MBS, D-21), `ANTHROPIC_MODEL_TRANSLATION` e `ANTHROPIC_MODEL_SUGGESTIONS` (padrão `claude-opus-5-5`), `RELEASES_MAIL_USER` e `RELEASES_MAIL_PASSWORD` (a caixa; IMAP e SMTP da Hostinger por padrão), `RELEASES_NOTIFY_TO` (padrão: `ADMIN_EMAILS`). Sem a caixa, a leitura não roda; sem a chave, os releases esperam na fila. Nada disso é obrigatório para o build.
+**Variáveis.** `ANTHROPIC_API_KEY` (chave só do MBS, D-21), `ANTHROPIC_MODEL_TRANSLATION` (padrão `claude-haiku-5-5`) e `ANTHROPIC_MODEL_SUGGESTIONS` (padrão `claude-opus-5-5`), `RELEASES_MAIL_USER` e `RELEASES_MAIL_PASSWORD` (a caixa; IMAP e SMTP da Hostinger por padrão), `RELEASES_NOTIFY_TO` (padrão: `ADMIN_EMAILS`). Sem a caixa, a leitura não roda; sem a chave, os releases esperam na fila. Nada disso é obrigatório para o build.
 
 **Segurança.** A caixa não é alterada; o e-mail bruto não é guardado; as imagens só vêm de `mb.cision.com`; o rascunho nunca é publicado pelo pipeline; tradução limitada a 2 por rodada e 30 por dia.
 

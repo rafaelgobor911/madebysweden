@@ -152,7 +152,7 @@ describe.skipIf(!url)("translate-releases", () => {
       media_source: release.original_url,
       media_caption: "Treinamento do robô AEON",
       category: "tecnologia-e-seguranca",
-      author: "redacao",
+      author: "volvo-cars-global",
     });
     expect(post!.body.content.map((n: { type: string }) => n.type)).toEqual([
       "paragraph",

@@ -117,7 +117,6 @@ export function translateReleases(
 
     const releases = await claim(sql, Math.min(deps.limit ?? 2, room), deps.releaseId);
     const context = await loadContext(sql);
-    const author = await releasesAuthor(sql);
     const drafted: DraftNotice[] = [];
     let errors = 0;
     let costUsd = 0;
@@ -127,6 +126,7 @@ export function translateReleases(
       let model: string | null = deps.model ?? null;
       try {
         const sourceName = release.sourceName ?? "Volvo Cars";
+        const author = await releasesAuthor(sql, sourceName);
         const result = await deps.translate(
           {
             title: release.title,
