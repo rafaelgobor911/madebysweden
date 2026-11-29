@@ -256,7 +256,8 @@ export async function openReports(sql: Sql): Promise<ReportGroup[]> {
     }[]
   >`
     select target_kind, target_id, count(*)::int as count, array_agg(distinct reason) as reasons,
-      array_agg(details order by created_at desc) as details, min(created_at) as first_at
+      coalesce(array_agg(details order by created_at desc) filter (where details is not null), '{}') as details,
+      min(created_at) as first_at
     from mbs.reports where status = 'open'
     group by target_kind, target_id order by min(created_at) limit 200`;
   const out: ReportGroup[] = [];

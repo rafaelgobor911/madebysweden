@@ -7,6 +7,7 @@ import {
   dismissReports,
   hideContent,
   type Moderator,
+  openReports,
   reportContent,
   restoreContent,
   revokeSanction,
@@ -202,6 +203,8 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
     expect(third.held).toBe(true);
     const [held] = await sql`select status, held_reason from mbs.forum_topics where id = ${t.id}`;
     expect(held).toEqual({ status: "pending", held_reason: "reports" });
+    const group = (await openReports(sql)).find((g) => g.id === t.id);
+    expect(group).toMatchObject({ count: 3, details: ["Propaganda"], status: "pending" });
 
     await dismissReports(sql, mod, { kind: "topic", id: t.id });
     const [back] = await sql`select status from mbs.forum_topics where id = ${t.id}`;
