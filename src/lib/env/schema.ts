@@ -131,6 +131,21 @@ export const serverEnvSchema = z.object({
   RELEASES_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
   RELEASES_MAIL_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
   RELEASES_MAIL_PASSWORD: optionalString,
+  // --- Accounts (Phase 4) -----------------------------------------------------------
+  /** Account e-mails (confirmation, password reset): the no-reply mailbox's SMTP (D-72). */
+  MAIL_SMTP_HOST: z.preprocess(blankToUndefined, z.string().min(1).default("smtp.hostinger.com")),
+  MAIL_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
+  MAIL_SMTP_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
+  MAIL_SMTP_PASSWORD: optionalString,
+  /** "Entrar com Google" for members: only once the provider is set up in Supabase. */
+  AUTH_GOOGLE_ENABLED: z.preprocess(
+    blankToUndefined,
+    z
+      .enum(["true", "false", "1", "0"])
+      .default("false")
+      .transform((v) => v === "true" || v === "1"),
+  ),
+
   /** Who gets the "new drafts" e-mail (comma separated). Default: ADMIN_EMAILS. */
   RELEASES_NOTIFY_TO: z.preprocess(
     blankToUndefined,

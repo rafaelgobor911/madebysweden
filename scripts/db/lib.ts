@@ -16,6 +16,7 @@ import { databaseUrlProblem } from "../../src/lib/env/database-url";
 const ROOT = process.cwd();
 export const MIGRATIONS_DIR = path.join(ROOT, "supabase/migrations");
 const BOOTSTRAP_FILE = path.join(ROOT, "supabase/local/bootstrap.sql");
+const DEV_AUTH_FILE = path.join(ROOT, "supabase/local/dev-auth.sql");
 const LOCAL_MARKER = "madebysweden-local-bootstrap";
 
 export type Sql = postgres.Sql;
@@ -54,6 +55,8 @@ export async function bootstrapIfNeeded(sql: Sql, log = console.log) {
   if (row?.exists && row.comment !== LOCAL_MARKER) return; // a real Supabase project
   await sql.unsafe(await readFile(BOOTSTRAP_FILE, "utf8"));
   await sql.unsafe(`comment on schema auth is '${LOCAL_MARKER}'`);
+  // Local stand-in for Supabase Auth logins (idempotent).
+  await sql.unsafe(await readFile(DEV_AUTH_FILE, "utf8"));
   if (!row?.exists) log("• local bootstrap applied (Supabase roles and schemas)");
 }
 
@@ -113,5 +116,10 @@ export async function reset(sql: Sql, url: string, log = console.log) {
     throw new Error(`Refusing to reset a non-local database (${new URL(url).hostname}).`);
   }
   await sql.unsafe(`drop schema if exists mbs cascade;`);
-  log("• local database reset (schema mbs dropped)");
+  // The local stand-in for Supabase Auth goes too (recreated by migrate).
+  await sql.unsafe(`drop schema if exists mbs_local cascade;`);
+  await sql.unsafe(`do $$ begin
+    if obj_description('auth'::regnamespace, 'pg_namespace') = '${LOCAL_MARKER}' then delete from auth.users; end if;
+  exception when invalid_schema_name then null; end $$;`);
+  log("• local database reset (schemas mbs and mbs_local dropped)");
 }
