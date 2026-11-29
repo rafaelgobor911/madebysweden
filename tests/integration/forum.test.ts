@@ -3,9 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { b, type BodyDoc } from "@/lib/content/body";
 import { sendEmail } from "@/lib/email/send";
+import { deleteForumCategory, ForumAdminError, saveForumCategory } from "@/lib/admin/forum";
 import { ensureArticleTopic } from "@/lib/forum/articles";
 import { ForumBodyError } from "@/lib/forum/body";
 import { markRead, sendNotifications, unreadCount } from "@/lib/forum/notifications";
+import { cleanForumPhotos } from "@/lib/forum/photos";
 import type { ForumActor, TopicFormInput } from "@/lib/forum/rules";
 import {
   createReply,
@@ -327,5 +329,73 @@ describe.skipIf(!url)("forum", () => {
     expect(await unreadCount(sql, joao)).toBeGreaterThan(0);
     await markRead(sql, joao, "all");
     expect(await unreadCount(sql, joao)).toBe(0);
+  });
+  it("drops forum images nobody used after a day, files included", async () => {
+    const owner = actor("joao_eletrico").profileId;
+    const insert = async (age: string) => {
+      const [row] = await sql<{ id: string }[]>`
+        insert into mbs.member_photos (profile_id, kind, storage_key, width, height, variants, created_at)
+        values (${owner}, 'forum', 'teste/y', 10, 10, ${sql.json([{ w: 480, format: "webp", path: `teste/${age}.webp` }])},
+          now() - ${age}::interval)
+        returning id`;
+      return row!.id;
+    };
+    const orphan = await insert("2 days");
+    const fresh = await insert("1 hour");
+    const used = await insert("3 days");
+    await createReply(
+      sql,
+      actor("joao_eletrico"),
+      (
+        await createTopic(
+          sql,
+          actor("joao_eletrico"),
+          input({ title: "Foto do motor do XC90" }),
+          b.doc(b.p("Veja")),
+        )
+      ).id,
+      {
+        type: "doc",
+        content: [{ type: "image", attrs: { mediaId: used, alt: "Motor" } }],
+      },
+    );
+    const removed: string[] = [];
+    const storage = {
+      kind: "local" as const,
+      put: async () => {},
+      remove: async (paths: string[]) => void removed.push(...paths),
+    };
+    const result = await cleanForumPhotos(sql, storage);
+    expect(result.status).toBe("ok");
+    const left =
+      await sql`select id from mbs.member_photos where id in ${sql([orphan, fresh, used])}`;
+    expect(left.map((r) => r.id).sort()).toEqual([fresh, used].sort());
+    expect(removed).toContain("teste/2 days.webp");
+  });
+
+  it("manages forum areas in the panel: reserved addresses, no deleting areas with topics", async () => {
+    const base = {
+      id: null,
+      sectionId: "comunidade",
+      name: "Área de teste",
+      slug: "area-de-teste",
+      description: null,
+      modelIds: ["xc60", "nao-existe"],
+      staffOnly: false,
+      active: true,
+      sortOrder: null,
+    };
+    await expect(saveForumCategory(sql, { ...base, slug: "busca" }, "test")).rejects.toBeInstanceOf(
+      ForumAdminError,
+    );
+    const id = await saveForumCategory(sql, base, "test");
+    const [row] =
+      await sql`select model_ids, sort_order from mbs.forum_categories where id = ${id}`;
+    expect(row!.model_ids).toEqual(["xc60"]);
+    expect(row!.sort_order).toBeGreaterThan(0);
+    await deleteForumCategory(sql, id, "test");
+    await expect(
+      deleteForumCategory(sql, category.get("hibridos-t8")!, "test"),
+    ).rejects.toBeInstanceOf(ForumAdminError);
   });
 });

@@ -7,7 +7,9 @@
 import type postgres from "postgres";
 
 import type { MediaStorage } from "@/lib/media/storage";
+import { topicPath } from "@/lib/forum/paths";
 import { mediaUrl } from "@/lib/media/url";
+import { absoluteUrl } from "@/lib/site";
 
 import { LEGAL_VERSIONS } from "./rules";
 
@@ -74,6 +76,28 @@ export async function exportMemberData(sql: Sql, profileId: string, loginEmail: 
   const acceptances = await sql`
     select document, version, accepted_at from mbs.terms_acceptances where profile_id = ${profileId} order by accepted_at`;
   const prefs = await getPreferences(sql, profileId);
+  const topics = await sql<
+    { title: string; slug: string; number: number; body_text: string; created_at: Date }[]
+  >`
+    select title, slug, number, body_text, created_at from mbs.forum_topics
+    where author_id = ${profileId} order by created_at`;
+  const replies = await sql<
+    {
+      title: string;
+      slug: string;
+      number: number;
+      body_text: string;
+      status: string;
+      created_at: Date;
+    }[]
+  >`
+    select t.title, t.slug, t.number, p.body_text, p.status, p.created_at
+    from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
+    where p.author_id = ${profileId} order by p.created_at`;
+  const [counts] = await sql<{ reactions: number; following: number; notifications: number }[]>`
+    select (select count(*)::int from mbs.forum_reactions where profile_id = ${profileId}) as reactions,
+      (select count(*)::int from mbs.forum_subscriptions where profile_id = ${profileId}) as following,
+      (select count(*)::int from mbs.notifications where profile_id = ${profileId}) as notifications`;
   const emails = await sql`
     select kind, subject, status, created_at from mbs.email_outbox
     where lower(to_address) = ${loginEmail.toLowerCase()} order by created_at desc limit 500`;
@@ -113,6 +137,29 @@ export async function exportMemberData(sql: Sql, profileId: string, loginEmail: 
       .map((p) =>
         mediaUrl(p.variants.reduce((a, b) => (b.w > a.w && b.format === "webp" ? b : a)).path),
       ),
+    forum: {
+      topicos: topics.map((t) => ({
+        titulo: t.title,
+        endereco: absoluteUrl(topicPath(t)),
+        texto: t.body_text,
+        criado_em: t.created_at,
+      })),
+      respostas: replies.map((r) => ({
+        topico: r.title,
+        endereco: absoluteUrl(topicPath(r)),
+        texto: r.body_text,
+        situacao: r.status === "visible" ? "publicada" : "removida",
+        criada_em: r.created_at,
+      })),
+      imagens: photos
+        .filter((p) => p.kind === "forum" && p.variants.length)
+        .map((p) =>
+          mediaUrl(p.variants.reduce((a, b) => (b.w > a.w && b.format === "webp" ? b : a)).path),
+        ),
+      reacoes_feitas: counts?.reactions ?? 0,
+      topicos_e_areas_seguidos: counts?.following ?? 0,
+      notificacoes: counts?.notifications ?? 0,
+    },
     aceites: acceptances.map((a) => ({
       documento: a.document,
       versao: a.version,

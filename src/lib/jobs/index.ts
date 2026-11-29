@@ -6,6 +6,8 @@ import { accountMail } from "@/lib/auth";
 import { sendEmail } from "@/lib/email/send";
 import { serverEnv } from "@/lib/env/server";
 import { sendNotifications } from "@/lib/forum/notifications";
+import { cleanForumPhotos } from "@/lib/forum/photos";
+import { mediaStorage } from "@/lib/media/storage";
 import { readDeps, translateDeps } from "@/lib/releases/deps";
 import { readReleases } from "@/lib/releases/ingest";
 import { translateReleases } from "@/lib/releases/pipeline";
@@ -30,4 +32,5 @@ export const JOBS: Record<string, Job> = {
       options,
     );
   },
+  "clean-forum-photos": (sql, options) => cleanForumPhotos(sql, mediaStorage(), options),
 };

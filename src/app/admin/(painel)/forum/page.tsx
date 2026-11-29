@@ -207,8 +207,14 @@ async function ForumAdmin({
         </section>
       ))}
 
-      <form action={saveForumCategoryAction} className="grid gap-3 border-2 border-foreground p-4">
-        <h2 className="text-heading">Nova área</h2>
+      <form
+        action={saveForumCategoryAction}
+        aria-labelledby="h-nova-area"
+        className="grid gap-3 border-2 border-foreground p-4"
+      >
+        <h2 id="h-nova-area" className="text-heading">
+          Nova área
+        </h2>
         <CategoryFields prefix="new" sections={sections} />
         <Button type="submit" className="justify-self-start">
           Criar área

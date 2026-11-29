@@ -127,6 +127,21 @@ test.describe("painel (escritas só no desktop)", () => {
     await expect(page.getByRole("form", { name: "Geração Geração de teste" })).toHaveCount(0);
   });
 
+  test("áreas do fórum: cria, edita e exclui uma área vazia", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/forum");
+    const form = page.getByRole("form", { name: "Nova área" });
+    await form.getByLabel("Nome").fill("Área de teste do painel");
+    await form.getByLabel("Seção").selectOption({ label: "Sobre o site" });
+    await form.getByRole("button", { name: "Criar área" }).click();
+    await expect(page.getByText("Área salva.")).toBeVisible();
+    await page.getByText("Área de teste do painel").click();
+    await page.getByRole("button", { name: "Excluir área vazia" }).click();
+    await expect(page.getByText("Área excluída.")).toBeVisible();
+    await page.goto("/forum/area-de-teste-do-painel");
+    await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+  });
+
   test("telas do painel sem violações de acessibilidade", async ({ page }) => {
     await signIn(page);
     for (const path of [
@@ -135,6 +150,7 @@ test.describe("painel (escritas só no desktop)", () => {
       "/admin/categorias",
       "/admin/modelos",
       "/admin/modelos/xc60",
+      "/admin/forum",
       "/admin/usuarios",
       "/admin/configuracoes",
     ]) {
@@ -155,6 +171,7 @@ test("painel no celular: sem rolagem horizontal e com saída visível", async ({
     "/admin/posts",
     "/admin/midia",
     "/admin/categorias",
+    "/admin/forum",
     "/admin/usuarios",
   ]) {
     await page.goto(path);
