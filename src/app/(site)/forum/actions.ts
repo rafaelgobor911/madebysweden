@@ -27,6 +27,8 @@ export interface ForumFormState {
   error?: string;
   fieldErrors?: Record<string, string>;
   values?: Record<string, string>;
+  /** Anchor of the reply just sent (the page is refreshed in place). */
+  sent?: string;
 }
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -132,16 +134,19 @@ export async function replyAction(
   const actor = await writer(str(form, "path") || "/forum");
   const values = formValues(form);
   if (await limited(actor, "replies")) return { error: RATE_MESSAGE.replies, values };
-  let path: string;
+  let id: string;
   try {
     const quote = str(form, "quote");
-    path = (
+    id = (
       await createReply(db(), actor, topicId, str(form, "body"), UUID.test(quote) ? quote : null)
-    ).path;
+    ).id;
   } catch (e) {
     return failure(e, values);
   }
-  redirect(path);
+  // Same page: refresh it in place (a redirect to the same address with a new
+  // #anchor is only a scroll for the router) and let the form scroll to the reply.
+  refresh();
+  return { sent: `post-${id}` };
 }
 
 export async function editReplyAction(
@@ -164,11 +169,10 @@ export async function deleteReplyAction(form: FormData) {
   const actor = await writer("/forum");
   const postId = str(form, "postId");
   if (!UUID.test(postId)) return;
-  const { path } = await deleteReply(db(), actor, postId).catch((e) => {
-    if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
-    throw e;
+  await deleteReply(db(), actor, postId).catch((e) => {
+    if (!(e instanceof ForumError)) throw e;
   });
-  redirect(path);
+  refresh();
 }
 
 // --- Reactions, solution, following, staff ---------------------------------------------------
@@ -191,13 +195,10 @@ export async function solutionAction(form: FormData) {
   const topicId = str(form, "topicId");
   const postId = str(form, "postId");
   if (!UUID.test(topicId)) return;
-  const { path } = await setSolution(db(), actor, topicId, UUID.test(postId) ? postId : null).catch(
-    (e) => {
-      if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
-      throw e;
-    },
-  );
-  redirect(path);
+  await setSolution(db(), actor, topicId, UUID.test(postId) ? postId : null).catch((e) => {
+    if (!(e instanceof ForumError)) throw e;
+  });
+  refresh();
 }
 
 export async function followAction(form: FormData) {
@@ -221,9 +222,11 @@ export async function staffAction(form: FormData) {
       ? { move }
       : ((["pin", "unpin", "close", "open", "hide"] as const).find((a) => a === op) ?? null);
   if (!action) return;
-  const { path } = await staffTopic(db(), actor, topicId, action).catch((e) => {
-    if (e instanceof ForumError) return { path: str(form, "path") || "/forum" };
+  const done = await staffTopic(db(), actor, topicId, action).catch((e) => {
+    if (e instanceof ForumError) return null;
     throw e;
   });
-  redirect(path);
+  // A hidden topic is gone: back to the forum. Anything else changes this page.
+  if (action === "hide" && done) redirect("/forum");
+  refresh();
 }

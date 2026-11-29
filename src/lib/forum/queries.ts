@@ -335,7 +335,7 @@ export async function getTopic(number: number): Promise<TopicDetail | null> {
     if (!r) return null;
     const posts = await tx<Row[]>`
       select p.id, p.author_id, p.body, p.created_at, p.edited_at, p.quote_post_id,
-        q.author_id as quote_author_id, left(q.body_text, 280) as quote_excerpt
+        q.author_id as quote_author_id, left(q.body_text, 400) as quote_excerpt
       from mbs.forum_posts p left join mbs.forum_posts q on q.id = p.quote_post_id
       where p.topic_id = ${r.id as string} order by p.created_at`;
     const people = await authors(tx, [

@@ -466,7 +466,12 @@ export async function sitemapEntries() {
     const models = await tx<
       { id: string }[]
     >`select id from mbs.vehicle_models where parent_id is null`;
-    return { posts, categories, models };
+    // Forum: areas and topics (RLS leaves hidden topics and inactive areas out).
+    const forumCategories = await tx<{ slug: string }[]>`
+      select slug from mbs.forum_categories order by sort_order`;
+    const forumTopics = await tx<{ slug: string; number: number; last_post_at: Date }[]>`
+      select slug, number, last_post_at from mbs.forum_topics order by last_post_at desc limit 5000`;
+    return { posts, categories, models, forumCategories, forumTopics };
   });
 }
 

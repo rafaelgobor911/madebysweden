@@ -35,7 +35,15 @@ const years = (g: { yearStart: number; yearEnd: number | null }) =>
   g.yearEnd ? `${g.yearStart} a ${g.yearEnd}` : `desde ${g.yearStart}`;
 
 /** Model hub: summary, generations, news, forum topics and cars for sale on Buy My Volvo. */
-export default async function ModelHubPage({ params }: PageProps<"/modelos/[modelo]">) {
+export default function ModelHubPage(props: PageProps<"/modelos/[modelo]">) {
+  return (
+    <Suspense fallback={<div className="min-h-svh" />}>
+      <ModelHub {...props} />
+    </Suspense>
+  );
+}
+
+async function ModelHub({ params }: PageProps<"/modelos/[modelo]">) {
   const model = await getModel((await params).modelo);
   if (!model) notFound();
   const related = (await listPosts({ modelId: model.id, pageSize: 6 })).items;

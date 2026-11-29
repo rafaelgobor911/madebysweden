@@ -257,7 +257,7 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
                       {p.quote.authorHandle ?? "usuário removido"} escreveu:
                     </a>
                     <p className="mt-1 text-muted-foreground">
-                      {p.quote.excerpt ? excerpt(p.quote.excerpt, 280) : "Resposta removida."}
+                      {p.quote.excerpt ? excerpt(p.quote.excerpt, 220) : "Resposta removida."}
                     </p>
                   </blockquote>
                 )}

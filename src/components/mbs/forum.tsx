@@ -18,10 +18,13 @@ export function TopicRow({
   topic,
   showKind = true,
   showCategory = true,
+  now,
 }: {
   topic: TopicListItem;
   showKind?: boolean;
   showCategory?: boolean;
+  /** Reference for "há 5 min" (static pages pass a fixed date). */
+  now?: Date;
 }) {
   return (
     <li className="grid grid-cols-[1fr_auto] items-center gap-4 border-t border-border py-4">
@@ -60,7 +63,7 @@ export function TopicRow({
           <span>{topic.author ? topic.author.handle : "usuário removido"}</span>
           {topic.author?.car && <GarageBadge car={topic.author.car} />}
           <span aria-hidden>·</span>
-          <span>{formatRelative(topic.lastPostAt)}</span>
+          <span>{formatRelative(topic.lastPostAt, now)}</span>
         </p>
       </div>
       <p className="grid justify-items-end leading-none">

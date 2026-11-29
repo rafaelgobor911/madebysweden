@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId } from "react";
 
 import type { ForumFormState } from "@/app/(site)/forum/actions";
 import { Callout } from "@/components/mbs/bits";
@@ -37,6 +37,24 @@ export function PostForm({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const labelId = useId();
+
+  // A reply was sent (the action refreshed the topic in place): point the address
+  // to it and scroll there once it shows up.
+  useEffect(() => {
+    const anchor = state.sent;
+    if (!anchor) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(anchor);
+      if (el || ++tries > 40) {
+        window.clearInterval(timer);
+        if (!el) return;
+        window.history.replaceState(null, "", `${window.location.pathname}#${anchor}`);
+        el.scrollIntoView({ block: "start" });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [state.sent]);
   return (
     <form
       action={formAction}
@@ -47,7 +65,7 @@ export function PostForm({
       <h2 id={labelId} className="text-title">
         {label}
       </h2>
-      {quote && (
+      {quote && !state.sent && (
         <div className="grid gap-1 border-l-4 border-foreground bg-granite px-4 py-3">
           <p className="text-meta font-bold">
             Citando {quote.author ?? "usuário removido"}{" "}
@@ -65,6 +83,7 @@ export function PostForm({
       )}
       <input type="hidden" name="path" value={path} />
       <ForumEditor
+        key={state.sent ?? "editor"}
         initial={initial}
         labelId={labelId}
         draftKey={draftKey}

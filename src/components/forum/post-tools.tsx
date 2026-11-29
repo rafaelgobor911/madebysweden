@@ -49,12 +49,7 @@ export function Reactions({
           <input type="hidden" name="targetId" value={target.id} />
           <input type="hidden" name="reaction" value={i.kind} />
           <input type="hidden" name="path" value={path} />
-          <SubmitButton
-            variant="ghost"
-            pressed={i.active}
-            className={GHOST}
-            label={`${i.label} (${i.count})`}
-          >
+          <SubmitButton variant="ghost" pressed={i.active} className={GHOST}>
             <i.icon className={i.active ? "fill-current" : undefined} aria-hidden />
             {i.label}
             <span className="tabular-nums">{i.count}</span>

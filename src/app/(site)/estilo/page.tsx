@@ -436,7 +436,7 @@ export default async function StyleGuidePage() {
         <Demo title="Linha de tópico">
           <ul>
             {EXAMPLE_TOPICS.map((t) => (
-              <TopicRow key={t.id} topic={t} />
+              <TopicRow key={t.id} topic={t} now={EXAMPLE_NOW} />
             ))}
           </ul>
         </Demo>
@@ -523,6 +523,8 @@ export default async function StyleGuidePage() {
     </>
   );
 }
+
+const EXAMPLE_NOW = new Date("2026-11-28T12:00:00-03:00");
 
 /** Static examples for the style guide (the forum itself reads the database). */
 const EXAMPLE_TOPICS: TopicListItem[] = [

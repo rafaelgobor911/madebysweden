@@ -326,7 +326,6 @@ export async function seedForum(tx: Tx) {
     erad,
     "joao_eletrico",
     b.doc(
-      b.quote("peça para verificarem se há atualização de software pendente", "tecnico.ricardo"),
       b.p(
         "Isso! No meu caso, uma atualização resolveu um ruído parecido. Vale começar pelo mais simples.",
       ),
