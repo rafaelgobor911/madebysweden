@@ -2,6 +2,7 @@ import type postgres from "postgres";
 
 import { bodyToText, type BodyDoc } from "@/lib/content/body";
 import { pathFor, type PostType } from "@/lib/content/queries";
+import { ensureArticleTopic } from "@/lib/forum/articles";
 
 import { nextStatus, type PostInput } from "./post-form";
 
@@ -262,6 +263,9 @@ export async function savePost(
                on conflict (from_path) do update set to_path = excluded.to_path`;
     }
     await tx`delete from mbs.redirects where from_path = ${newPath}`;
+
+    // Comments live in the forum: a public article gets its topic (D-85).
+    if (isPublic(status, scheduledFor)) await ensureArticleTopic(tx, id);
 
     await audit(
       tx,

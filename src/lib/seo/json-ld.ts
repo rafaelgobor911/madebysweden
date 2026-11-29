@@ -47,3 +47,51 @@ export function breadcrumbJsonLd(items: { label: string; href?: string }[]) {
     })),
   };
 }
+
+/** A forum topic and its replies (schema.org DiscussionForumPosting). */
+export function forumTopicJsonLd(topic: {
+  title: string;
+  path: string;
+  bodyText: string;
+  createdAt: Date;
+  editedAt: Date | null;
+  author: { handle: string } | null;
+  repliesCount: number;
+  likes: number;
+  posts: { id: string; author: { handle: string } | null; createdAt: Date; text: string }[];
+}) {
+  const person = (a: { handle: string } | null) =>
+    a
+      ? { "@type": "Person", name: a.handle, url: absoluteUrl(`/u/${a.handle}`) }
+      : { "@type": "Person", name: "usuário removido" };
+  return {
+    "@context": "https://schema.org",
+    "@type": "DiscussionForumPosting",
+    headline: topic.title,
+    text: topic.bodyText.slice(0, 5000),
+    url: absoluteUrl(topic.path),
+    datePublished: topic.createdAt.toISOString(),
+    dateModified: (topic.editedAt ?? topic.createdAt).toISOString(),
+    author: person(topic.author),
+    inLanguage: "pt-BR",
+    interactionStatistic: [
+      {
+        "@type": "InteractionCounter",
+        interactionType: "https://schema.org/CommentAction",
+        userInteractionCount: topic.repliesCount,
+      },
+      {
+        "@type": "InteractionCounter",
+        interactionType: "https://schema.org/LikeAction",
+        userInteractionCount: topic.likes,
+      },
+    ],
+    comment: topic.posts.slice(0, 50).map((p) => ({
+      "@type": "Comment",
+      url: absoluteUrl(`${topic.path}#post-${p.id}`),
+      author: person(p.author),
+      datePublished: p.createdAt.toISOString(),
+      text: p.text.slice(0, 2000),
+    })),
+  };
+}

@@ -3,6 +3,8 @@ import { Fragment } from "react";
 import { type BodyDoc, type BodyNode, headings } from "@/lib/content/body";
 import type { Media } from "@/lib/content/queries";
 
+import { largest, srcSet } from "@/lib/media/url";
+
 import { Photo, PhotoCaption } from "./bits";
 import { YouTubeEmbed } from "./youtube";
 
@@ -24,7 +26,9 @@ export function youtubeId(src: unknown): string | null {
   return m?.[1] ?? null;
 }
 
-function Text({ node }: { node: BodyNode }) {
+const isExternal = (href: string) => !href.startsWith("/");
+
+function Text({ node, ugc }: { node: BodyNode; ugc: boolean }) {
   let out: React.ReactNode = node.text ?? "";
   for (const mark of node.marks ?? []) {
     if (mark.type === "bold") out = <strong>{out}</strong>;
@@ -33,24 +37,67 @@ function Text({ node }: { node: BodyNode }) {
     else if (mark.type === "code") out = <code className="bg-granite px-1">{out}</code>;
     else if (mark.type === "link") {
       const href = safeHref(mark.attrs?.href);
-      if (href) out = <a href={href}>{out}</a>;
+      // Links written by members don't pass reputation (rel="ugc nofollow").
+      if (href)
+        out =
+          ugc && isExternal(href) ? (
+            <a href={href} rel="ugc nofollow noopener">
+              {out}
+            </a>
+          ) : (
+            <a href={href}>{out}</a>
+          );
     }
   }
   return <>{out}</>;
 }
 
+/** A member's photo in a forum post, at its own proportions. */
+function NaturalPhoto({ media }: { media: Media }) {
+  const fallback = largest(media);
+  if (!fallback) return null;
+  return (
+    <figure>
+      <picture className="block max-w-full bg-granite">
+        <source
+          type="image/avif"
+          srcSet={srcSet(media, "avif")}
+          sizes="(min-width: 1024px) 40rem, 100vw"
+        />
+        <source
+          type="image/webp"
+          srcSet={srcSet(media, "webp")}
+          sizes="(min-width: 1024px) 40rem, 100vw"
+        />
+        <img
+          src={fallback}
+          alt={media.alt}
+          width={media.width}
+          height={media.height}
+          loading="lazy"
+          decoding="async"
+          className="h-auto max-h-[70svh] w-auto max-w-full"
+        />
+      </picture>
+    </figure>
+  );
+}
+
 /**
  * Renders the TipTap JSON of a post. Unknown node types are skipped, never
- * rendered as HTML, so the body cannot inject markup.
+ * rendered as HTML, so the body cannot inject markup. `ugc` marks text written
+ * by members (forum): external links get rel="ugc nofollow".
  */
 export function Body({
   doc,
   media,
   title,
+  ugc = false,
 }: {
   doc: BodyDoc;
   media: Record<string, Media>;
   title: string;
+  ugc?: boolean;
 }) {
   const ids = headings(doc).map((h) => h.id);
   let h2 = 0;
@@ -61,7 +108,7 @@ export function Body({
   function render(node: BodyNode): React.ReactNode {
     switch (node.type) {
       case "text":
-        return <Text node={node} />;
+        return <Text node={node} ugc={ugc} />;
       case "hardBreak":
         return <br />;
       case "paragraph":
@@ -84,6 +131,7 @@ export function Body({
       case "image": {
         const m = media[String(node.attrs?.mediaId)];
         if (!m) return null;
+        if (ugc) return <NaturalPhoto media={m} />;
         return (
           <figure>
             <Photo

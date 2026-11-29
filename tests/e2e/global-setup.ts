@@ -11,6 +11,10 @@ export default async function globalSetup() {
   try {
     await migrate(sql, () => {});
     await seed(sql, () => {});
+    // The forum test signs up the team address of playwright.config (ADMIN_EMAILS)
+    // every run: drop its local login and profile from earlier runs.
+    await sql`delete from mbs.profiles where email = 'moderacao.teste@example.com'`;
+    await sql`delete from auth.users where email = 'moderacao.teste@example.com'`;
   } finally {
     await sql.end();
   }

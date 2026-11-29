@@ -1,17 +1,31 @@
 import { cn } from "cn";
-import { Eye, Lightbulb, MessageSquare, Pin, ThumbsUp } from "lucide-react";
+import { CalendarDays, Eye, MapPin, MessageSquare, Pin } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
-import { type ForumCategory, KIND_LABEL, type Post, type TopicSummary } from "@/lib/sample/forum";
+import { MemberImage } from "@/components/account/photo";
+import { formatDateTime, formatRelative } from "@/lib/content/format";
+import {
+  type CategoryRow as Category,
+  type ForumAuthor,
+  KIND_LABEL,
+  type TopicListItem,
+} from "@/lib/forum/queries";
 
 import { Avatar, GarageBadge, SolvedBadge } from "./bits";
 
-export const topicHref = (t: { slug: string }) => `/forum/t/${t.slug}`;
-
 /** Topic in a list: title, area, author with their car, replies in large figures. */
-export function TopicRow({ topic, showKind = true }: { topic: TopicSummary; showKind?: boolean }) {
+export function TopicRow({
+  topic,
+  showKind = true,
+  showCategory = true,
+  now,
+}: {
+  topic: TopicListItem;
+  showKind?: boolean;
+  showCategory?: boolean;
+  /** Reference for "há 5 min" (static pages pass a fixed date). */
+  now?: Date;
+}) {
   return (
     <li className="grid grid-cols-[1fr_auto] items-center gap-4 border-t border-border py-4">
       <div className="grid min-w-0 gap-1.5">
@@ -22,39 +36,50 @@ export function TopicRow({ topic, showKind = true }: { topic: TopicSummary; show
               Fixado
             </span>
           )}
-          {showKind && topic.kind !== "discussao" && (
+          {showKind && topic.kind !== "discussion" && (
             <span className="text-label font-bold text-muted-foreground uppercase">
               {KIND_LABEL[topic.kind]}
             </span>
           )}
           {topic.solved && <SolvedBadge />}
+          {topic.status === "closed" && (
+            <span className="text-[0.8125rem] font-bold text-muted-foreground">Fechado</span>
+          )}
         </div>
         <h3 className="text-heading">
-          <Link href={topicHref(topic)} className="hover:text-primary">
+          <Link href={topic.path} className="hover:text-primary">
             {topic.title}
           </Link>
         </h3>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted-foreground">
-          <span>{topic.area}</span>
+          {showCategory && (
+            <>
+              <Link href={`/forum/${topic.category.slug}`} className="hover:text-primary">
+                {topic.category.name}
+              </Link>
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <span>{topic.author ? topic.author.handle : "usuário removido"}</span>
+          {topic.author?.car && <GarageBadge car={topic.author.car} />}
           <span aria-hidden>·</span>
-          <span>{topic.author}</span>
-          <GarageBadge car={topic.garage} />
-          <span aria-hidden>·</span>
-          <span>{topic.lastActivity}</span>
+          <span>{formatRelative(topic.lastPostAt, now)}</span>
         </p>
       </div>
       <p className="grid justify-items-end leading-none">
         <strong className="text-[1.75rem] font-extrabold tracking-[-0.03em] tabular-nums">
-          {topic.replies}
+          {topic.repliesCount}
         </strong>
-        <span className="mt-1 text-[0.75rem] text-muted-foreground">respostas</span>
+        <span className="mt-1 text-[0.75rem] text-muted-foreground">
+          {topic.repliesCount === 1 ? "resposta" : "respostas"}
+        </span>
       </p>
     </li>
   );
 }
 
 /** Category in the forum index. */
-export function CategoryRow({ category }: { category: ForumCategory }) {
+export function CategoryRow({ category }: { category: Category }) {
   return (
     <li className="grid gap-1 border-t border-border py-4 md:grid-cols-[1fr_8rem_8rem_16rem] md:items-center md:gap-6">
       <div className="grid gap-0.5">
@@ -68,129 +93,117 @@ export function CategoryRow({ category }: { category: ForumCategory }) {
         )}
       </div>
       <p className="text-meta text-muted-foreground tabular-nums md:text-right">
-        <span className="font-bold text-foreground">{category.topics.toLocaleString("pt-BR")}</span>{" "}
-        tópicos
+        <span className="font-bold text-foreground">
+          {category.topicsCount.toLocaleString("pt-BR")}
+        </span>{" "}
+        {category.topicsCount === 1 ? "tópico" : "tópicos"}
       </p>
       <p className="hidden text-meta text-muted-foreground tabular-nums md:block md:text-right">
-        <span className="font-bold text-foreground">{category.posts.toLocaleString("pt-BR")}</span>{" "}
+        <span className="font-bold text-foreground">
+          {category.postsCount.toLocaleString("pt-BR")}
+        </span>{" "}
         posts
       </p>
       <p className="truncate text-meta text-muted-foreground">
-        {category.last ? (
+        {category.lastTopic && category.lastPostAt ? (
           <>
-            {category.last.title} · {category.last.when}
+            <Link href={category.lastTopic.path} className="hover:text-primary">
+              {category.lastTopic.title}
+            </Link>{" "}
+            · {formatRelative(category.lastPostAt)}
           </>
         ) : (
-          "Sem atividade recente"
+          "Ainda sem tópicos"
         )}
       </p>
     </li>
   );
 }
 
-/** A post in a topic: author with car and reputation, body, reactions. */
-export function PostCard({ post, first = false }: { post: Post; first?: boolean }) {
+/** Author column of a post: photo, handle, the main car, member since. */
+export function PostAuthor({ author }: { author: ForumAuthor | null }) {
+  if (!author) {
+    return (
+      <header className="flex items-start gap-3 sm:flex-col sm:gap-2">
+        <Avatar name="?" />
+        <p className="font-bold text-muted-foreground">usuário removido</p>
+      </header>
+    );
+  }
+  return (
+    <header className="flex items-start gap-3 sm:flex-col sm:gap-2">
+      {author.avatar ? (
+        <MemberImage
+          photo={author.avatar}
+          alt=""
+          sizes="44px"
+          className="size-11 rounded-full object-cover"
+        />
+      ) : (
+        <Avatar name={author.name} />
+      )}
+      <div className="grid gap-1">
+        <Link href={`/u/${author.handle}`} className="font-bold hover:text-primary">
+          {author.handle}
+        </Link>
+        {author.car && <GarageBadge car={author.car} />}
+        <p className="text-[0.8125rem] text-muted-foreground">
+          desde{" "}
+          {new Intl.DateTimeFormat("pt-BR", {
+            month: "2-digit",
+            year: "numeric",
+            timeZone: "America/Sao_Paulo",
+          }).format(author.since)}
+        </p>
+      </div>
+    </header>
+  );
+}
+
+/** One post of a topic (the opening post or a reply), with its slots for actions. */
+export function PostFrame({
+  id,
+  author,
+  solution = false,
+  meta,
+  children,
+  actions,
+}: {
+  id: string;
+  author: ForumAuthor | null;
+  solution?: boolean;
+  meta: React.ReactNode;
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
     <article
-      id={post.id}
+      id={id}
       className={cn(
-        "grid gap-4 border-t border-border py-6 sm:grid-cols-[11rem_1fr] sm:gap-8",
-        post.solution && "border-l-4 border-l-primary bg-pine-soft/60 px-4 sm:px-6",
+        "grid scroll-mt-24 gap-4 border-t border-border py-6 sm:grid-cols-[11rem_1fr] sm:gap-8",
+        solution && "border-l-4 border-l-primary bg-pine-soft/60 px-4 sm:px-6",
       )}
     >
-      <header className="flex items-start gap-3 sm:flex-col sm:gap-2">
-        <Avatar name={post.name} />
-        <div className="grid gap-1">
-          <Link href={`/u/${post.author}`} className="font-bold hover:text-primary">
-            {post.author}
-          </Link>
-          <GarageBadge car={post.garage} />
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {post.reputation} pontos · desde {post.joined}
-          </p>
-        </div>
-      </header>
-      <div className="grid min-w-0 gap-4">
+      <PostAuthor author={author} />
+      <div className="grid min-w-0 content-start gap-4">
         <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-          {post.solution && <SolvedBadge />}
-          {post.solution && (
-            <span className="font-bold text-primary">Solução aceita pelo autor</span>
-          )}
-          <span>{post.when}</span>
-          {first && <span>· Tópico</span>}
+          {solution && <SolvedBadge />}
+          {solution && <span className="font-bold text-primary">Solução aceita</span>}
+          {meta}
         </div>
-        {post.quote && (
-          <blockquote className="border-l-4 border-border bg-granite px-4 py-2 text-meta">
-            <p className="font-bold">{post.quote.author} escreveu:</p>
-            <p>{post.quote.text}</p>
-          </blockquote>
-        )}
-        <div className="grid max-w-[40rem] gap-3 text-[1.0625rem] leading-relaxed">
-          {post.body.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ReactionButton icon={ThumbsUp} label="Curtir" count={post.likes} />
-          <ReactionButton icon={Lightbulb} label="Útil" count={post.useful} />
-          <Button variant="ghost" size="sm">
-            Responder
-          </Button>
-        </div>
+        <div className="max-w-[40rem]">{children}</div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </article>
   );
 }
 
-function ReactionButton({
-  icon: Icon,
-  label,
-  count,
-}: {
-  icon: typeof ThumbsUp;
-  label: string;
-  count: number;
-}) {
+export function PostMeta({ createdAt, editedAt }: { createdAt: Date; editedAt: Date | null }) {
   return (
-    <Button variant="outline" size="sm" className="border border-border">
-      <Icon aria-hidden />
-      <span>{label}</span> <span className="tabular-nums">{count}</span>
-    </Button>
-  );
-}
-
-/** Reply box (visual in Phase 1; the editor with images, mentions and drafts is Phase 5). */
-export function Composer() {
-  return (
-    <form className="grid gap-3 border-2 border-foreground p-4" aria-labelledby="composer-title">
-      <h2 id="composer-title" className="text-heading">
-        Sua resposta
-      </h2>
-      <div
-        className="flex flex-wrap gap-1 border-b border-border pb-2 text-sm font-bold"
-        aria-hidden
-      >
-        {["N", "I", "Link", "Citar", "Imagem", "@"].map((t) => (
-          <span
-            key={t}
-            className="inline-flex h-9 min-w-9 items-center justify-center px-2 text-muted-foreground"
-          >
-            {t}
-          </span>
-        ))}
-      </div>
-      <label htmlFor="composer-body" className="sr-only">
-        Texto da resposta
-      </label>
-      <Textarea
-        id="composer-body"
-        placeholder="Escreva com calma. Fotos ajudam muito em dúvidas técnicas."
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-meta text-muted-foreground">Rascunho salvo automaticamente.</p>
-        <Button type="button">Publicar resposta</Button>
-      </div>
-    </form>
+    <>
+      <time dateTime={createdAt.toISOString()}>{formatDateTime(createdAt)}</time>
+      {editedAt && <span>· editado</span>}
+    </>
   );
 }
 
@@ -198,11 +211,35 @@ export function TopicStats({ replies, views }: { replies: number; views: number 
   return (
     <p className="flex gap-4 text-meta text-muted-foreground">
       <span className="inline-flex items-center gap-1">
-        <MessageSquare className="size-4" aria-hidden /> {replies} respostas
+        <MessageSquare className="size-4" aria-hidden /> {replies}{" "}
+        {replies === 1 ? "resposta" : "respostas"}
       </span>
       <span className="inline-flex items-center gap-1">
         <Eye className="size-4" aria-hidden /> {views.toLocaleString("pt-BR")} visualizações
       </span>
     </p>
+  );
+}
+
+export function EventBox({ startsAt, place }: { startsAt: Date; place: string | null }) {
+  return (
+    <dl className="grid gap-2 border-2 border-foreground p-4 sm:grid-cols-2">
+      <div className="flex items-start gap-2">
+        <CalendarDays className="mt-0.5 size-5 shrink-0" aria-hidden />
+        <div>
+          <dt className="text-label font-bold text-muted-foreground uppercase">Quando</dt>
+          <dd className="font-bold">{formatDateTime(startsAt)}</dd>
+        </div>
+      </div>
+      {place && (
+        <div className="flex items-start gap-2">
+          <MapPin className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <dt className="text-label font-bold text-muted-foreground uppercase">Onde</dt>
+            <dd className="font-bold">{place}</dd>
+          </div>
+        </div>
+      )}
+    </dl>
   );
 }

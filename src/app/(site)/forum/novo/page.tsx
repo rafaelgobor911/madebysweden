@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { createTopicAction } from "@/app/(site)/forum/actions";
+import { TopicForm } from "@/components/forum/topic-form";
+import { Breadcrumbs } from "@/components/mbs/bits";
+import { PageHeader, Wrap } from "@/components/mbs/layout";
+import { emptyDoc } from "@/lib/content/body";
+import { db } from "@/lib/db/client";
+import { listSections } from "@/lib/forum/queries";
+import { isForumStaff } from "@/lib/forum/rules";
+import { forumViewer } from "@/lib/forum/session";
+import { listGarage, modelGroups, vehicleLabel } from "@/lib/members/garage";
+import { requireMember } from "@/lib/members/session";
+
+export const metadata: Metadata = { title: "Novo tópico | Fórum", robots: { index: false } };
+
+export default function NewTopicPage(props: PageProps<"/forum/novo">) {
+  return (
+    <>
+      <PageHeader title="Novo tópico">
+        <Breadcrumbs items={[{ label: "Fórum", href: "/forum" }, { label: "Novo tópico" }]} />
+      </PageHeader>
+      <Wrap className="pb-16">
+        <Suspense fallback={<div className="min-h-svh" />}>
+          <NewTopic {...props} />
+        </Suspense>
+      </Wrap>
+    </>
+  );
+}
+
+async function NewTopic({ searchParams }: PageProps<"/forum/novo">) {
+  const sp = await searchParams;
+  const slug = typeof sp.categoria === "string" ? sp.categoria : "";
+  const { profile } = await requireMember(`/forum/novo${slug ? `?categoria=${slug}` : ""}`);
+  const viewer = await forumViewer();
+  const staff = viewer ? isForumStaff(viewer.role) : false;
+  const sql = db();
+  const [sections, models, garage] = await Promise.all([
+    listSections(),
+    modelGroups(sql),
+    listGarage(sql, profile.id),
+  ]);
+  const allowed = sections
+    .map((s) => ({ ...s, categories: s.categories.filter((c) => staff || !c.staffOnly) }))
+    .filter((s) => s.categories.length);
+  const preselected = allowed.flatMap((s) => s.categories).find((c) => c.slug === slug);
+  return (
+    <TopicForm
+      action={createTopicAction}
+      initial={{
+        categoryId: preselected?.id ?? "",
+        kind: "discussion",
+        title: "",
+        modelId: "",
+        year: "",
+        engine: "",
+        km: "",
+        eventStartsAt: "",
+        eventPlace: "",
+      }}
+      body={emptyDoc()}
+      sections={allowed}
+      models={models}
+      garage={garage
+        .filter((g) => g.ownership === "own")
+        .map((g) => ({
+          id: g.id,
+          label: vehicleLabel(g),
+          modelId: g.modelId,
+          year: g.year,
+          version: g.version,
+          km: g.km,
+        }))}
+      canChangeCategory
+      draftKey="mbs-draft-new-topic"
+      submitLabel="Publicar tópico"
+      cancelHref={preselected ? `/forum/${preselected.slug}` : "/forum"}
+    />
+  );
+}

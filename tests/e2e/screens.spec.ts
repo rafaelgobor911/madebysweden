@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// Phase 1 screens with sample data, plus the style guide.
+// Public screens (seed data), plus the style guide.
 const SCREENS = [
   "/",
   "/noticias",
@@ -13,6 +13,7 @@ const SCREENS = [
   "/forum",
   "/forum/hibridos-t8",
   "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042",
+  "/forum/busca?q=ERAD",
   "/pecas",
   "/pecas/rodas-19-originais-xc60-2-geracao-2207",
   "/u/marina.c",
@@ -53,9 +54,9 @@ test("matéria de press release traz crédito da foto e link da fonte", async ({
 
 test("tópico resolvido destaca a solução", async ({ page }) => {
   await page.goto("/forum/t/barulho-no-erad-do-xc60-t8-2019-1042");
-  await expect(page.getByText("Solução aceita pelo autor")).toBeVisible();
+  await expect(page.getByText("Solução aceita")).toBeVisible();
   await page.getByRole("link", { name: /Ir para a resposta de tecnico.ricardo/ }).click();
-  await expect(page).toHaveURL(/#p2$/);
+  await expect(page).toHaveURL(/#post-[0-9a-f-]{36}$/);
 });
 
 test("espaços de anúncio ficam desligados fora do guia de estilo", async ({ page }) => {

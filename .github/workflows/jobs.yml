@@ -20,6 +20,8 @@ on:
           - read-releases
           - translate-releases
           - publish-scheduled
+          - send-notifications
+          - clean-forum-photos
       dry_run:
         description: "Ensaio (não grava nada)"
         type: boolean
@@ -46,8 +48,9 @@ jobs:
             echo "::error::CRON_SECRET vazio. Crie em Settings → Secrets and variables → Actions → Repository secrets."
             exit 1
           fi
-          # In order: read the releases mailbox, translate what arrived, publish what is due.
-          if [ "$JOB" = "todas" ]; then jobs="read-releases translate-releases publish-scheduled"; else jobs="$JOB"; fi
+          # In order: read the releases mailbox, translate what arrived, publish what is due,
+          # e-mail the forum notifications, drop forum images nobody used.
+          if [ "$JOB" = "todas" ]; then jobs="read-releases translate-releases publish-scheduled send-notifications clean-forum-photos"; else jobs="$JOB"; fi
           failed=0
           for job in $jobs; do
             echo "::group::$job"

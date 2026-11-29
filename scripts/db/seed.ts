@@ -14,6 +14,7 @@ import { MODELS } from "../../src/lib/taxonomy/bmv-data";
 import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
 
 import type { Sql } from "./lib";
+import { ensureSampleMember, seedForum } from "./seed-forum";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -135,7 +136,10 @@ export async function seed(sql: Sql, log = console.log) {
       truncate mbs.post_tags, mbs.post_models, mbs.post_revisions, mbs.posts, mbs.tags,
         mbs.categories, mbs.media, mbs.redirects, mbs.vehicle_generations, mbs.vehicle_models,
         mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks, mbs.press_releases,
-        mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits restart identity cascade`);
+        mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits, mbs.forum_sections, mbs.forum_categories,
+        mbs.forum_topics, mbs.forum_posts, mbs.forum_edits, mbs.forum_reactions, mbs.forum_subscriptions,
+        mbs.notifications restart identity cascade`);
+    await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
 
     // Taxonomy
@@ -219,7 +223,7 @@ export async function seed(sql: Sql, log = console.log) {
           ${bodyToText(p.body)}, ${authorId(p.author)}, ${p.category ? (categoryId.get(p.category) ?? null) : null},
           ${article?.credit ?? null}, ${article?.source ? "Volvo Cars Global" : null}, ${article?.source?.url ?? null},
           ${Boolean(p.extra?.pressRelease)}, ${article?.appliesTo ? tx.json(article.appliesTo) : null},
-          ${article?.reviewedAt ? brDate(article.reviewedAt) : null}, ${article?.forumTopic.href ?? null},
+          ${article?.reviewedAt ? brDate(article.reviewedAt) : null}, null,
           ${p.publishedAt ?? null}, ${p.scheduledFor ?? null})
         returning id`;
       await tx`insert into mbs.post_revisions (post_id, version, title, dek, body, editor_id)
@@ -293,19 +297,7 @@ export async function seed(sql: Sql, log = console.log) {
     }
 
     // A sample member with a garage (the profile the Phase 1 forum samples link to).
-    const [marina] = await tx<{ id: string }[]>`
-      insert into mbs.profiles (handle, display_name, role, city, uf, bio, onboarded_at, created_at)
-      values ('marina.c', 'Marina C.', 'user', 'Campinas', 'SP',
-        'Engenheira, dona de Volvo desde 2015. Gosto de viajar de carro e de entender como as coisas funcionam.',
-        '2025-03-10T12:00:00Z', '2025-03-10T12:00:00Z')
-      returning id`;
-    await tx`
-      insert into mbs.garage_vehicles (profile_id, model_id, generation_id, year, version, color, km, ownership, is_primary, sort_order)
-      values
-        (${marina!.id}, 'xc60', (select id from mbs.vehicle_generations where model_id = 'xc60' and year_start <= 2019
-           and (year_end is null or year_end >= 2019) limit 1), 2019, 'T8 Inscription', 'Cinza Thunder', 92000, 'own', true, 1),
-        (${marina!.id}, 'v40', null, 2015, 'T4 Dynamic', 'Branco Cristal', null, 'owned', false, 2)`;
-    await tx`insert into mbs.email_preferences (profile_id) values (${marina!.id})`;
+    await ensureSampleMember(tx);
 
     // Press release pipeline: the real Hexagon release (fixtures/, anonymized) and
     // the news post above that came from it, plus an ignored e-mail.
@@ -340,6 +332,8 @@ export async function seed(sql: Sql, log = console.log) {
         values ('<exemplo-ignorado@example.com>', 'newsletter@example.com', 'Promoções da semana',
           ${email.date}, 'ignored', ${email.date})`;
     }
+
+    await seedForum(tx);
   });
 
   const [{ count } = { count: "0" }] = await sql<

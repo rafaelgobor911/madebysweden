@@ -70,7 +70,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 ```
 src/
   app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, categorias, tags, autores, arquivo, busca, modelos, institucionais, fórum, peças, perfil, estilo), admin/ (painel), api/cron/, feed.xml, sitemap, robots, media/
-  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system e renderizador do texto), admin/ (editor, seletor de mídia, formulário do post)
+  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system e renderizador do texto), admin/ (editor, seletor de mídia, formulário do post), account/ (formulários da conta), forum/ (editor do fórum, formulários e botões do tópico)
   lib/
     env/            validação das variáveis (schema.ts, public.ts, server.ts) e trava de produção (production.ts)
     db/             cliente Postgres: db() e asAnon() (leitura pública com RLS)
@@ -82,11 +82,12 @@ src/
     ai/             chamada estruturada ao Claude, preços e sugestões
     auth/           login: interface única, Supabase (staging/produção) e login local (dev/testes)
     members/        contas de membros: regras, perfis, garagem, privacidade (LGPD), limites, sessão
+    forum/          fórum: leituras (queries), escrita (write), texto (body), regras, notificações, matéria ↔ tópico, endereços
     email/          envio dos e-mails de conta (SMTP + registro) e modelos
     seo/            metadados e dados estruturados
     taxonomy/       modelos do BMV (cópia) + clássicos
     site.ts         nome, endereços, menus e aviso de independência
-    sample/         dados fictícios do fórum, peças e carros (até as Fases 5 e 7)
+    sample/         dados fictícios de peças e carros (até a Fase 7)
   proxy.ts          senha do staging, sessão do painel, noindex do /admin
 scripts/db/         CLI do banco (migrate, seed, reset)
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
@@ -121,6 +122,15 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Páginas da conta chamam `requireMember(caminho)`; quem não completou as boas-vindas ou não aceitou a versão atual dos termos é levado à etapa certa.
 - Tudo o que a pessoa edita passa pelo id do próprio perfil (`src/lib/members/garage.ts`); ninguém altera dado de outra pessoa.
 - Excluir conta apaga os dados do MBS e nunca o login compartilhado (D-75).
+
+## Fórum (Fase 5)
+
+- Toda escrita passa por `src/lib/forum/write.ts`, que confere a permissão (`canEdit`, `isForumStaff`); as Server Actions só traduzem o formulário e aplicam os limites (`FORUM_RATE`).
+- O texto de membro sempre passa por `sanitizeForumBody` (`src/lib/forum/body.ts`); bloco novo no editor do fórum exige o bloco na lista de lá e no renderizador.
+- Leituras públicas do fórum por `src/lib/forum/queries.ts` (anon, sem cache, dentro de `<Suspense>`); o que é por pessoa (reações, seguir, notificações) pelo servidor.
+- Ações da equipe registram no `audit_log`. Contadores do tópico e da área sempre por `recount`/`recountCategory`.
+- Responder atualiza a página no lugar (`refresh()`), sem `redirect` para a mesma página com âncora.
+- Toda notícia, matéria e guia publicado ganha tópico por `ensureArticleTopic` (D-85).
 
 ## Press releases (Fase 3)
 

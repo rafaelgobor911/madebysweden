@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { AdSlot, Label, MoreLink, SectionHeading } from "@/components/mbs/bits";
 import { TopicRow } from "@/components/mbs/forum";
@@ -8,7 +9,7 @@ import { StoryCard, StoryLead, StoryRow } from "@/components/mbs/story";
 import { JsonLd } from "@/components/json-ld";
 import { adsEnabled, getHomeHighlight, listPosts, pathFor } from "@/lib/content/queries";
 import { cars } from "@/lib/sample/community";
-import { topics } from "@/lib/sample/forum";
+import { listTopics } from "@/lib/forum/queries";
 import { organizationJsonLd } from "@/lib/seo/json-ld";
 import { bmvLinks, site } from "@/lib/site";
 
@@ -70,11 +71,9 @@ export default async function HomePage() {
           title="No fórum agora"
           action={{ label: "Ir para o fórum", href: "/forum" }}
         />
-        <ul>
-          {topics.slice(0, 4).map((t) => (
-            <TopicRow key={t.slug} topic={t} />
-          ))}
-        </ul>
+        <Suspense fallback={<div className="min-h-96" />}>
+          <ForumNow />
+        </Suspense>
       </Section>
 
       <Section labelledBy="h-bmv">
@@ -109,5 +108,16 @@ export default async function HomePage() {
         </Wrap>
       </section>
     </>
+  );
+}
+
+async function ForumNow() {
+  const { items } = await listTopics({ pageSize: 4 });
+  return (
+    <ul>
+      {items.map((t) => (
+        <TopicRow key={t.id} topic={t} />
+      ))}
+    </ul>
   );
 }

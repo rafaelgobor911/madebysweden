@@ -58,7 +58,8 @@ Títulos com `text-wrap: balance`; parágrafos com `pretty`. Números que se ali
 - `ui/`: botão (padrão verde, contorno de 2px, secundário granito, fantasma, destrutivo (vermelho claro; cheio ao passar o mouse, para manter o contraste), link; 36/44/48px), campos de 44px com dica e erro ligados ao campo (`Field`).
 - `mbs/bits.tsx`: foto (com o nome do modelo enquanto não há imagem) e legenda com crédito, rótulo, selos (modelo, garagem, resolvido, situação), avatar, título de seção, link de ação, trilha, paginação, avisos (informação, sucesso, atenção, erro), estado vazio e espaço de anúncio.
 - `mbs/story.tsx`: destaque da home, card com foto, linha de notícia, item com miniatura. `mbs/article.tsx`: notícia, matéria e guia (sumário, aplicabilidade, revisão, fonte, compartilhar, "Discuta no fórum").
-- `mbs/forum.tsx`: linha de tópico, linha de categoria, post (garagem, reputação, reações, solução), caixa de resposta.
+- `mbs/forum.tsx`: linha de tópico, linha de categoria, autor do post (foto, apelido, carro principal, desde), moldura do post (a solução aceita ganha borda verde-pinho e fundo pinho claro), estatísticas e caixa do evento.
+- `forum/`: editor do fórum (barra de 44px com negrito, itálico, tachado, link, listas, citação, código e imagem), formulário de resposta com a citação em caixa granito, formulário de tópico (tipo em cartões de opção, carro da garagem), botões "Curtir" e "Útil" (fantasma, preenchidos quando marcados), seguir e as ferramentas da equipe numa caixa tracejada. O número de notificações novas aparece no cabeçalho num selo verde-pinho, ao lado do nome.
 - `mbs/market.tsx`: carro do Buy My Volvo, anúncio de peça.
 
 ## Assinaturas da direção
