@@ -1,17 +1,17 @@
 # Progresso
 
-| Fase | Escopo                                            | Situação                                          |
-| ---- | ------------------------------------------------- | ------------------------------------------------- |
-| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026                            |
-| 1    | Identidade visual e design system                 | aprovada em 28/11/2026                            |
-| 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                            |
-| 3    | Pipeline de press releases                        | entregue, aguardando aprovação (branch `phase-3`) |
-| 4    | Contas, perfis e garagem                          | —                                                 |
-| 5    | Fórum (núcleo)                                    | —                                                 |
-| 6    | Moderação, antispam e reputação                   | —                                                 |
-| 7    | Classificados de peças e integração com o BMV     | —                                                 |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                 |
-| 9    | Pré-lançamento e lançamento                       | —                                                 |
+| Fase | Escopo                                            | Situação                                                        |
+| ---- | ------------------------------------------------- | --------------------------------------------------------------- |
+| 0    | Reconhecimento, arquitetura e decisões            | aprovada em 28/11/2026                                          |
+| 1    | Identidade visual e design system                 | aprovada em 28/11/2026                                          |
+| 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                                          |
+| 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
+| 4    | Contas, perfis e garagem                          | em andamento (branch `phase-4`)                                 |
+| 5    | Fórum (núcleo)                                    | —                                                               |
+| 6    | Moderação, antispam e reputação                   | —                                                               |
+| 7    | Classificados de peças e integração com o BMV     | —                                                               |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
+| 9    | Pré-lançamento e lançamento                       | —                                                               |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -127,3 +127,9 @@
 - Testar com 3 a 5 releases reais: há um em `fixtures/` (Hexagon); faltam os outros que o Rafa vai mandar.
 - Teste de verdade no staging: depende da caixa `releases@`, da chave da Anthropic e da senha da caixa na Vercel (passo a passo em `docs/STAGING.md`, seção "Fase 3").
 - As tarefas agendadas do GitHub só rodam a partir da `main`: até o merge da Fase 3, a leitura e a tradução no staging são pelo botão "Verificar a caixa agora".
+
+### Fechamento (29/11/2026)
+
+- [x] Variáveis da Fase 3 configuradas pelo Rafa no staging (chave da Anthropic e caixa `releases@`).
+- [x] Tradução trocada para o Claude Haiku 5.5, para testar o custo menor (D-59); notícias de releases assinadas por "Volvo Cars Global" (D-71).
+- [x] Fase 3 aprovada pelo Rafa ("pode seguir em frente"), com merge na `main`. Os testes com releases reais seguem em paralelo: o Rafa manda mais releases; ajustes entram na Fase 4.
