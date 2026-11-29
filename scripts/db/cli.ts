@@ -9,7 +9,8 @@
  * Vercel build step (vercel.json → npm run build:vercel):
  *   prepare-staging  previews in demo mode (staging): migrate and, when the
  *                    database has no posts yet, seed; when it has posts but no
- *                    forum yet (staging from before Phase 5), seed the forum.
+ *                    forum yet (staging from before Phase 5), seed the forum;
+ *                    without blocked terms (before Phase 6), the moderation scenario.
  *                    Anything else: no-op.
  */
 import {
@@ -23,6 +24,7 @@ import {
 } from "./lib";
 import { seed } from "./seed";
 import { seedForum } from "./seed-forum";
+import { seedModeration } from "./seed-moderation";
 
 loadLocalEnv();
 const command = process.argv[2];
@@ -68,9 +70,16 @@ async function main() {
       if (sections === 0) {
         await sql.begin((tx) => seedForum(tx));
         console.log(`• staging has ${posts} posts and no forum: forum seeded`);
-      } else {
-        console.log(`• staging already has ${posts} posts: seed skipped`);
       }
+      // Phase 6: the moderation scenario, once (staging without blocked terms yet).
+      const [{ terms } = { terms: 0 }] = await sql<{ terms: number }[]>`
+        select count(*)::int as terms from mbs.blocked_terms`;
+      if (terms === 0) {
+        await sql.begin((tx) => seedModeration(tx));
+        console.log("• moderation scenario seeded");
+      }
+      if (sections > 0 && terms > 0)
+        console.log(`• staging already has ${posts} posts: seed skipped`);
       return;
     }
     await seed(sql);

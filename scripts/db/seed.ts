@@ -15,6 +15,7 @@ import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
 
 import type { Sql } from "./lib";
 import { ensureSampleMember, seedForum } from "./seed-forum";
+import { seedModeration } from "./seed-moderation";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -303,6 +304,7 @@ export async function seed(sql: Sql, log = console.log) {
     }
 
     await seedForum(tx);
+    await seedModeration(tx);
   });
 
   const [{ count } = { count: "0" }] = await sql<
