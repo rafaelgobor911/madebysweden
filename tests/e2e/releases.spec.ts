@@ -148,13 +148,15 @@ test.describe("releases (escritas só no desktop)", () => {
   test("cadastra uma fonte de releases", async ({ page }) => {
     await signIn(page);
     await page.goto("/admin/releases/fontes");
+    // Sources are reference data (not reset by the seed): a new name every run.
+    const name = `Volvo Cars Brasil ${Date.now()}`;
     const form = page.getByRole("form", { name: "Nova fonte" });
-    await form.getByLabel("Nome (no painel)").fill("Volvo Cars Brasil");
+    await form.getByLabel("Nome (no painel)").fill(name);
     await form.getByLabel("Remetente").fill("@volvocars.com");
     await form.getByLabel("Nome da fonte (no post)").fill("Volvo Car Brasil");
     await form.getByRole("button", { name: "Adicionar fonte" }).click();
     await expect(page.getByText("Fonte salva.")).toBeVisible();
-    await expect(page.getByRole("form", { name: "Fonte Volvo Cars Brasil" })).toBeVisible();
+    await expect(page.getByRole("form", { name: `Fonte ${name}` })).toBeVisible();
     await a11y(page);
   });
 });
