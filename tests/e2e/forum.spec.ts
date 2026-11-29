@@ -146,7 +146,9 @@ test.describe("fórum (escritas só no desktop)", () => {
     await type(pa, "Responder", "Obrigada! Eram as buchas.");
     await pa.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(pa.getByText(`${helper.handle} escreveu:`)).toBeVisible();
-    await expect(pa.getByText("Obrigada! Eram as buchas.")).toBeVisible();
+    await expect(pa.locator("article").getByText("Obrigada! Eram as buchas.")).toBeVisible();
+    // the editor is empty again and the draft is gone
+    await expect(pa.getByRole("textbox", { name: "Responder" })).not.toContainText("Obrigada");
 
     // She edits the title: the address follows, the old one still works.
     await pa.goto(`${topicPath}/editar`);

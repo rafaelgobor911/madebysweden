@@ -7,7 +7,7 @@
 | 2    | Portal de conteúdo e painel                       | aprovada em 28/11/2026                                          |
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
-| 5    | Fórum (núcleo)                                    | em andamento (branch `phase-5`)                                 |
+| 5    | Fórum (núcleo)                                    | entregue, aguardando aprovação (branch `phase-5`)               |
 | 6    | Moderação, antispam e reputação                   | —                                                               |
 | 7    | Classificados de peças e integração com o BMV     | —                                                               |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
@@ -164,3 +164,29 @@
 
 - [x] Respostas do Rafa: caixa `nao-responda@` criada e configurada no staging (D-72); excluir conta sem apagar o login aprovado (D-75); Google só no lançamento (D-80).
 - [x] Fase 4 aprovada pelo Rafa, com merge na `main`.
+
+## Fase 5 (branch `phase-5`)
+
+### Feito (29/11/2026)
+
+- [x] Tabelas (migration `20261202120000_mbs_forum.sql`): seções, áreas, tópicos, respostas, histórico de edições, reações, inscrições e notificações (D-82).
+- [x] Estrutura aprovada no banco: 5 seções e 33 áreas (com a nova "Notícias e matérias", D-85), editáveis no painel (`/admin/forum`).
+- [x] Leitura: índice com movimento recente, área com filtros (tipo, resolvidas) e paginação, tópico com dados do carro, solução em destaque, citação, evento com data e local, matéria relacionada e "Mais nesta área"; busca com filtros (palavras, área, modelo, motor, tipo, resolvidas); hubs de modelo, home e perfil público com os tópicos reais.
+- [x] Escrita: novo tópico (discussão, pergunta técnica, projeto, evento), com os dados do carro vindos da garagem; responder, citar, editar com histórico e apagar; editor simples com imagens (botão, arrastar, colar; sem EXIF/GPS; limite diário) e rascunho automático; menções `@apelido`; curtir e "útil"; marcar a solução (D-83, D-84).
+- [x] Seguir tópico e área; notificações no site com contador no cabeçalho; e-mails na hora ou resumo diário (D-86).
+- [x] Ferramentas da equipe: fixar, fechar, mover e ocultar, com registro na auditoria.
+- [x] Matéria ↔ tópico: cada notícia, matéria e guia publicado ganha o seu tópico de discussão (D-85).
+- [x] LGPD: imagens não usadas apagadas em 24 h, fórum incluído em "Baixar meus dados" (D-87).
+- [x] SEO: tópicos e áreas no sitemap, canônica, dados estruturados `DiscussionForumPosting`, links de membros com `rel="ugc nofollow"`.
+- [x] Seed: os tópicos de exemplo da Fase 1 agora no banco (ERAD resolvido, EX30, diário do 240, câmbio do S60, encontro em Curitiba), com respostas, reações e membros com garagem, além de um tópico para cada matéria publicada.
+
+### Testes
+
+- [x] Unidade: limpeza do texto (blocos, links, imagens, limites), menções, regras do formulário de tópico, datas do evento, permissões e endereços.
+- [x] Integração: abrir tópico (carro, seguir, contadores, notificações de área e de menção), área só da equipe, imagens de outra pessoa descartadas, resposta com citação (uma notificação por pessoa), reações, solução, edição com histórico, fechar e ocultar (RLS), apagar resposta que era a solução, tópico da matéria, e-mails na hora e resumo diário, limpeza de imagens e áreas no painel.
+- [x] E2E: busca com filtro, hub do modelo, perfil e guia ↔ tópico, visitante; fluxo completo com dois membros (pergunta com foto, curtida, resposta com menção, notificação, solução, citação, edição de título) e com a equipe (seguir área, aviso, fixar, fechar, mover, ocultar); áreas no painel; telas do fórum com axe nos temas claro e escuro.
+
+### Pendências
+
+- Moderação completa (denúncias, fila, primeiros posts, palavras bloqueadas), reputação e "dividir e mesclar tópicos": Fase 6.
+- Prefixos/tags de tópico (plano 4.5) ficaram de fora: os filtros por tipo, modelo e motor cobrem a busca por enquanto.

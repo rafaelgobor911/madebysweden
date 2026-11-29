@@ -205,6 +205,7 @@ export async function seedForum(tx: Tx) {
     category.set(slug, row!.id);
   }
 
+  await ensureSampleMember(tx);
   const profile = new Map<string, string>();
   for (const [handle] of [["marina.c"], ["rafa"]]) {
     const [row] = await tx<{ id: string }[]>`select id from mbs.profiles where handle = ${handle}`;
@@ -494,4 +495,26 @@ export async function seedForum(tx: Tx) {
     select id from mbs.posts where status = 'published' and type <> 'page' and forum_topic_url is null
     order by published_at`;
   for (const p of published) await ensureArticleTopic(tx, p.id);
+}
+
+/**
+ * The sample member of Phase 4 (Campinas/SP, XC60 T8 2019). Created here when
+ * missing, so a staging database seeded before Phase 4 gets her with the forum.
+ */
+export async function ensureSampleMember(tx: Tx) {
+  const [existing] = await tx`select 1 from mbs.profiles where handle = 'marina.c'`;
+  if (existing) return;
+  const [marina] = await tx<{ id: string }[]>`
+    insert into mbs.profiles (handle, display_name, role, city, uf, bio, onboarded_at, created_at)
+    values ('marina.c', 'Marina C.', 'user', 'Campinas', 'SP',
+      'Engenheira, dona de Volvo desde 2015. Gosto de viajar de carro e de entender como as coisas funcionam.',
+      '2025-03-10T12:00:00Z', '2025-03-10T12:00:00Z')
+    returning id`;
+  await tx`
+    insert into mbs.garage_vehicles (profile_id, model_id, generation_id, year, version, color, km, ownership, is_primary, sort_order)
+    values
+      (${marina!.id}, 'xc60', (select id from mbs.vehicle_generations where model_id = 'xc60' and year_start <= 2019
+         and (year_end is null or year_end >= 2019) limit 1), 2019, 'T8 Inscription', 'Cinza Thunder', 92000, 'own', true, 1),
+      (${marina!.id}, 'v40', null, 2015, 'T4 Dynamic', 'Branco Cristal', null, 'owned', false, 2)`;
+  await tx`insert into mbs.email_preferences (profile_id) values (${marina!.id})`;
 }

@@ -8,7 +8,9 @@
  *
  * Vercel build step (vercel.json → npm run build:vercel):
  *   prepare-staging  previews in demo mode (staging): migrate and, when the
- *                    database has no posts yet, seed. Anything else: no-op.
+ *                    database has no posts yet, seed; when it has posts but no
+ *                    forum yet (staging from before Phase 5), seed the forum.
+ *                    Anything else: no-op.
  */
 import {
   connect,
@@ -20,6 +22,7 @@ import {
   reset,
 } from "./lib";
 import { seed } from "./seed";
+import { seedForum } from "./seed-forum";
 
 loadLocalEnv();
 const command = process.argv[2];
@@ -60,7 +63,14 @@ async function main() {
     const [{ posts } = { posts: 0 }] = await sql<{ posts: number }[]>`
       select count(*)::int as posts from mbs.posts`;
     if (posts > 0) {
-      console.log(`• staging already has ${posts} posts: seed skipped`);
+      const [{ sections } = { sections: 0 }] = await sql<{ sections: number }[]>`
+        select count(*)::int as sections from mbs.forum_sections`;
+      if (sections === 0) {
+        await sql.begin((tx) => seedForum(tx));
+        console.log(`• staging has ${posts} posts and no forum: forum seeded`);
+      } else {
+        console.log(`• staging already has ${posts} posts: seed skipped`);
+      }
       return;
     }
     await seed(sql);

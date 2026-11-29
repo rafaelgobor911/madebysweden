@@ -429,3 +429,23 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Depois (Fase 7, se aprovado).** Entrar uma vez e valer nos dois sites (redirecionamento assinado entre domínios); o BMV mostrar o "membro do MBS desde…" do vendedor; o MBS mostrar os carros que a pessoa anuncia no BMV.
 
 **Código.** `src/lib/auth/` (interface única, Supabase e login local, D-73), `src/lib/members/` (regras, perfis, garagem, privacidade, limites, sessão), `src/lib/email/` (envio e modelos), páginas em `src/app/(site)/entrar`, `cadastro`, `senha`, `conta/*` e `u/[apelido]`.
+
+## 20. Fase 5: fórum
+
+**Dados.** `mbs.forum_sections` e `mbs.forum_categories` (áreas, com modelos ligados, "só a equipe abre tópicos" e ativa/desativada), `mbs.forum_topics` (tipo, estado, fixado, solução, carro do tópico, evento, matéria ligada, contadores, vetor de busca), `mbs.forum_posts` (respostas, citação), `mbs.forum_edits` (versão anterior de cada edição), `mbs.forum_reactions` (curtir e útil), `mbs.forum_subscriptions` (tópico ou área) e `mbs.notifications`. Imagens são `mbs.member_photos` do tipo `forum`. O anon lê áreas ativas, tópicos não ocultos, respostas visíveis e a contagem de reações; inscrições, notificações e histórico só pelo servidor (D-82).
+
+**Como uma resposta anda.**
+
+1. O editor (`src/components/forum/editor.tsx`) grava o JSON do TipTap num campo escondido e guarda o rascunho no navegador; imagens sobem antes, uma a uma, por `/forum/imagens` (redução no navegador, processamento sem metadados no servidor).
+2. A Server Action (`src/app/(site)/forum/actions.ts`) confere o login, os termos aceitos e o limite por hora, e chama `src/lib/forum/write.ts`.
+3. Numa transação: o texto é reconstruído só com os blocos permitidos (`body.ts`), as imagens que não são do autor caem, `@apelido` de membros reais vira link; a resposta é gravada, os contadores do tópico e da área são recalculados, quem segue o tópico e quem foi mencionado recebe uma notificação (uma por pessoa), e quem respondeu passa a seguir.
+4. A página é atualizada no lugar (`refresh()`) e o formulário rola até a resposta.
+5. A tarefa `send-notifications` (a cada 15 minutos) manda os e-mails: na hora para quem quer respostas e menções; o resumo diário a partir das 8h para quem prefere.
+
+**Permissões.** Membro: abre tópicos (menos nas áreas da equipe), responde, edita e apaga o que é seu enquanto o tópico está aberto, reage ao que não é seu, marca a solução das próprias perguntas. Equipe (administrador, editor, moderador): tudo isso em qualquer post, mais fixar, fechar, mover e ocultar, com registro no `audit_log` (D-84). A moderação completa vem na Fase 6.
+
+**Matéria ↔ tópico.** `ensureArticleTopic` (`src/lib/forum/articles.ts`) roda quando um post fica público (painel e tarefa de agendados): abre o tópico na área "Notícias e matérias", grava `posts.forum_topic_url` e `forum_topics.article_post_id` (D-85).
+
+**Busca.** `listTopics` combina o vetor de busca do tópico (título, motor, texto), semelhança de trigramas no título e o texto das respostas; filtros por área, modelo, motor, tipo e resolvidas. Ordem por relevância quando há palavras; senão, fixados primeiro (na área) e última atividade.
+
+**Páginas.** `/forum` (índice), `/forum/[area]`, `/forum/t/[slug]-[número]` (e `/editar`), `/forum/novo`, `/forum/busca`, `/conta/notificacoes`, `/admin/forum`. Todas leem na hora, dentro de `<Suspense>` (D-88).

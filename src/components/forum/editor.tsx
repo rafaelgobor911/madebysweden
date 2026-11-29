@@ -198,6 +198,25 @@ export function ForumEditor({
     editorRef.current = editor;
   }, [editor]);
 
+  // Sending the form drops the draft; a save still waiting must not bring it back.
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const form = wrapperRef.current?.closest("form");
+    const cancel = () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    };
+    const onSubmit = () => {
+      cancel();
+      clearDraft(draftKey);
+    };
+    form?.addEventListener("submit", onSubmit);
+    return () => {
+      form?.removeEventListener("submit", onSubmit);
+      cancel();
+    };
+  }, [draftKey]);
+
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) =>
@@ -256,7 +275,7 @@ export function ForumEditor({
   }
 
   return (
-    <div className="grid gap-2">
+    <div ref={wrapperRef} className="grid gap-2">
       <div className={cn("border-2", invalid ? "border-destructive" : "border-foreground")}>
         <input type="hidden" name={name} value={json} />
         <div

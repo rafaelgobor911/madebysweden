@@ -133,3 +133,17 @@ Para receber os e-mails de verdade, crie a caixa `nao-responda@madebysweden.com.
 Depois me avise para eu publicar de novo.
 
 Para testar: **Entrar** no cabeçalho → **Criar conta** → abrir o link (do e-mail ou da tela) → **Minha conta**: editar perfil, garagem com fotos, preferências, baixar os dados e excluir a conta.
+
+## Fase 5: fórum no staging
+
+Nada novo para configurar: no build, a Vercel aplica a migration do fórum e, como o fórum do staging ainda está vazio, cria as seções, as áreas e os tópicos de exemplo (com os membros fictícios e um tópico para cada matéria publicada). Os dados que você já criou continuam.
+
+Para testar com duas contas (uma janela normal e outra anônima):
+
+1. Em **Fórum**, abra o tópico do ERAD: solução em destaque, citação, guia relacionado.
+2. Com a conta A: **Novo tópico** → **Pergunta técnica**, com uma foto e o carro da garagem.
+3. Com a conta B: curta, responda com `@apelido-da-conta-A`.
+4. Com a conta A: o número de notificações aparece no cabeçalho; abra, marque a resposta como solução, cite e edite o título.
+5. Para as ferramentas da equipe (fixar, fechar, mover, ocultar), entre com um e-mail que esteja em `ADMIN_EMAILS`.
+
+Os e-mails de notificação saem pela tarefa agendada (`send-notifications`), que o GitHub roda a partir da `main`; no staging, eles ficam no registro de e-mails até o merge.
