@@ -95,6 +95,8 @@
 - O pipeline de press releases (Fase 3) vai gravar rascunhos nas mesmas tabelas de posts.
 - Script de conferência da taxonomia com o BMV (D-09) foi para a Fase 7, junto com o teste de contrato do adaptador dos carros (D-08).
 - Avisos do Next em desenvolvimento sobre a navegação instantânea (`partialPrefetching`): as páginas de detalhe leem o endereço fora de `<Suspense>`, então a navegação para elas espera o servidor em vez de mostrar o esqueleto na hora. Funciona; otimização da Fase 8.
+  - Resolvido em 29/11/2026 em notícias, matérias, guias e peças (D-90). Ainda avisam: `/tags/[slug]`, `/autores/[apelido]`, `/arquivo/[ano]/[mes]` (endereço fora de `<Suspense>`) e `/categorias/[slug]` ("uncached data" apontando para `CategoryNav`, não investigado).
+  - Com o streaming, endereço antigo e slug inexistente de post respondem 200 também para o Googlebot (meta refresh e "Página não encontrada" com `noindex`); os códigos 308 e 404 voltam com a correção da D-48 na Fase 8.
 
 ### Fechamento (28/11/2026)
 

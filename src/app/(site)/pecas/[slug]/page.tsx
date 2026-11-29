@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import {
   Avatar,
@@ -27,7 +28,16 @@ export async function generateMetadata({ params }: PageProps<"/pecas/[slug]">): 
 }
 
 /** Part listing: photos, structured fields, contact for signed-in members, safety tips. */
-export default async function PartPage({ params }: PageProps<"/pecas/[slug]">) {
+export default function PartPage(props: PageProps<"/pecas/[slug]">) {
+  // The address is read inside <Suspense> (D-90), as in the article pages.
+  return (
+    <Suspense fallback={<div className="min-h-svh" />}>
+      <Part {...props} />
+    </Suspense>
+  );
+}
+
+async function Part({ params }: PageProps<"/pecas/[slug]">) {
   const { slug } = await params;
   const part = parts.find((p) => p.slug === slug);
   if (!part) notFound();

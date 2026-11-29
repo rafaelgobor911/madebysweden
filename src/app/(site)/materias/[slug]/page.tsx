@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { ArticlePage } from "@/components/mbs/article";
 import { adsEnabled, getPost, recentSlugs, redirectFor } from "@/lib/content/queries";
@@ -16,7 +17,17 @@ export async function generateMetadata({
   return post ? postMetadata(post) : {};
 }
 
-export default async function Page({ params }: PageProps<"/materias/[slug]">) {
+// The address is read inside <Suspense> (D-90): the slugs above are still prerendered
+// whole, and a click on a link shows the site's frame at once while the post streams in.
+export default function Page(props: PageProps<"/materias/[slug]">) {
+  return (
+    <Suspense fallback={<div className="min-h-svh" />}>
+      <Feature {...props} />
+    </Suspense>
+  );
+}
+
+async function Feature({ params }: PageProps<"/materias/[slug]">) {
   const { slug } = await params;
   const post = await getPost("feature", slug);
   if (!post) {

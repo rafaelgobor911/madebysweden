@@ -115,6 +115,7 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Toda escrita do painel registra no `audit_log` e chama `updateTag("content")` para limpar o cache público.
 - O texto dos posts é JSON do TipTap, desenhado por `src/components/mbs/body.tsx`, que só aceita blocos conhecidos. Bloco novo no editor exige o bloco correspondente no renderizador e em `src/lib/content/body.ts`.
 - Leituras públicas sempre por `asAnon()` (RLS do papel `anon`), nunca pelo `db()` direto.
+- Página com `params` lê o endereço dentro de `<Suspense>`: o `export default` desenha o `<Suspense>` e o componente assíncrono de dentro faz `await params` (modelo: `modelos/[modelo]/page.tsx`, D-90). `generateMetadata` pode ler `params` direto.
 
 ## Contas (Fase 4)
 

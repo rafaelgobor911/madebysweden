@@ -487,7 +487,11 @@ export async function adsEnabled(): Promise<boolean> {
   return row?.value === true;
 }
 
+/** Where an old address now lives (D-10). Cached like the post it stands in for (D-90). */
 export async function redirectFor(path: string): Promise<string | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CONTENT_TAG);
   const [row] = await asAnon(
     (tx) => tx<{ to_path: string }[]>`select to_path from mbs.redirects where from_path = ${path}`,
   );
