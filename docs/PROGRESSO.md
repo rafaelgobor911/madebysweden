@@ -157,6 +157,10 @@
 
 ### Pendências
 
-- Respostas do Rafa: remetente `nao-responda@` (D-72), excluir conta sem apagar o login (D-75), Google no staging (D-80).
 - Textos de Termos de uso e Política de privacidade ainda são só o aviso de rascunho: precisam do texto (para revisão de advogado) antes do lançamento.
 - Reputação e atividade no perfil chegam com o fórum (Fases 5 e 6).
+
+### Fechamento (29/11/2026)
+
+- [x] Respostas do Rafa: caixa `nao-responda@` criada e configurada no staging (D-72); excluir conta sem apagar o login aprovado (D-75); Google só no lançamento (D-80).
+- [x] Fase 4 aprovada pelo Rafa, com merge na `main`.
