@@ -33,10 +33,12 @@ describe.skipIf(!url)("schema mbs", () => {
     );
     expect(statuses.map((r) => r.status)).toEqual(["published"]);
 
-    const [future] = await sql<
-      { id: string }[]
-    >`select id from mbs.posts where status = 'scheduled'`;
-    expect(future).toBeDefined();
+    // The seed's scheduled post may have been published by the jobs test: keep one in the future.
+    const [future] = await sql<{ id: string }[]>`
+      insert into mbs.posts (type, status, slug, title, body, body_text, scheduled_for)
+      values ('news', 'scheduled', ${`agendado-${Date.now()}`}, 'Agendado de teste',
+        '{"type":"doc","content":[]}', '', now() + interval '3 days')
+      returning id`;
     const hidden = await asAnon((tx) => tx`select id from mbs.posts where id = ${future!.id}`);
     expect(hidden).toHaveLength(0);
 
