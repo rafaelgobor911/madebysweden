@@ -249,6 +249,7 @@ test.describe("contas (escritas só no desktop)", () => {
     expect(data.preferencias_de_email.novidades).toBe(true);
     expect(data.aceites.map((a: { documento: string }) => a.documento).sort()).toEqual([
       "privacidade",
+      "regras-do-forum",
       "termos",
     ]);
 

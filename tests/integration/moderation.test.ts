@@ -50,7 +50,7 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
       type: "paragraph",
       content: [{ type: "text", text, marks: [{ type: "link", attrs: { href } }] }],
     });
-  const asAnon = (fn: (tx: postgres.TransactionSql) => Promise<unknown[]>) =>
+  const asAnon = (fn: (tx: postgres.TransactionSql) => Promise<readonly unknown[]>) =>
     sql.begin(async (tx) => {
       await tx`set local role anon`;
       return fn(tx);
@@ -76,9 +76,9 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
       });
     }
     mod = { profileId: actor("rafa").profileId, actor: "staff:rafa@example.com" };
-    [{ id: geral }] = (await sql<
-      { id: string }[]
-    >`select id from mbs.forum_categories where slug = 'geral'`) as [{ id: string }];
+    geral = (
+      await sql<{ id: string }[]>`select id from mbs.forum_categories where slug = 'geral'`
+    )[0]!.id;
     await sql`insert into mbs.app_settings (key, value) values ('forum_review_first_posts', '1')
               on conflict (key) do update set value = '1'`;
     await newMember("novato.teste");
