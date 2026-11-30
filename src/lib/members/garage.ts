@@ -101,13 +101,14 @@ export async function addMemberPhoto(
   target:
     | { kind: "avatar" }
     | { kind: "garage"; vehicleId: string; alt: string }
-    | { kind: "forum"; alt: string },
+    | { kind: "forum"; alt: string }
+    | { kind: "part"; alt: string },
   now = new Date(),
 ): Promise<string> {
-  if (target.kind === "forum") {
+  if (target.kind === "forum" || target.kind === "part") {
     const [{ n } = { n: 0 }] = await sql<{ n: number }[]>`
       select count(*)::int as n from mbs.member_photos
-      where profile_id = ${profileId} and kind = 'forum' and created_at > ${now} - interval '1 day'`;
+      where profile_id = ${profileId} and kind = ${target.kind} and created_at > ${now} - interval '1 day'`;
     if (n >= FORUM_PHOTOS_PER_DAY) {
       throw new LimitError(
         `Você enviou ${FORUM_PHOTOS_PER_DAY} imagens nas últimas 24 horas. Tente de novo amanhã.`,

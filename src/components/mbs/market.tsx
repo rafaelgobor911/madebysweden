@@ -1,6 +1,8 @@
 import { MapPin } from "lucide-react";
 import Link from "next/link";
 
+import type { PartPhoto, PartSummary } from "@/lib/parts/queries";
+import { CONDITIONS, fitLabel, formatPrice } from "@/lib/parts/rules";
 import { bmvLinks } from "@/lib/site";
 
 import { Label, Photo } from "./bits";
@@ -50,42 +52,47 @@ export function CarRow({ children }: { children: React.ReactNode }) {
   );
 }
 
-export interface PartSummary {
-  slug: string;
-  title: string;
-  category: string;
-  condition: string;
-  price: string;
-  place: string;
-  compatible: { model: string; years: string }[];
-}
+export const partHref = (p: { path: string }) => p.path;
 
-export const partHref = (p: { slug: string }) => `/pecas/${p.slug}`;
+/** A member photo as the Photo component expects it (no caption or credit). */
+export const asMedia = (ph: PartPhoto) => ({
+  ...ph,
+  caption: null,
+  credit: null,
+  sourceUrl: null,
+});
 
-/** Part or accessory listing in a list. */
+/** Part or accessory ad in a list. */
 export function PartCard({ part }: { part: PartSummary }) {
+  const plate = part.fits[0]?.name ?? "Peça";
   return (
     <li className="grid grid-cols-[6.5rem_1fr] gap-4 border-t border-border py-5 sm:grid-cols-[10rem_1fr]">
-      <Link href={partHref(part)} tabIndex={-1} aria-hidden="true">
-        <Photo name={part.compatible[0]?.model ?? "Peça"} ratio="1/1" size="sm" />
+      <Link href={part.path} tabIndex={-1} aria-hidden="true">
+        <Photo
+          name={plate}
+          media={part.cover ? asMedia(part.cover) : null}
+          ratio="1/1"
+          size="sm"
+          sizes="(min-width: 640px) 10rem, 6.5rem"
+        />
       </Link>
       <div className="grid content-start gap-1">
         <Label>
-          {part.category} · {part.condition}
+          {part.category.name} · {CONDITIONS[part.condition]}
         </Label>
         <h3 className="text-heading">
-          <Link href={partHref(part)} className="hover:text-primary">
+          <Link href={part.path} className="hover:text-primary">
             {part.title}
           </Link>
         </h3>
         <p className="text-meta text-muted-foreground">
-          Serve em {part.compatible.map((c) => `${c.model} (${c.years})`).join(", ")}
+          Serve em {part.fits.map(fitLabel).join(", ")}
         </p>
         <p className="flex flex-wrap items-center gap-x-3 text-meta">
-          <strong className="text-[1.125rem] font-extrabold">{part.price}</strong>
+          <strong className="text-[1.125rem] font-extrabold">{formatPrice(part.priceCents)}</strong>
           <span className="inline-flex items-center gap-1 text-muted-foreground">
             <MapPin className="size-3.5" aria-hidden />
-            {part.place}
+            {part.city}/{part.uf}
           </span>
         </p>
       </div>

@@ -97,6 +97,7 @@ const RATE_MESSAGE = {
   reactions: "Muitas reações seguidas. Espere um pouco.",
   photos: "",
   reports: "Você mandou muitas denúncias hoje. A equipe já está olhando.",
+  parts: "",
 };
 
 function formValues(form: FormData): Record<string, string> {
@@ -287,7 +288,7 @@ export async function reportAction(_prev: ForumFormState, form: FormData): Promi
   const kind = str(form, "kind");
   const id = str(form, "id");
   const reason = str(form, "reason") as ReportReason;
-  if (!["topic", "post", "profile"].includes(kind) || !UUID.test(id)) {
+  if (!["topic", "post", "profile", "listing"].includes(kind) || !UUID.test(id)) {
     return { error: "Não encontramos o que você quer denunciar." };
   }
   if (!(reason in REPORT_REASONS)) return { error: "Escolha o motivo da denúncia." };
@@ -296,7 +297,7 @@ export async function reportAction(_prev: ForumFormState, form: FormData): Promi
     await reportContent(
       db(),
       actor,
-      { kind: kind as "topic" | "post" | "profile", id },
+      { kind: kind as "topic" | "post" | "profile" | "listing", id },
       reason,
       str(form, "details") || null,
     );

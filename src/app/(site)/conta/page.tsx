@@ -26,6 +26,11 @@ const LINKS = [
     label: "Notificações",
     hint: "Respostas, menções e soluções no fórum.",
   },
+  {
+    href: "/conta/anuncios",
+    label: "Meus anúncios",
+    hint: "Peças e acessórios que você anunciou.",
+  },
   { href: "/conta/perfil", label: "Editar perfil", hint: "Nome, apelido, cidade, foto e bio." },
   { href: "/conta/garagem", label: "Minha garagem", hint: "Os Volvo que você tem ou já teve." },
   {
