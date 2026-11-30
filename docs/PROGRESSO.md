@@ -10,8 +10,8 @@
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
 | 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | em andamento (branch `phase-8`)                                 |
-| 9    | Pré-lançamento e lançamento                       | —                                                               |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | aprovada em 30/11/2026                                          |
+| 9    | Pré-lançamento e lançamento                       | em andamento (branch `phase-9`)                                 |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -272,3 +272,8 @@
 - Verificar o domínio no Search Console e enviar o sitemap depois do lançamento.
 - SPF, DKIM e DMARC no DNS da Hostinger (não consigo ler o DNS daqui para conferir o que já existe).
 - Da Fase 7: `BMV_SUPABASE_URL`, `BMV_SUPABASE_ANON_KEY` e `LEGAL_CONTROLLER_DOCUMENT` na Vercel.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: ID do Google Analytics 4 criado (`G-83D9V4TZHC`, vai em `NEXT_PUBLIC_GA_MEASUREMENT_ID`, só em Production); propriedade verificada no Search Console; variáveis da Fase 7 cadastradas na Vercel; ícone trocado pela sugestão dele, "MBS" amarelo sobre azul, as cores da bandeira da Suécia; SPF, DKIM e DMARC explicados em linguagem simples (passo a passo no guia de operação da Fase 9).
+- [x] Fase 8 aprovada pelo Rafa, com merge na `main`.

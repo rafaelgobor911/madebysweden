@@ -70,6 +70,11 @@ Títulos com `text-wrap: balance`; parágrafos com `pretty`. Números que se ali
 - **Garagem ao lado do nome** em todo post: "XC60 T8 2019" ajuda nas respostas técnicas.
 - **Rótulos em verde e caixa alta** acima dos títulos de conteúdo (categoria, tipo).
 
+## Ícone do site e aviso de cookies
+
+- **Ícone** (`src/lib/seo/icon.tsx`, aba do navegador e tela inicial do celular): "MBS" em Albert Sans ExtraBold amarelo (`#fecc02`) sobre azul (`#006aa7`), as cores da bandeira da Suécia (sugestão do Rafa, 30/11/2026). É a única exceção ao acento único: vale só para o ícone, nunca para a interface.
+- **Aviso de cookies** (Fase 8): faixa fixa no rodapé da tela, fundo do papel, fio de 2px em cima, título em negrito; "Recusar" (contorno) e "Permitir estatísticas" (verde-pinho) do mesmo tamanho.
+
 ## Anúncios (D-20)
 
 Preparados e desligados. `AdSlot` não renderiza nada até ser ligado no painel. Quando ligado: rótulo "Publicidade", fundo granito, sempre separado do conteúdo; nunca dentro do fórum nem antes do título de uma matéria (proposta a confirmar quando os anúncios forem ligados).
