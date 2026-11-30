@@ -50,8 +50,9 @@ const SELECT = (sql: Sql) => sql`
   left join mbs.forum_posts p on p.id = n.post_id and p.status = 'visible'
   left join mbs.profiles a on a.id = n.actor_id`;
 
-/** Notices about public topics; the team's notices whatever happened to the content. */
-const VISIBLE = (sql: Sql) => sql`(n.kind = 'moderation' or t.status in ('open', 'closed'))`;
+/** Notices about public topics; the team's and the classifieds' notices always. */
+const VISIBLE = (sql: Sql) =>
+  sql`(n.kind in ('moderation', 'listing') or t.status in ('open', 'closed'))`;
 
 type Row = {
   id: number;

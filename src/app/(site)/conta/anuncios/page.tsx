@@ -9,7 +9,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/content/format";
 import { requireMember } from "@/lib/members/session";
 import { myParts } from "@/lib/parts/queries";
+import { db } from "@/lib/db/client";
 import { formatPrice, STATUS_LABEL } from "@/lib/parts/rules";
+import { partSettings } from "@/lib/parts/write";
 
 import { partStatusAction } from "../../pecas/actions";
 
@@ -28,7 +30,7 @@ export default function MyPartsPage(props: PageProps<"/conta/anuncios">) {
 async function MyParts({ searchParams }: PageProps<"/conta/anuncios">) {
   const { profile } = await requireMember("/conta/anuncios");
   const sp = await searchParams;
-  const parts = await myParts(profile.id);
+  const [parts, { days }] = await Promise.all([myParts(profile.id), partSettings(db())]);
   const op = (id: string, name: string, label: string, confirm?: string) => (
     <form action={partStatusAction} key={name}>
       <input type="hidden" name="id" value={id} />
@@ -48,7 +50,7 @@ async function MyParts({ searchParams }: PageProps<"/conta/anuncios">) {
       {sp.ok === "excluido" && <Callout tone="success" title="Anúncio excluído." />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-meta text-muted-foreground">
-          Os anúncios ficam no ar por 60 dias. Uma semana antes de expirar, avisamos por e-mail.
+          Os anúncios ficam no ar por {days} dias. Uma semana antes de expirar, avisamos por e-mail.
         </p>
         <Link href="/pecas/anunciar" className={buttonVariants()}>
           Anunciar peça
@@ -75,26 +77,25 @@ async function MyParts({ searchParams }: PageProps<"/conta/anuncios">) {
                 </Link>
                 <p className="text-meta">{formatPrice(p.priceCents)}</p>
               </div>
-              {p.status !== "removed" && (
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
+                {p.status !== "removed" && (
                   <Link
                     href={`${p.path}/editar`}
                     className={buttonVariants({ variant: "outline" })}
                   >
                     Editar
                   </Link>
-                  {(p.status === "active" || p.status === "expired") &&
-                    op(p.id, "renew", "Renovar")}
-                  {(p.status === "active" || p.status === "expired") &&
-                    op(p.id, "sold", "Marcar como vendido")}
-                  {op(
-                    p.id,
-                    "delete",
-                    "Excluir",
-                    "Excluir o anúncio? Ele some para sempre, com as fotos.",
-                  )}
-                </div>
-              )}
+                )}
+                {(p.status === "active" || p.status === "expired") && op(p.id, "renew", "Renovar")}
+                {(p.status === "active" || p.status === "expired") &&
+                  op(p.id, "sold", "Marcar como vendido")}
+                {op(
+                  p.id,
+                  "delete",
+                  "Excluir",
+                  "Excluir o anúncio? Ele some para sempre, com as fotos.",
+                )}
+              </div>
             </li>
           ))}
         </ul>

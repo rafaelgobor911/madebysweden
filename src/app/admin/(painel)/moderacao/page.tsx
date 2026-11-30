@@ -106,7 +106,7 @@ function ContentButtons({
               />
             </div>
             <Button type="submit" variant="destructive">
-              {pending ? "Recusar" : "Ocultar"}
+              {pending ? "Recusar" : kind === "listing" ? "Remover" : "Ocultar"}
             </Button>
           </form>
         )

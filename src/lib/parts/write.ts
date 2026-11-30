@@ -34,7 +34,7 @@ export async function partSettings(sql: Sql | Tx) {
   };
   return {
     days: Math.max(7, Math.min(180, get("parts_days", 60))),
-    minLevel: Math.max(0, Math.min(LEVELS.length - 1, get("parts_min_level", 2))),
+    minLevel: Math.max(0, Math.min(LEVELS.length - 1, get("parts_min_level", 0))),
   };
 }
 
@@ -103,7 +103,13 @@ async function saveFits(tx: Tx, listingId: string, fits: PartInput["fits"]) {
  * Attaches the seller's uploaded photos to the ad, in order, and returns the
  * files of photos taken out (to remove from storage after the transaction).
  */
-async function attachPhotos(tx: Tx, sellerId: string, listingId: string, photoIds: string[]) {
+async function attachPhotos(
+  tx: Tx,
+  sellerId: string,
+  listingId: string,
+  photoIds: string[],
+  title: string,
+) {
   const ids = [...new Set(photoIds.filter((id) => /^[0-9a-f-]{36}$/.test(id)))].slice(
     0,
     PART_LIMITS.photos,
@@ -116,7 +122,10 @@ async function attachPhotos(tx: Tx, sellerId: string, listingId: string, photoId
     : [];
   const ok = ids.filter((id) => owned.some((o) => o.id === id));
   for (const [i, id] of ok.entries()) {
-    await tx`update mbs.member_photos set part_listing_id = ${listingId}, sort_order = ${i} where id = ${id}`;
+    // The ad's title is the description of its photos (text alternative, WCAG 1.1.1).
+    const alt = i === 0 ? title : `${title}, foto ${i + 1}`;
+    await tx`update mbs.member_photos set part_listing_id = ${listingId}, sort_order = ${i}, alt = ${alt}
+             where id = ${id}`;
   }
   const gone = await tx<{ variants: { path: string }[] }[]>`
     delete from mbs.member_photos
@@ -161,7 +170,7 @@ export async function createListing(
       })}
       returning id, number, slug`;
     await saveFits(tx, row!.id, input.fits);
-    await attachPhotos(tx, actor.profileId, row!.id, photoIds);
+    await attachPhotos(tx, actor.profileId, row!.id, photoIds, input.title);
     return { id: row!.id, number: row!.number, path: partPath(row!), pending: Boolean(held) };
   });
 }
@@ -176,11 +185,19 @@ interface ListingRow {
   expires_at: Date;
 }
 
-async function loadOwn(tx: Tx, actor: ForumActor, id: string): Promise<ListingRow> {
+/** The ad, for its seller or the team. A removed ad can only be deleted (it is the seller's data). */
+async function loadOwn(
+  tx: Tx,
+  actor: ForumActor,
+  id: string,
+  allowRemoved = false,
+): Promise<ListingRow> {
   const [row] = await tx<ListingRow[]>`
     select id, number, slug, seller_id, status, title, expires_at from mbs.part_listings
     where id = ${id} for update`;
-  if (!row || row.status === "removed") throw new PartError("Anúncio não encontrado.");
+  if (!row || (row.status === "removed" && !allowRemoved)) {
+    throw new PartError("Anúncio não encontrado.");
+  }
   if (row.seller_id !== actor.profileId && !isForumStaff(actor.role)) {
     throw new PartError("Só quem anunciou pode mudar este anúncio.");
   }
@@ -218,7 +235,7 @@ export async function updateListing(
       })}
       where id = ${id} returning slug, number`;
     await saveFits(tx, id, input.fits);
-    const gone = await attachPhotos(tx, row.seller_id, id, photoIds);
+    const gone = await attachPhotos(tx, row.seller_id, id, photoIds, input.title);
     if (row.seller_id !== actor.profileId) await audit(tx, actor, "parts.edit", id);
     return { path: partPath(updated!), pending: status === "pending", gone };
   });
@@ -263,7 +280,7 @@ export async function deleteListing(
   id: string,
 ) {
   const files = await sql.begin(async (tx) => {
-    const row = await loadOwn(tx, actor, id);
+    const row = await loadOwn(tx, actor, id, true);
     const photos = await tx<{ variants: { path: string }[] }[]>`
       select variants from mbs.member_photos where part_listing_id = ${id}`;
     await tx`delete from mbs.part_listings where id = ${row.id}`;

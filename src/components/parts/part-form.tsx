@@ -74,7 +74,7 @@ export function PartForm({
         }
         const form = new FormData();
         form.set("file", blob, file.name.replace(/\.\w+$/, ".jpg"));
-        form.set("alt", initial.title);
+        form.set("alt", "Foto do anúncio");
         const res = await fetch("/pecas/fotos", { method: "POST", body: form });
         const out = (await res.json().catch(() => ({}))) as {
           id?: string;
@@ -165,7 +165,14 @@ export function PartForm({
                 </NativeSelect>
               )}
             </Field>
-            <Field label="De (ano)">
+            <Field
+              label={
+                <>
+                  De (ano)
+                  {i > 0 && <span className="sr-only">, modelo {i + 1}</span>}
+                </>
+              }
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -179,7 +186,14 @@ export function PartForm({
                 />
               )}
             </Field>
-            <Field label="Até (ano)">
+            <Field
+              label={
+                <>
+                  Até (ano)
+                  {i > 0 && <span className="sr-only">, modelo {i + 1}</span>}
+                </>
+              }
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -295,7 +309,6 @@ export function PartForm({
               <li key={ph.id} className="relative">
                 <input type="hidden" name="photo" value={ph.id} />
                 {ph.src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={ph.src}
                     alt={i === 0 ? "Foto de capa do anúncio" : `Foto ${i + 1} do anúncio`}

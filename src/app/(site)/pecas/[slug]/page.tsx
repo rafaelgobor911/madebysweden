@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { Suspense } from "react";
 
 import { MemberImage } from "@/components/account/photo";
+import { JsonLd } from "@/components/json-ld";
 import { ReportLink } from "@/components/forum/post-tools";
 import { SubmitButton } from "@/components/forum/submit";
 import { Avatar, Breadcrumbs, Callout, GarageBadge, Label, Photo } from "@/components/mbs/bits";
@@ -27,6 +28,7 @@ import {
   whatsappLink,
 } from "@/lib/parts/rules";
 import { countPartView, listingContact } from "@/lib/parts/write";
+import { breadcrumbJsonLd, partJsonLd } from "@/lib/seo/json-ld";
 
 import { partStatusAction } from "../actions";
 
@@ -98,17 +100,19 @@ async function Part({ params, searchParams }: PageProps<"/pecas/[slug]">) {
   after(() => countPartView(db(), part.id));
   const plate = part.fits[0]?.name ?? "Peça";
   const [cover, ...more] = part.photos;
+  const crumbs = [
+    { label: "Peças e acessórios", href: "/pecas" },
+    { label: part.category.name, href: `/pecas?categoria=${part.category.id}` },
+    { label: part.title },
+  ];
+  const isPublic = active || part.status === "sold";
 
   return (
     <>
+      {isPublic && <JsonLd data={partJsonLd(part)} />}
+      {isPublic && <JsonLd data={breadcrumbJsonLd(crumbs)} />}
       <Wrap className="grid gap-4 pt-8">
-        <Breadcrumbs
-          items={[
-            { label: "Peças e acessórios", href: "/pecas" },
-            { label: part.category.name, href: `/pecas?categoria=${part.category.id}` },
-            { label: part.title },
-          ]}
-        />
+        <Breadcrumbs items={crumbs} />
         {sp.denuncia === "enviada" && (
           <Callout tone="success" title="Denúncia enviada. Obrigado!">
             A equipe vai olhar.

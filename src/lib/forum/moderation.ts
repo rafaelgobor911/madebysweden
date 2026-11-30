@@ -9,10 +9,10 @@ import "server-only";
 import type postgres from "postgres";
 
 import { formatDate } from "@/lib/content/format";
-
-import { excerpt } from "./body";
 import { partPath } from "@/lib/parts/rules";
 
+import { excerpt } from "./body";
+import { LEVELS } from "./levels";
 import { topicPath } from "./paths";
 import { type ForumActor, isForumStaff } from "./rules";
 import {
@@ -882,6 +882,25 @@ export async function setReviewFirstPosts(sql: Sql, mod: Moderator, n: number) {
   await audit(sql, mod.actor, "moderation.settings", "app_settings", "forum_review_first_posts", {
     value,
   });
+}
+
+/** Parts classifieds: days an ad stays up and the level needed to sell. */
+export async function setPartSettings(
+  sql: Sql,
+  mod: Moderator,
+  input: { days: number; minLevel: number },
+) {
+  const days = Math.max(7, Math.min(180, Math.round(input.days) || 60));
+  const minLevel = Math.max(0, Math.min(LEVELS.length - 1, Math.round(input.minLevel) || 0));
+  for (const [key, value] of [
+    ["parts_days", days],
+    ["parts_min_level", minLevel],
+  ] as const) {
+    await sql`
+      insert into mbs.app_settings (key, value, updated_at) values (${key}, ${sql.json(value)}, now())
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  await audit(sql, mod.actor, "moderation.settings", "app_settings", "parts", { days, minLevel });
 }
 
 /** Area where new members must introduce themselves first ('' = anywhere, D-100). */

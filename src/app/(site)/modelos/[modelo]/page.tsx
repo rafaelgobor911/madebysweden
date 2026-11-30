@@ -6,11 +6,12 @@ import { Suspense } from "react";
 import { Breadcrumbs, EmptyState, MoreLink, SectionHeading } from "@/components/mbs/bits";
 import { TopicRow } from "@/components/mbs/forum";
 import { Section, Wrap } from "@/components/mbs/layout";
-import { CarCard, CarRow } from "@/components/mbs/market";
+import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
 import { StoryCard } from "@/components/mbs/story";
 import { getModel, listPosts, modelIds } from "@/lib/content/queries";
 import { cars } from "@/lib/sample/community";
 import { categoriesForModel, listTopics } from "@/lib/forum/queries";
+import { listParts } from "@/lib/parts/queries";
 import { bmvLinks } from "@/lib/site";
 import { BODY_LABELS, type BodyType } from "@/lib/taxonomy/types";
 
@@ -156,6 +157,18 @@ async function ModelHub({ params }: PageProps<"/modelos/[modelo]">) {
         </Suspense>
       </Section>
 
+      <Section labelledBy="h-pecas">
+        <Suspense
+          fallback={
+            <h2 id="h-pecas" className="text-title">
+              Peças para o {model.name}
+            </h2>
+          }
+        >
+          <ModelParts id={model.id} name={model.name} />
+        </Suspense>
+      </Section>
+
       {model.inBmv && (
         <Section labelledBy="h-bmv">
           <SectionHeading
@@ -175,6 +188,42 @@ async function ModelHub({ params }: PageProps<"/modelos/[modelo]">) {
             <MoreLink href={bmvLinks.sell}>Anunciar meu Volvo</MoreLink>
           </div>
         </Section>
+      )}
+    </>
+  );
+}
+
+/** Parts and accessories that fit the model (plan 4.7). */
+async function ModelParts({ id, name }: { id: string; name: string }) {
+  const { items, total } = await listParts({ modelId: id, pageSize: 4 });
+  return (
+    <>
+      <SectionHeading
+        id="h-pecas"
+        title={`Peças para o ${name}`}
+        action={
+          total > items.length
+            ? { label: `Ver as ${total} peças`, href: `/pecas?modelo=${id}` }
+            : undefined
+        }
+      />
+      {items.length > 0 ? (
+        <ul>
+          {items.map((p) => (
+            <PartCard key={p.id} part={p} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">
+          Nenhuma peça anunciada para o {name} agora.{" "}
+          <Link
+            href="/pecas/anunciar"
+            className="font-bold text-foreground underline underline-offset-4"
+          >
+            Anuncie a sua
+          </Link>
+          .
+        </p>
       )}
     </>
   );

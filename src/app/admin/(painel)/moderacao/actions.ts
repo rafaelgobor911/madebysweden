@@ -18,6 +18,7 @@ import {
   type SanctionKind,
   sanctionMember,
   setFirstPostArea,
+  setPartSettings,
   setReviewFirstPosts,
 } from "@/lib/forum/moderation";
 import { ForumError } from "@/lib/forum/write";
@@ -70,14 +71,19 @@ export async function contentAction(form: FormData) {
     return run(form, () => dismissReports(db(), mod, t), "Denúncias arquivadas.");
   if (t.kind === "profile") back(form, "erro", "Ação inválida para perfil.");
   const content = t as { kind: "topic" | "post" | "listing"; id: string };
+  const ad = content.kind === "listing";
+  const noun = ad ? "Anúncio" : "Post";
+  const owner = ad ? "O vendedor foi avisado." : "O autor foi avisado.";
   if (op === "approve")
-    return run(form, () => approveContent(db(), mod, content), "Post aprovado.");
+    return run(form, () => approveContent(db(), mod, content), `${noun} aprovado.`);
   if (op === "restore")
-    return run(form, () => restoreContent(db(), mod, content), "Post restaurado.");
+    return run(form, () => restoreContent(db(), mod, content), `${noun} restaurado.`);
   return run(
     form,
     () => hideContent(db(), mod, content, str(form, "reason", 500)),
-    op === "reject" ? "Post recusado. O autor foi avisado." : "Post ocultado. O autor foi avisado.",
+    op === "reject"
+      ? `${noun} recusado. ${owner}`
+      : `${noun} ${ad ? "removido" : "ocultado"}. ${owner}`,
   );
 }
 
@@ -133,6 +139,19 @@ export async function domainAction(form: FormData) {
     form,
     () => addBlockedDomain(db(), mod, str(form, "domain", 253), str(form, "note", 200) || null),
     "Domínio bloqueado.",
+  );
+}
+
+export async function partsSettingAction(form: FormData) {
+  const mod = await moderator();
+  return run(
+    form,
+    () =>
+      setPartSettings(db(), mod, {
+        days: Number(str(form, "days", 4)),
+        minLevel: Number(str(form, "level", 2)),
+      }),
+    "Configuração dos classificados salva.",
   );
 }
 

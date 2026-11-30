@@ -1,4 +1,4 @@
-import { largest } from "@/lib/media/url";
+import { largest, mediaUrl } from "@/lib/media/url";
 import { pathFor, type Post } from "@/lib/content/queries";
 import { absoluteUrl, site } from "@/lib/site";
 
@@ -93,5 +93,59 @@ export function forumTopicJsonLd(topic: {
       datePublished: p.createdAt.toISOString(),
       text: p.text.slice(0, 2000),
     })),
+  };
+}
+
+const ITEM_CONDITION = {
+  new: "https://schema.org/NewCondition",
+  used: "https://schema.org/UsedCondition",
+  refurbished: "https://schema.org/RefurbishedCondition",
+} as const;
+
+/** A part ad (schema.org Product with an Offer when the price is set, plan 4.9). */
+export function partJsonLd(part: {
+  title: string;
+  path: string;
+  description: string;
+  condition: keyof typeof ITEM_CONDITION;
+  priceCents: number | null;
+  partNumber: string | null;
+  status: string;
+  category: { name: string };
+  photos: { variants: { path: string; w: number; format: string }[] }[];
+  seller: { handle: string };
+}) {
+  const images = part.photos
+    .map((ph) => ph.variants.filter((v) => v.format === "webp").sort((a, b) => b.w - a.w)[0])
+    .filter((v) => v !== undefined)
+    .map((v) => toAbsolute(mediaUrl(v.path)));
+  const url = absoluteUrl(part.path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: part.title,
+    description: part.description.slice(0, 5000),
+    url,
+    category: part.category.name,
+    mpn: part.partNumber ?? undefined,
+    itemCondition: ITEM_CONDITION[part.condition],
+    image: images.length ? images : undefined,
+    offers:
+      part.priceCents === null
+        ? undefined
+        : {
+            "@type": "Offer",
+            url,
+            price: (part.priceCents / 100).toFixed(2),
+            priceCurrency: "BRL",
+            availability:
+              part.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+            itemCondition: ITEM_CONDITION[part.condition],
+            seller: {
+              "@type": "Person",
+              name: part.seller.handle,
+              url: absoluteUrl(`/u/${part.seller.handle}`),
+            },
+          },
   };
 }

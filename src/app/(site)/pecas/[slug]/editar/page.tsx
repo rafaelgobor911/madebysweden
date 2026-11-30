@@ -60,7 +60,12 @@ async function EditPart({ params }: PageProps<"/pecas/[slug]/editar">) {
             title: part.title,
             categoryId: part.category.id,
             condition: part.condition,
-            price: part.priceCents === null ? "" : String(part.priceCents / 100).replace(".", ","),
+            price:
+              part.priceCents === null
+                ? ""
+                : (part.priceCents / 100).toLocaleString("pt-BR", {
+                    minimumFractionDigits: part.priceCents % 100 ? 2 : 0,
+                  }),
             negotiable: part.priceCents === null,
             partNumber: part.partNumber ?? "",
             city: part.city,

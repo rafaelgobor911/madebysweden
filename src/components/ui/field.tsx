@@ -12,7 +12,7 @@ export function Field({
   className,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   hint?: string;
   error?: string;
   className?: string;
