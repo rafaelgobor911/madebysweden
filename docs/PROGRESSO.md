@@ -8,8 +8,8 @@
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
-| 6    | Moderação, antispam e reputação                   | entregue, aguardando aprovação (branch `phase-6`)               |
-| 7    | Classificados de peças e integração com o BMV     | —                                                               |
+| 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
+| 7    | Classificados de peças e integração com o BMV     | em andamento (branch `phase-7`)                                 |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
 | 9    | Pré-lançamento e lançamento                       | —                                                               |
 
@@ -220,3 +220,8 @@
 
 - Chaves do Turnstile no staging e na produção (passo a passo em `STAGING.md`).
 - Dividir e mesclar tópicos e prefixos de tópico (plano 4.5) ficam para depois do lançamento, se fizerem falta.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: os nomes dos níveis ficam para depois (provisórios); a aprovação de membros novos é de um post, a apresentação (D-100); dados do responsável nos textos legais: Rafael Gobor, e-mail falecom@madebysweden.com.br, encarregado o próprio Rafa, foro de Curitiba (PR) (D-101).
+- [x] Fase 6 aprovada pelo Rafa, com merge na `main`.
