@@ -249,3 +249,8 @@
     outline: 3px solid var(--ring);
   }
 }
+
+/* Cookie banner sent by the server: hidden before paint once the visitor chose (D-108). */
+[data-consent="set"] [data-consent-banner="initial"] {
+  display: none;
+}

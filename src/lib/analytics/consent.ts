@@ -12,6 +12,16 @@ export const CONSENT_STORAGE_KEY = "mbs-consent";
 const CHANGE_EVENT = "mbs:consent-change";
 const OPEN_EVENT = "mbs:consent-open";
 
+/**
+ * Inline script that runs before the first paint (site layout): a visitor who
+ * already chose gets data-consent="set" on <html>, and the CSS hides the banner
+ * the server sent. The banner is in the HTML from the start (no late paint, no
+ * LCP penalty) and never flashes for returning visitors.
+ */
+export const CONSENT_PREPAINT = `try{var c=JSON.parse(localStorage.getItem(${JSON.stringify(
+  CONSENT_STORAGE_KEY,
+)})||"null");if(c&&c.v===${JSON.stringify(CONSENT_VERSION)}&&typeof c.analytics==="boolean")document.documentElement.setAttribute("data-consent","set")}catch(e){}`;
+
 export interface ConsentChoice {
   /** Measurement (Google Analytics). */
   analytics: boolean;

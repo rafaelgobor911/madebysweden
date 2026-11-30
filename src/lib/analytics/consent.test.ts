@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CONSENT_VERSION, consentSignals, parseConsent, serializeConsent } from "./consent";
+import {
+  CONSENT_PREPAINT,
+  CONSENT_STORAGE_KEY,
+  CONSENT_VERSION,
+  consentSignals,
+  parseConsent,
+  serializeConsent,
+} from "./consent";
 import { isUntrackedPath } from "./gtag";
 
 describe("cookie consent", () => {
@@ -32,5 +39,21 @@ describe("cookie consent", () => {
     expect(isUntrackedPath("/conta/confirmar")).toBe(true);
     expect(isUntrackedPath("/forum")).toBe(false);
     expect(isUntrackedPath(null)).toBe(false);
+  });
+
+  it("pre-paint script marks <html> only for a valid stored choice", () => {
+    const run = (stored: string | null) => {
+      const attrs: Record<string, string> = {};
+      const localStorage = { getItem: (k: string) => (k === CONSENT_STORAGE_KEY ? stored : null) };
+      const document = {
+        documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) },
+      };
+      new Function("localStorage", "document", CONSENT_PREPAINT)(localStorage, document);
+      return attrs["data-consent"];
+    };
+    expect(run(serializeConsent({ analytics: false }))).toBe("set");
+    expect(run(null)).toBeUndefined();
+    expect(run(JSON.stringify({ v: "0:old", analytics: true }))).toBeUndefined();
+    expect(run("{broken")).toBeUndefined();
   });
 });

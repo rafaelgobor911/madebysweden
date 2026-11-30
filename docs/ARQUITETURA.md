@@ -496,6 +496,6 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 
 **Desempenho.** Páginas de conteúdo pré-renderizadas com cache (`"use cache"`); fórum e anúncios com casca estática e dados em streaming. O editor do fórum carrega sob demanda (`forum/lazy-editor.tsx`). Componentes de cliente não importam módulos que levem a validação de variáveis ao navegador (`mbs/callout.tsx` separado de `mbs/bits.tsx`). Ícones em `src/app/icon.tsx` e `apple-icon.tsx`.
 
-**Medição.** `src/lib/analytics/consent.ts` (escolha no navegador, versão, sinais do Consent Mode) e `gtag.ts` (carrega o gtag.js só depois de permitido; painel e link de confirmação nunca). `components/analytics/analytics.tsx`: aviso e botão "Preferências de cookies" no rodapé, montados só com `NEXT_PUBLIC_GA_MEASUREMENT_ID`. Search Console por DNS ou por `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
+**Medição.** `src/lib/analytics/consent.ts` (escolha no navegador, versão, sinais do Consent Mode) e `gtag.ts` (carrega o gtag.js só depois de permitido; painel e link de confirmação nunca). `components/analytics/analytics.tsx`: aviso e botão "Preferências de cookies" no rodapé, montados só com `NEXT_PUBLIC_GA_MEASUREMENT_ID`. O aviso vem no HTML do servidor; `CONSENT_PREPAINT` (script inline no layout do site) marca `<html data-consent="set">` antes da pintura e o CSS o esconde para quem já escolheu. Search Console por DNS ou por `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
 
 **E-mail.** SPF, DKIM e DMARC no DNS da Hostinger (D-112; passo a passo em `STAGING.md`).
