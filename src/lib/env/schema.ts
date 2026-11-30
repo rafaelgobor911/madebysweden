@@ -102,6 +102,13 @@ export const serverEnvSchema = z.object({
    * Works only with NEXT_PUBLIC_DEMO_MODE on and outside Vercel production.
    */
   ADMIN_TEST_LOGIN_EMAIL: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
+  /**
+   * Buy My Volvo's Supabase project (REST API, anon key): cars for sale on the home page
+   * and model hubs (D-102). The anon key is the public one the BMV site already ships.
+   * In production it is the same project as the MBS (D-05); on staging, BMV's production.
+   */
+  BMV_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  BMV_SUPABASE_ANON_KEY: optionalString,
   /** When set, the whole site asks for this password (Basic Auth): staging until launch (D-12). */
   STAGING_PASSWORD: optionalString,
   /** Set by Vercel: "production", "preview" or "development". */

@@ -19,12 +19,12 @@ import {
 import { PostFrame, PostMeta, TopicRow } from "@/components/mbs/forum";
 import { PageHeader, Section } from "@/components/mbs/layout";
 import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
+import type { BmvCar } from "@/lib/bmv/cars";
 import { ShareButtons } from "@/components/mbs/share";
 import { StoryCard, StoryListItem, StoryRow } from "@/components/mbs/story";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
-import { cars } from "@/lib/sample/community";
 import { listPosts } from "@/lib/content/queries";
 import type { TopicListItem } from "@/lib/forum/queries";
 import type { PartSummary } from "@/lib/parts/queries";
@@ -424,7 +424,7 @@ export default async function StyleGuidePage() {
           </Demo>
           <Demo title="Carro do Buy My Volvo">
             <CarRow>
-              <CarCard car={cars[0]!} />
+              <CarCard car={EXAMPLE_CAR} />
             </CarRow>
           </Demo>
         </div>
@@ -542,6 +542,20 @@ export default async function StyleGuidePage() {
 }
 
 const EXAMPLE_NOW = new Date("2026-11-28T12:00:00-03:00");
+
+/** A Buy My Volvo card as the adapter returns it (fictitious; the real ones come from the BMV). */
+const EXAMPLE_CAR: BmvCar = {
+  id: "exemplo",
+  title: "Volvo XC60 T8 Inscription",
+  years: "2019/2020",
+  km: "61.000 km",
+  price: "R$ 219.900",
+  place: "Campinas/SP",
+  modelId: "xc60",
+  modelName: "XC60",
+  url: "https://buymyvolvo.com.br/volvo/xc60",
+  photo: null,
+};
 
 const EXAMPLE_PART: PartSummary = {
   id: "exemplo-peca",

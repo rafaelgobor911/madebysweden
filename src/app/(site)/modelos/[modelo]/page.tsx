@@ -3,16 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Breadcrumbs, EmptyState, MoreLink, SectionHeading } from "@/components/mbs/bits";
+import { Breadcrumbs, EmptyState, SectionHeading } from "@/components/mbs/bits";
 import { TopicRow } from "@/components/mbs/forum";
 import { Section, Wrap } from "@/components/mbs/layout";
-import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
+import { BmvCars } from "@/components/mbs/bmv-cars";
+import { PartCard } from "@/components/mbs/market";
 import { StoryCard } from "@/components/mbs/story";
 import { getModel, listPosts, modelIds } from "@/lib/content/queries";
-import { cars } from "@/lib/sample/community";
 import { categoriesForModel, listTopics } from "@/lib/forum/queries";
 import { listParts } from "@/lib/parts/queries";
-import { bmvLinks } from "@/lib/site";
 import { BODY_LABELS, type BodyType } from "@/lib/taxonomy/types";
 
 export function generateStaticParams() {
@@ -48,8 +47,6 @@ async function ModelHub({ params }: PageProps<"/modelos/[modelo]">) {
   const model = await getModel((await params).modelo);
   if (!model) notFound();
   const related = (await listPosts({ modelId: model.id, pageSize: 6 })).items;
-  // Buy My Volvo listings are still samples (Phase 7).
-  const modelCars = cars.filter((c) => c.plate === model.name);
   const body = model.bodyTypes.map((b) => BODY_LABELS[b as BodyType] ?? b).join(", ");
 
   return (
@@ -171,22 +168,10 @@ async function ModelHub({ params }: PageProps<"/modelos/[modelo]">) {
 
       {model.inBmv && (
         <Section labelledBy="h-bmv">
-          <SectionHeading
-            id="h-bmv"
-            title={`${model.name} à venda no Buy My Volvo`}
-            aside={<span className="text-meta text-muted-foreground">Exemplos fictícios</span>}
-          />
-          {modelCars.length > 0 && (
-            <CarRow>
-              {modelCars.map((c) => (
-                <CarCard key={c.title} car={c} />
-              ))}
-            </CarRow>
-          )}
-          <div className="flex flex-wrap gap-x-8">
-            <MoreLink href={bmvLinks.model(model.id)}>Ver todos os {model.name} à venda</MoreLink>
-            <MoreLink href={bmvLinks.sell}>Anunciar meu Volvo</MoreLink>
-          </div>
+          <SectionHeading id="h-bmv" title={`${model.name} à venda no Buy My Volvo`} />
+          <Suspense fallback={<div className="min-h-80" />}>
+            <BmvCars model={{ id: model.id, name: model.name }} />
+          </Suspense>
         </Section>
       )}
     </>

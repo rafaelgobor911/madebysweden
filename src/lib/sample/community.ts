@@ -1,31 +1,4 @@
-/** Phase 1 sample BMV cars and model hub (fictitious except taxonomy). */
-
-export const cars = [
-  {
-    title: "Volvo XC60 T8 Inscription",
-    year: "2020",
-    km: "61.000 km",
-    price: "R$ 219.900",
-    place: "Campinas/SP",
-    plate: "XC60",
-  },
-  {
-    title: "Volvo XC40 T4 Momentum",
-    year: "2021",
-    km: "38.000 km",
-    price: "R$ 164.900",
-    place: "Curitiba/PR",
-    plate: "XC40",
-  },
-  {
-    title: "Volvo V40 T4 Dynamic",
-    year: "2017",
-    km: "74.000 km",
-    price: "R$ 89.900",
-    place: "Belo Horizonte/MG",
-    plate: "V40",
-  },
-];
+/** Phase 1 sample model hub (fictitious except taxonomy), used by the seed. */
 
 /** Model hub: generations and engines come from Buy My Volvo's taxonomy (src/lib/taxonomy/data.ts). */
 export const models = {

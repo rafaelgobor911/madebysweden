@@ -4,14 +4,13 @@ import { Suspense } from "react";
 import { AdSlot, Label, MoreLink, SectionHeading } from "@/components/mbs/bits";
 import { TopicRow } from "@/components/mbs/forum";
 import { Section, Wrap } from "@/components/mbs/layout";
-import { CarCard, CarRow } from "@/components/mbs/market";
+import { BmvCars } from "@/components/mbs/bmv-cars";
 import { StoryCard, StoryLead, StoryRow } from "@/components/mbs/story";
 import { JsonLd } from "@/components/json-ld";
 import { adsEnabled, getHomeHighlight, listPosts, pathFor } from "@/lib/content/queries";
-import { cars } from "@/lib/sample/community";
 import { listTopics } from "@/lib/forum/queries";
 import { organizationJsonLd } from "@/lib/seo/json-ld";
-import { bmvLinks, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
 export default async function HomePage() {
   const highlight = await getHomeHighlight();
@@ -77,17 +76,10 @@ export default async function HomePage() {
       </Section>
 
       <Section labelledBy="h-bmv">
-        <SectionHeading
-          id="h-bmv"
-          title="À venda no Buy My Volvo"
-          aside={<span className="text-meta text-muted-foreground">Exemplos fictícios</span>}
-        />
-        <CarRow>
-          {cars.map((c) => (
-            <CarCard key={c.title} car={c} />
-          ))}
-        </CarRow>
-        <MoreLink href={bmvLinks.home}>Ver todos os carros à venda</MoreLink>
+        <SectionHeading id="h-bmv" title="À venda no Buy My Volvo" />
+        <Suspense fallback={<div className="min-h-80" />}>
+          <BmvCars />
+        </Suspense>
       </Section>
 
       <section aria-labelledby="h-insta" className="bg-pine text-on-pine">
