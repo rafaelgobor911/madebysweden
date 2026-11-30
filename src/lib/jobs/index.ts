@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/env/server";
 import { sendNotifications } from "@/lib/forum/notifications";
 import { cleanForumPhotos } from "@/lib/forum/photos";
 import { mediaStorage } from "@/lib/media/storage";
+import { reportErrors } from "@/lib/monitoring/report-job";
 import { expireParts } from "@/lib/parts/write";
 import { readDeps, translateDeps } from "@/lib/releases/deps";
 import { readReleases } from "@/lib/releases/ingest";
@@ -35,4 +36,16 @@ export const JOBS: Record<string, Job> = {
     );
   },
   "clean-forum-photos": (sql, options) => cleanForumPhotos(sql, mediaStorage(), options),
+  "report-errors": (sql, options) => {
+    const mail = accountMail();
+    return reportErrors(
+      sql,
+      {
+        send: (tx, message) => sendEmail(tx, message, mail),
+        recipients: serverEnv().ADMIN_EMAILS,
+        siteUrl: site.url,
+      },
+      options,
+    );
+  },
 };

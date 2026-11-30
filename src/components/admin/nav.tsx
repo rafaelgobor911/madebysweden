@@ -13,6 +13,7 @@ const ITEMS: { href: string; label: string; area: Area }[] = [
   { href: "/admin/moderacao", label: "Moderação", area: "moderation" },
   { href: "/admin/usuarios", label: "Pessoas e papéis", area: "users" },
   { href: "/admin/configuracoes", label: "Configurações", area: "settings" },
+  { href: "/admin/erros", label: "Erros", area: "settings" },
 ];
 
 /** Panel navigation: a column on desktop, a scrolling row on phones. Items follow the role. */

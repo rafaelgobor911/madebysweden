@@ -125,6 +125,8 @@ export const serverEnvSchema = z.object({
    */
   BMV_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
   BMV_SUPABASE_ANON_KEY: optionalString,
+  /** "true": the public site shows the maintenance page (503); the panel stays open (Phase 9). */
+  MAINTENANCE_MODE: flag("false"),
   /** When set, the whole site asks for this password (Basic Auth): staging until launch (D-12). */
   STAGING_PASSWORD: optionalString,
   /** Set by Vercel: "production", "preview" or "development". */
