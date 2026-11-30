@@ -13,6 +13,7 @@ import { getModel, listPosts, modelIds } from "@/lib/content/queries";
 import { categoriesForModel, listTopics } from "@/lib/forum/queries";
 import { listParts } from "@/lib/parts/queries";
 import { BODY_LABELS, type BodyType } from "@/lib/taxonomy/types";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
   return modelIds();
@@ -26,7 +27,7 @@ export async function generateMetadata({
     ? {
         title: `Volvo ${model.name}`,
         description: model.intro ?? `Notícias, discussões e carros à venda do Volvo ${model.name}.`,
-        alternates: { canonical: `/modelos/${model.id}` },
+        alternates: alternatesFor(`/modelos/${model.id}`),
       }
     : {};
 }

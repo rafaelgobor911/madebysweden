@@ -42,7 +42,8 @@ import { introMessage } from "@/lib/forum/standing";
 import { publicEnv } from "@/lib/env/public";
 import { turnstileEnabled } from "@/lib/security/turnstile";
 import { countView } from "@/lib/forum/write";
-import { forumTopicJsonLd } from "@/lib/seo/json-ld";
+import { breadcrumbJsonLd, forumTopicJsonLd } from "@/lib/seo/json-ld";
+import { alternatesFor, openGraphFor } from "@/lib/seo/metadata";
 
 export async function generateMetadata({
   params,
@@ -53,8 +54,8 @@ export async function generateMetadata({
   return {
     title: topic.title,
     description: excerpt(topic.bodyText, 160),
-    alternates: { canonical: topic.path },
-    openGraph: { type: "article", title: topic.title, url: topic.path },
+    alternates: alternatesFor(topic.path),
+    openGraph: openGraphFor({ type: "article", title: topic.title, url: topic.path }),
   };
 }
 
@@ -145,6 +146,7 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
           posts: topic.posts.map((p) => ({ ...p, text: bodyToText(p.body) })),
         })}
       />
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <Wrap as="header" className="grid gap-4 pt-8 pb-6">
         <Breadcrumbs items={crumbs} />
         <div className="flex flex-wrap items-center gap-2">

@@ -20,6 +20,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { BodyDoc } from "@/lib/content/body";
 import { downscale, UPLOAD_MAX_BYTES } from "@/lib/media/downscale";
 
+import { clearDraft } from "./draft";
+
 /** Image uploaded by the member: the page renders it from `mediaId`; `src` is the preview here. */
 const ImageNode = Node.create({
   name: "image",
@@ -87,15 +89,6 @@ function readDraft(key: string | undefined): BodyDoc | null {
     return parsed.doc?.type === "doc" && !isEmpty(parsed.doc) ? parsed.doc : null;
   } catch {
     return null;
-  }
-}
-
-export function clearDraft(key: string | undefined) {
-  if (!key) return;
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    // storage blocked: nothing to clear
   }
 }
 

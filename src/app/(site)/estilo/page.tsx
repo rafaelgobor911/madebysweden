@@ -29,7 +29,8 @@ import { listPosts } from "@/lib/content/queries";
 import type { TopicListItem } from "@/lib/forum/queries";
 import type { PartSummary } from "@/lib/parts/queries";
 
-export const metadata: Metadata = { title: "Guia de estilo" };
+// Fictitious examples: out of search engines.
+export const metadata: Metadata = { title: "Guia de estilo", robots: { index: false } };
 
 const COLORS = [
   {

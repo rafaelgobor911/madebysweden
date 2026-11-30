@@ -7,7 +7,7 @@ export const cookies: LegalText = {
   description: "Os cookies e o armazenamento no navegador que o Made by Sweden usa, e para quê.",
   body: doc(
     p(
-      "Cookies são pequenos arquivos que o site guarda no seu navegador. Hoje o Made by Sweden usa só o necessário para funcionar. Não há cookies de publicidade nem de estatísticas.",
+      "Cookies são pequenos arquivos que o site guarda no seu navegador. O Made by Sweden usa os necessários para funcionar e, só se você permitir, cookies de estatística do Google Analytics. Não há cookies de publicidade.",
     ),
 
     h2("1. Necessários"),
@@ -20,13 +20,17 @@ export const cookies: LegalText = {
     h2("2. Guardado no seu navegador"),
     ul([
       "Tema claro ou escuro, se você escolher um.",
+      "A sua escolha sobre as estatísticas (permitir ou recusar), para não perguntar de novo.",
       "Rascunhos do que você está escrevendo no fórum, até você enviar (apagados em 30 dias).",
     ]),
     p("Isso fica só no seu aparelho e não é enviado ao site."),
 
-    h2("3. Estatísticas, no futuro"),
+    h2("3. Estatísticas (só com o seu consentimento)"),
     p(
-      "Se o site passar a medir audiência, isso só acontecerá com o seu consentimento, pedido num aviso próprio, e esta página será atualizada.",
+      "Com a sua permissão, o site carrega o Google Analytics para contar visitas e saber quais páginas são mais lidas. Ele grava os cookies _ga e _ga_<código>, que duram até 2 anos, e envia ao Google o endereço da página, o navegador, o aparelho e uma localização aproximada. O Google Analytics não recebe seu nome, e-mail nem perfil, e não é usado para publicidade.",
+    ),
+    p(
+      'Antes da sua escolha, nada disso é carregado. O painel da equipe e os links de confirmação de e-mail nunca carregam as estatísticas. Para mudar de ideia, use "Preferências de cookies" no rodapé: ao recusar, os cookies do Google Analytics são apagados.',
     ),
 
     h2("4. Como apagar"),

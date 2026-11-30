@@ -1,6 +1,8 @@
+import { Analytics } from "@/components/analytics/analytics";
 import { DemoBanner } from "@/components/site/demo-banner";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { publicEnv } from "@/lib/env/public";
 
 /** Chrome of the public site. Exploration pages (/direcoes) bring their own. */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -12,6 +14,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         {children}
       </main>
       <SiteFooter />
+      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+        <Analytics gaId={publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      )}
     </>
   );
 }

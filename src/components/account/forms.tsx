@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import type { AccountFormState } from "@/app/(site)/conta/actions";
-import { Callout } from "@/components/mbs/bits";
+import { Callout } from "@/components/mbs/callout";
 import { Honeypot } from "@/components/security/honeypot";
 import { Turnstile } from "@/components/security/turnstile";
 import { Button } from "@/components/ui/button";

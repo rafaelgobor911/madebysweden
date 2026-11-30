@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { CookiePreferencesButton } from "@/components/analytics/analytics";
+import { publicEnv } from "@/lib/env/public";
 import { bmvLinks, footerNav, site } from "@/lib/site";
 
 import { Wordmark } from "./wordmark";
@@ -37,6 +39,11 @@ export function SiteFooter() {
                   Buy My Volvo: Volvo à venda
                 </a>
               </li>
+              {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+                <li>
+                  <CookiePreferencesButton className={`${linkClass} cursor-pointer`} />
+                </li>
+              )}
             </ul>
           </nav>
           <p className="max-w-3xl text-meta" data-testid="independence-notice">

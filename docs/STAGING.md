@@ -195,3 +195,45 @@ No build, a Vercel aplica a migration e cria os anúncios de peças de exemplo (
 Sem elas, a home e os hubs mostram só os links "Ver carros no Buy My Volvo" e "Anunciar meu Volvo".
 
 **Para testar os classificados:** em **Peças**, filtre por modelo e abra um anúncio (sem entrar, o contato fica escondido). Com uma conta nova: apresente-se no fórum, aprove a apresentação no painel e anuncie uma peça com foto; depois, em **Minha conta → Meus anúncios**, marque como vendido, renove ou exclua. No painel, **Moderação** mostra o anúncio retido por 3 denúncias, e **Moderação → Bloqueios** tem a configuração "Quem pode anunciar" e "Dias no ar".
+
+## Fase 8: estatísticas, Search Console e e-mail do domínio
+
+Nada disto é obrigatório no staging; tudo vale para o lançamento.
+
+### Google Analytics 4 (estatísticas, só com consentimento)
+
+1. Em analytics.google.com → **Administrador** → **Criar** → **Propriedade**: nome "Made by Sweden", fuso "Brasil (São Paulo)", moeda "Real brasileiro".
+2. **Fluxos de dados** → **Web**: endereço `https://madebysweden.com.br`, nome "Site".
+3. Copie o **ID da métricas** (começa com `G-`) para a Vercel, só em **Production**:
+
+| Variável                        | O que colocar    |
+| ------------------------------- | ---------------- |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | o ID `G-XXXXXXX` |
+
+Com ela, o site mostra o aviso de cookies e só carrega o Google depois que a pessoa permite. Evite ligar em **Preview**: as visitas de teste entrariam nas estatísticas (se quiser ver o aviso no staging, crie uma propriedade separada só para testes).
+
+### Google Search Console
+
+1. Em search.google.com/search-console → **Adicionar propriedade** → **Domínio**: `madebysweden.com.br`.
+2. O Google mostra um registro **TXT**: crie-o no DNS da Hostinger (hPanel → **Domínios** → madebysweden.com.br → **DNS / Nameservers**) e clique em **Verificar**. Esse jeito cobre `www` e o domínio sem `www` de uma vez.
+3. Depois do lançamento (indexação ligada), em **Sitemaps**, envie `https://madebysweden.com.br/sitemap.xml`.
+
+Alternativa sem DNS: propriedade do tipo **Prefixo do URL** com a verificação **Tag HTML**; copie só o valor de `content` para a variável `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` (Production) e me avise para publicar.
+
+### SPF, DKIM e DMARC (e-mails do site sem cair no spam)
+
+Os e-mails de cadastro, senha e notificações saem pela Hostinger. No hPanel → **E-mails** → madebysweden.com.br, a Hostinger mostra os registros certos para a sua conta (em **Conectar domínio** ou **Configurações de DNS**) e, como o DNS está na própria Hostinger, costuma oferecer **configurar automaticamente**. Confira que existam:
+
+| Tipo  | Nome                         | Valor                                                                       |
+| ----- | ---------------------------- | --------------------------------------------------------------------------- |
+| TXT   | `@`                          | `v=spf1 include:_spf.mail.hostinger.com ~all`                               |
+| CNAME | `hostingermail-a._domainkey` | o valor que o hPanel mostrar (termina em `dkim.mail.hostinger.com`)         |
+| CNAME | `hostingermail-b._domainkey` | idem                                                                        |
+| CNAME | `hostingermail-c._domainkey` | idem                                                                        |
+| TXT   | `_dmarc`                     | `v=DMARC1; p=none; rua=mailto:falecom@madebysweden.com.br; adkim=r; aspf=r` |
+
+- **Um único registro SPF:** se já houver um `v=spf1`, junte os `include:` num registro só, em vez de criar outro.
+- **DMARC:** comece com `p=none` (só observa e manda relatórios). Depois de 2 a 4 semanas sem falhas nos relatórios, troque para `p=quarantine`.
+- **Para conferir:** peça uma troca de senha no site para um endereço do Gmail, abra o e-mail → **⋮** → **Mostrar original**: SPF, DKIM e DMARC devem aparecer como **PASS**. Ou use o endereço de teste do mail-tester.com.
+
+Fontes: [Hostinger: registros DNS do e-mail](https://www.hostinger.com/support/email/hostinger-email-dns-records), [Hostinger: configurar o domínio manualmente](https://www.hostinger.com/support/8671319-set-up-a-domain-for-hostinger-email-manually/) e [Hostinger: registro DMARC](https://www.hostinger.com/support/8412851-how-to-add-a-dmarc-record-for-hostinger-email/).

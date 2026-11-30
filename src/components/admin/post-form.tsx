@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { useActionState, useRef, useState, useTransition } from "react";
 
-import { Callout } from "@/components/mbs/bits";
+import { Callout } from "@/components/mbs/callout";
 import { Button } from "@/components/ui/button";
 import { FIELD, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import type { PostFormState } from "@/app/admin/(painel)/posts/actions";

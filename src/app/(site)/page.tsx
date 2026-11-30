@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -11,6 +12,9 @@ import { adsEnabled, getHomeHighlight, listPosts, pathFor } from "@/lib/content/
 import { listTopics } from "@/lib/forum/queries";
 import { organizationJsonLd } from "@/lib/seo/json-ld";
 import { site } from "@/lib/site";
+import { alternatesFor } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = { alternates: alternatesFor("/") };
 
 export default async function HomePage() {
   const highlight = await getHomeHighlight();

@@ -487,3 +487,15 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Carros do BMV (D-102).** `src/lib/bmv/cars.ts` é o contrato: a consulta PostgREST (só colunas liberadas para `anon`), o formato de uma linha (Zod) e a conversão em cartão, no mesmo formato do BMV (título, anos, km, preço, local, foto de 640/1600 px, link para `/anuncio/<slug>`). `src/lib/bmv/client.ts` busca com `"use cache"` (15 minutos; falha, 1 minuto) e devolve `null` sem configuração ou com erro. `components/mbs/bmv-cars.tsx` desenha os carros ou os links. Testes: `cars.test.ts` (exemplo em `tests/fixtures/bmv/`) e `contract.test.ts` (ao vivo, com as variáveis).
 
 **Código.** `src/lib/parts/{rules,queries,write}.ts`, `src/components/parts/part-form.tsx`, `src/app/(site)/pecas/` (lista, anúncio, anunciar, editar, fotos, actions), `src/app/(site)/conta/anuncios/`, `src/lib/bmv/`, `scripts/data/check-bmv-taxonomy.ts`.
+
+## 23. Fase 8: SEO técnico, desempenho, acessibilidade e medição
+
+**Auditoria.** `scripts/audit/lighthouse.ts` (`npm run audit:lighthouse`) roda o Lighthouse no celular (Moto G Power simulado, rede e CPU limitadas) 3 vezes em 9 páginas e guarda a mediana. Rode contra `npm run build` + `npm start` com `NEXT_PUBLIC_ALLOW_INDEXING=true`. Resultado da Fase 8 em `docs/AUDITORIA-FASE-8.md`.
+
+**SEO.** Canônico em todas as páginas públicas (`alternatesFor`), Open Graph com imagem padrão (`openGraphFor`, `src/app/opengraph-image.tsx`), dados estruturados (Organization na home, NewsArticle/Article, DiscussionForumPosting e BreadcrumbList nos tópicos, Product/Offer nos anúncios), sitemap e robots. Metadados de páginas dinâmicas: streaming para pessoas, `<head>` para robôs (lista do Next em `html-bots`).
+
+**Desempenho.** Páginas de conteúdo pré-renderizadas com cache (`"use cache"`); fórum e anúncios com casca estática e dados em streaming. O editor do fórum carrega sob demanda (`forum/lazy-editor.tsx`). Componentes de cliente não importam módulos que levem a validação de variáveis ao navegador (`mbs/callout.tsx` separado de `mbs/bits.tsx`). Ícones em `src/app/icon.tsx` e `apple-icon.tsx`.
+
+**Medição.** `src/lib/analytics/consent.ts` (escolha no navegador, versão, sinais do Consent Mode) e `gtag.ts` (carrega o gtag.js só depois de permitido; painel e link de confirmação nunca). `components/analytics/analytics.tsx`: aviso e botão "Preferências de cookies" no rodapé, montados só com `NEXT_PUBLIC_GA_MEASUREMENT_ID`. Search Console por DNS ou por `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
+
+**E-mail.** SPF, DKIM e DMARC no DNS da Hostinger (D-112; passo a passo em `STAGING.md`).

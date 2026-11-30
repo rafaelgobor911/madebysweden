@@ -17,6 +17,7 @@ const good = {
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
   TURNSTILE_SECRET_KEY: "secret-key",
   LEGAL_CONTROLLER_DOCUMENT: "CNPJ 00.000.000/0001-00",
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-TESTE12345",
   BMV_SUPABASE_URL: "https://example.supabase.co",
   BMV_SUPABASE_ANON_KEY: "anon-key",
 };

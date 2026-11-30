@@ -14,7 +14,7 @@ import { termos } from "./termos";
 export type { LegalText };
 
 /** The cookie policy is informational (nobody accepts it): its own date. */
-const COOKIES_VERSION = "2026-11-29";
+const COOKIES_VERSION = "2026-11-30";
 
 export const LEGAL_TEXTS = { termos, privacidade, "regras-do-forum": regras, cookies } as const;
 

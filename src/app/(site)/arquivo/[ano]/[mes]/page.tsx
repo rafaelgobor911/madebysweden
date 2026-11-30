@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/mbs/bits";
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { PostList } from "@/components/mbs/story-list";
 import { MONTHS } from "@/lib/content/format";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
   return [{ ano: "2026", mes: "11" }];
@@ -23,7 +24,12 @@ export async function generateMetadata({
 }: PageProps<"/arquivo/[ano]/[mes]">): Promise<Metadata> {
   const { ano, mes } = await params;
   const p = parse(ano, mes);
-  return p ? { title: `Arquivo de ${MONTHS[p.month - 1]} de ${p.year}` } : {};
+  return p
+    ? {
+        title: `Arquivo de ${MONTHS[p.month - 1]} de ${p.year}`,
+        alternates: alternatesFor(`/arquivo/${p.year}/${String(p.month).padStart(2, "0")}`),
+      }
+    : {};
 }
 
 export default async function ArchiveMonthPage({

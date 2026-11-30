@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 
 import type { PartFormState } from "@/app/(site)/pecas/actions";
-import { Callout } from "@/components/mbs/bits";
+import { Callout } from "@/components/mbs/callout";
 import { Honeypot } from "@/components/security/honeypot";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";

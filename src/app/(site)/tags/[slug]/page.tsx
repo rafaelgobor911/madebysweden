@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/mbs/bits";
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { PostList } from "@/components/mbs/story-list";
 import { getTag } from "@/lib/content/queries";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
   return [{ slug: "erad" }];
@@ -12,7 +13,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/tags/[slug]">): Promise<Metadata> {
   const tag = await getTag((await params).slug);
-  return tag ? { title: `#${tag.name}`, alternates: { canonical: `/tags/${tag.slug}` } } : {};
+  return tag ? { title: `#${tag.name}`, alternates: alternatesFor(`/tags/${tag.slug}`) } : {};
 }
 
 export default async function TagPage({ params, searchParams }: PageProps<"/tags/[slug]">) {

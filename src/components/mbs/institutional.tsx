@@ -4,6 +4,7 @@ import { getPost } from "@/lib/content/queries";
 
 import { Body } from "./body";
 import { PageHeader, Wrap } from "./layout";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 /** Institutional page edited in the admin panel (posts of type "page"). */
 export async function InstitutionalPage({ slug }: { slug: string }) {
@@ -21,5 +22,5 @@ export async function InstitutionalPage({ slug }: { slug: string }) {
 
 export async function institutionalMetadata(slug: string) {
   const page = await getPost("page", slug);
-  return page ? { title: page.seoTitle || page.title, alternates: { canonical: `/${slug}` } } : {};
+  return page ? { title: page.seoTitle || page.title, alternates: alternatesFor(`/${slug}`) } : {};
 }

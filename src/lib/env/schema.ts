@@ -60,6 +60,22 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_DEMO_MODE: flag("false"),
   /** Cloudflare Turnstile (anti-robot check at sign-up and on a first post). Off without it. */
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
+  /** Google Analytics 4 (G-XXXXXXX): loads only after the visitor's consent. Off without it. */
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^G-[A-Z0-9]{4,}$/, "use the GA4 measurement id (G-XXXXXXX)")
+      .optional(),
+  ),
+  /** Google Search Console: the content of the HTML tag verification (meta google-site-verification). */
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{10,100}$/)
+      .optional(),
+  ),
 });
 
 const optionalString = z.preprocess(blankToUndefined, z.string().min(1).optional());
