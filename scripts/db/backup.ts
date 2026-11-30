@@ -1,0 +1,336 @@
+/**
+ * Backups (Phase 9, plan 5: "backups automáticos de banco e uploads, com
+ * restauração testada"). Only what is MBS's: the `mbs` schema (never `public`,
+ * which is Buy My Volvo's) and the `mbs-media` bucket.
+ *
+ *   npm run db:backup -- <dir>             dump + media + manifest → <dir>/mbs-backup-<date>.tar.gz.enc
+ *   npm run db:restore -- <file.enc> [--replace] [--media] [--to-production]
+ *
+ * The file is encrypted with BACKUP_PASSPHRASE (AES-256, openssl, PBKDF2): the
+ * repository is public and so are its Actions artifacts. Restoring needs the same
+ * passphrase. A restore drops and recreates the `mbs` schema only with --replace,
+ * and on the production project only with --to-production as well.
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { createClient } from "@supabase/supabase-js";
+
+import { connect, isSharedProduction, loadLocalEnv, type Sql } from "./lib";
+
+const BUCKET = "mbs-media";
+const LOCAL_MEDIA_DIR = path.join(process.cwd(), ".data", "media");
+
+function run(cmd: string, args: string[], env: Record<string, string> = {}): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, {
+      stdio: ["ignore", "inherit", "pipe"],
+      env: { ...process.env, ...env },
+    });
+    let stderr = "";
+    child.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0
+        ? resolve()
+        : reject(new Error(`${cmd} failed (${code}): ${stderr.trim().slice(-600)}`)),
+    );
+  });
+}
+
+/** Row count of every table in the `mbs` schema (manifest and restore check). */
+export async function tableCounts(sql: Sql): Promise<Record<string, number>> {
+  const tables = await sql<{ name: string }[]>`
+    select table_name as name from information_schema.tables
+    where table_schema = 'mbs' and table_type = 'BASE TABLE' order by table_name`;
+  const counts: Record<string, number> = {};
+  for (const { name } of tables) {
+    const [row] = await sql.unsafe(`select count(*)::int as n from mbs."${name}"`);
+    counts[name] = Number(row!.n);
+  }
+  return counts;
+}
+
+/** pg_dump of the `mbs` schema only (custom format, with the grants RLS needs). */
+export const dumpDatabase = (url: string, file: string) =>
+  run("pg_dump", ["--format=custom", "--schema=mbs", "--no-owner", `--file=${file}`, url]);
+
+export async function restoreDatabase(url: string, file: string, options: { replace: boolean }) {
+  const sql = connect(url);
+  try {
+    const [{ exists } = { exists: false }] = await sql<{ exists: boolean }[]>`
+      select exists (select 1 from pg_namespace where nspname = 'mbs') as exists`;
+    if (exists && !options.replace) {
+      throw new Error(
+        "The database already has the mbs schema: pass --replace to drop it and restore.",
+      );
+    }
+    if (exists) await sql.unsafe("drop schema mbs cascade");
+    // The extensions the schema uses (already there on Supabase; a new project or database needs them).
+    await sql.unsafe("create schema if not exists extensions");
+    await sql.unsafe("create extension if not exists unaccent with schema extensions");
+    await sql.unsafe("create extension if not exists pg_trgm with schema extensions");
+  } finally {
+    await sql.end();
+  }
+  await run("pg_restore", ["--no-owner", "--exit-on-error", `--dbname=${url}`, file]);
+}
+
+/** Copies every media file into dir: from Supabase Storage when configured, else .data/media. */
+export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
+  await mkdir(dir, { recursive: true });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) {
+    const exists = await stat(localDir).then(
+      () => true,
+      () => false,
+    );
+    if (exists) await cp(localDir, dir, { recursive: true });
+    return { source: "local" as const, ...(await dirStats(dir)) };
+  }
+  const storage = createClient(url, key, { auth: { persistSession: false } }).storage.from(BUCKET);
+  const walk = async (prefix: string): Promise<string[]> => {
+    const files: string[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await storage.list(prefix, { limit: 1000, offset });
+      if (error) throw error;
+      for (const item of data) {
+        const full = prefix ? `${prefix}/${item.name}` : item.name;
+        if (item.id === null) files.push(...(await walk(full)));
+        else files.push(full);
+      }
+      if (data.length < 1000) break;
+    }
+    return files;
+  };
+  const files = await walk("");
+  for (let i = 0; i < files.length; i += 4) {
+    await Promise.all(
+      files.slice(i, i + 4).map(async (file) => {
+        const { data, error } = await storage.download(file);
+        if (error) throw error;
+        const target = path.join(dir, file);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, Buffer.from(await data.arrayBuffer()));
+      }),
+    );
+  }
+  return { source: "supabase" as const, ...(await dirStats(dir)) };
+}
+
+/** Uploads the media of a restored backup (files that already exist are kept). */
+export async function restoreMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const files = await listFiles(dir);
+  if (!url || !key) {
+    await cp(dir, localDir, { recursive: true, force: false });
+    return files.length;
+  }
+  const storage = createClient(url, key, { auth: { persistSession: false } }).storage.from(BUCKET);
+  for (const file of files) {
+    const body = await readFile(path.join(dir, file));
+    const contentType = file.endsWith(".avif") ? "image/avif" : "image/webp";
+    const { error } = await storage.upload(file, body, { contentType, upsert: false });
+    if (error && !/exists/i.test(error.message)) throw error;
+  }
+  return files.length;
+}
+
+async function listFiles(dir: string, base = ""): Promise<string[]> {
+  const entries = await readdir(path.join(dir, base), { withFileTypes: true }).catch(() => []);
+  const out: string[] = [];
+  for (const e of entries) {
+    const rel = base ? `${base}/${e.name}` : e.name;
+    if (e.isDirectory()) out.push(...(await listFiles(dir, rel)));
+    else out.push(rel);
+  }
+  return out;
+}
+
+async function dirStats(dir: string) {
+  const files = await listFiles(dir);
+  let bytes = 0;
+  for (const f of files) bytes += (await stat(path.join(dir, f))).size;
+  return { files: files.length, bytes };
+}
+
+const passphrase = () => {
+  const value = process.env.BACKUP_PASSPHRASE ?? "";
+  if (value.length < 20)
+    throw new Error("BACKUP_PASSPHRASE is missing or too short (20+ characters).");
+  return value;
+};
+
+/** tar + gzip + AES-256 (openssl, PBKDF2). The passphrase goes by environment, never on the command line. */
+export async function seal(dir: string, file: string) {
+  const tarFile = `${file}.tar.gz`;
+  await run("tar", ["-czf", tarFile, "-C", dir, "."]);
+  await run(
+    "openssl",
+    [
+      "enc",
+      "-aes-256-cbc",
+      "-pbkdf2",
+      "-iter",
+      "200000",
+      "-salt",
+      "-in",
+      tarFile,
+      "-out",
+      file,
+      "-pass",
+      "env:BACKUP_PASSPHRASE",
+    ],
+    { BACKUP_PASSPHRASE: passphrase() },
+  );
+  await rm(tarFile);
+}
+
+export async function unseal(file: string, dir: string) {
+  await mkdir(dir, { recursive: true });
+  const tarFile = path.join(dir, "..", `${path.basename(file)}.tar.gz`);
+  await run(
+    "openssl",
+    [
+      "enc",
+      "-d",
+      "-aes-256-cbc",
+      "-pbkdf2",
+      "-iter",
+      "200000",
+      "-in",
+      file,
+      "-out",
+      tarFile,
+      "-pass",
+      "env:BACKUP_PASSPHRASE",
+    ],
+    { BACKUP_PASSPHRASE: passphrase() },
+  );
+  await run("tar", ["-xzf", tarFile, "-C", dir]);
+  await rm(tarFile);
+}
+
+export interface Manifest {
+  createdAt: string;
+  database: { file: string; sha256: string; tables: Record<string, number> };
+  media: { source: "supabase" | "local"; files: number; bytes: number };
+}
+
+export async function backup(
+  url: string,
+  outDir: string,
+  log = console.log,
+  options: { mediaDir?: string } = {},
+): Promise<string> {
+  passphrase();
+  const work = await mkdtemp(path.join(tmpdir(), "mbs-backup-"));
+  try {
+    const dump = path.join(work, "mbs.dump");
+    await dumpDatabase(url, dump);
+    const sql = connect(url);
+    const tables = await tableCounts(sql).finally(() => sql.end());
+    const media = await collectMedia(path.join(work, "media"), options.mediaDir);
+    const manifest: Manifest = {
+      createdAt: new Date().toISOString(),
+      database: {
+        file: "mbs.dump",
+        sha256: createHash("sha256")
+          .update(await readFile(dump))
+          .digest("hex"),
+        tables,
+      },
+      media,
+    };
+    await writeFile(path.join(work, "manifest.json"), JSON.stringify(manifest, null, 2));
+    await mkdir(outDir, { recursive: true });
+    const stamp = manifest.createdAt.slice(0, 16).replace(/[:T]/g, "-");
+    const file = path.join(outDir, `mbs-backup-${stamp}.tar.gz.enc`);
+    await seal(work, file);
+    const rows = Object.values(tables).reduce((a, b) => a + b, 0);
+    log(
+      `• backup: ${Object.keys(tables).length} tables, ${rows} rows, ${media.files} media files → ${file}`,
+    );
+    return file;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+export async function restore(
+  url: string,
+  file: string,
+  options: { replace: boolean; media: boolean; mediaDir?: string },
+  log = console.log,
+) {
+  const work = await mkdtemp(path.join(tmpdir(), "mbs-restore-"));
+  try {
+    const dir = path.join(work, "backup");
+    await unseal(file, dir);
+    const manifest = JSON.parse(
+      await readFile(path.join(dir, "manifest.json"), "utf8"),
+    ) as Manifest;
+    const dump = path.join(dir, manifest.database.file);
+    const sha = createHash("sha256")
+      .update(await readFile(dump))
+      .digest("hex");
+    if (sha !== manifest.database.sha256)
+      throw new Error("The dump does not match the manifest (corrupted file).");
+    await restoreDatabase(url, dump, { replace: options.replace });
+    const sql = connect(url);
+    const tables = await tableCounts(sql).finally(() => sql.end());
+    const differ = Object.entries(manifest.database.tables).filter(([t, n]) => tables[t] !== n);
+    if (differ.length) {
+      throw new Error(
+        `Restored counts differ: ${differ.map(([t, n]) => `${t} ${tables[t]}/${n}`).join(", ")}`,
+      );
+    }
+    const media = options.media ? await restoreMedia(path.join(dir, "media"), options.mediaDir) : 0;
+    log(
+      `• restore: backup of ${manifest.createdAt}, ${Object.keys(tables).length} tables match the manifest` +
+        (options.media ? `, ${media} media files` : " (media not restored: pass --media)"),
+    );
+    return manifest;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  loadLocalEnv();
+  const [command, target, ...flags] = process.argv.slice(2);
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("DATABASE_URL is not set.");
+  if (command === "backup") {
+    await backup(url, target ?? "backups");
+  } else if (command === "restore" && target) {
+    const sql = connect(url);
+    const production = await isSharedProduction(sql).finally(() => sql.end());
+    if (production && !flags.includes("--to-production")) {
+      throw new Error(
+        "DATABASE_URL is the production project: pass --to-production to restore there.",
+      );
+    }
+    await restore(url, target, {
+      replace: flags.includes("--replace"),
+      media: flags.includes("--media"),
+    });
+  } else {
+    console.error(
+      "Usage: npm run db:backup -- <dir> | npm run db:restore -- <file.enc> [--replace] [--media] [--to-production]",
+    );
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1]?.endsWith("backup.ts")) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

@@ -20,6 +20,8 @@
     "db:status": "tsx scripts/db/cli.ts status",
     "db:migrate": "tsx scripts/db/cli.ts migrate",
     "db:bootstrap": "tsx scripts/db/cli.ts bootstrap",
+    "db:backup": "tsx scripts/db/backup.ts backup",
+    "db:restore": "tsx scripts/db/backup.ts restore",
     "db:seed": "tsx scripts/db/cli.ts seed",
     "db:setup": "tsx scripts/db/cli.ts setup",
     "db:reset": "tsx scripts/db/cli.ts reset",
