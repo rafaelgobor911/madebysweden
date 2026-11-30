@@ -36,22 +36,18 @@ export interface Permissions {
   links: boolean;
   /** images per post */
   maxImages: number;
-  /** classified ads of parts (Phase 7) */
-  sellParts: boolean;
 }
 
-/** What each level may do. The team has no limits. */
+/**
+ * What each level may do in the forum; the team has no limits. Selling parts
+ * follows the panel setting instead (D-104: any approved member by default).
+ */
 export function permissionsFor(level: number, staff = false): Permissions {
-  if (staff) return { links: true, maxImages: 10, sellParts: true };
-  return {
-    links: level >= 1,
-    maxImages: level >= 1 ? 10 : 2,
-    sellParts: level >= 2,
-  };
+  if (staff) return { links: true, maxImages: 10 };
+  return { links: level >= 1, maxImages: level >= 1 ? 10 : 2 };
 }
 
 /** Where each permission opens, for the messages. */
 export const UNLOCKS = {
   links: LEVELS[1]!,
-  sellParts: LEVELS[2]!,
 } as const;

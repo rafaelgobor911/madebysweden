@@ -69,7 +69,7 @@ async function screen(tx: Tx, staff: boolean, input: PartInput, photos: number) 
   const verdict = judgeContent(
     { text: input.description, title: input.title, doc, images: 0 },
     await spamLists(tx),
-    { links: true, maxImages: PART_LIMITS.photos, sellParts: true },
+    { links: true, maxImages: PART_LIMITS.photos },
     siteHosts(),
   );
   if (verdict.refuse) throw new PartError(verdict.refuse);

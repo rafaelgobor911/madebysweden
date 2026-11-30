@@ -295,6 +295,7 @@
 
 - [x] Unidade: erros (sem dados pessoais, agrupamento, notFound e redirecionamentos ignorados), modo manutenção, consentimento.
 - [x] Integração: bootstrap num banco novo (estrutura completa, nada fictício, segunda execução sem efeito, edições do painel preservadas); backup do banco de testes restaurado num banco novo (todas as tabelas, permissões e fotos); erros agrupados e resumo por e-mail com intervalo.
+- [x] Integração (pergunta do Rafa): o que um membro comum aprovado pode e não pode fazer (fórum todo menos Avisos; nunca o post dos outros nem as ferramentas e o painel da equipe; anunciar peças; links externos a partir de Amaciando).
 - [x] E2E: `/api/health`, rodapé, página de erros do painel com axe.
 
 ### Pendências (para o lançamento, com o OK do Rafa)

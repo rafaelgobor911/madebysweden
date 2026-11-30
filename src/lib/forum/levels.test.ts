@@ -13,10 +13,9 @@ describe("levels", () => {
   });
 
   it("unlocks links at level 1 and selling parts at level 2; the team has no limits", () => {
-    expect(permissionsFor(0)).toEqual({ links: false, maxImages: 2, sellParts: false });
-    expect(permissionsFor(1)).toMatchObject({ links: true, sellParts: false });
-    expect(permissionsFor(2).sellParts).toBe(true);
-    expect(permissionsFor(0, true)).toEqual({ links: true, maxImages: 10, sellParts: true });
+    expect(permissionsFor(0)).toEqual({ links: false, maxImages: 2 });
+    expect(permissionsFor(1)).toEqual({ links: true, maxImages: 10 });
+    expect(permissionsFor(0, true)).toEqual({ links: true, maxImages: 10 });
     expect(UNLOCKS.links.level).toBe(1);
   });
 });
