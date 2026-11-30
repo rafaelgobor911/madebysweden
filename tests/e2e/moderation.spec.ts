@@ -67,7 +67,19 @@ test.describe("moderação (escritas só no desktop)", () => {
     const queue = admin.getByRole("region", { name: /Aguardando aprovação/ });
     const reports = admin.getByRole("region", { name: /Denúncias abertas/ });
     await expect(queue.getByText("Renda extra para donos de Volvo")).toBeVisible();
-    await expect(reports.getByText(/fora do ar até a decisão/)).toBeVisible();
+    // the reply selling parts in a technical topic, held by 3 reports (the seed's held ad is another item)
+    await expect(
+      reports
+        .getByRole("listitem")
+        .filter({ hasText: "pecas.baratas" })
+        .getByText(/fora do ar até a decisão/),
+    ).toBeVisible();
+    await expect(
+      reports
+        .getByRole("listitem")
+        .filter({ hasText: "Kit faróis full LED" })
+        .getByText(/fora do ar até a decisão/),
+    ).toBeVisible();
 
     // 1. The newcomer's introduction is fine: approve it, and it shows in the area.
     const carla = queue.getByRole("listitem").filter({ hasText: "carla.v40" });
@@ -84,7 +96,7 @@ test.describe("moderação (escritas só no desktop)", () => {
     await page.goto("/forum/t/s60-t5-2012-dando-trancos-na-troca-de-marcha-1031");
     await expect(page.getByText(/Pergunta boba/)).toHaveCount(0);
 
-    // 3. The ad held by three reports: refuse it.
+    // 3. The selling reply held by three reports: refuse it.
     const ad = admin
       .getByRole("region", { name: /Denúncias abertas/ })
       .getByRole("listitem")
