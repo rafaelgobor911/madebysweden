@@ -14,6 +14,7 @@ import type { MemberPhoto } from "@/lib/members/garage";
 
 import { levelFor } from "./levels";
 import { articlePath, topicNumber, topicPath } from "./paths";
+import { type ForumActor, isForumStaff } from "./rules";
 
 export type TopicKind = "discussion" | "question" | "project" | "event";
 
@@ -39,6 +40,8 @@ export interface ForumAuthor {
   reputation: number;
   /** level name (levels.ts) */
   level: string;
+  /** a team account (moderator, editor, admin): shows "Equipe" instead of the level */
+  team: boolean;
 }
 
 export interface SectionWithCategories {
@@ -288,7 +291,7 @@ async function authors(tx: Tx, ids: string[]): Promise<Map<string, ForumAuthor>>
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Map();
   const rows = await tx<Row[]>`
-    select p.id, p.handle, p.display_name, p.created_at, p.reputation,
+    select p.id, p.handle, p.display_name, p.created_at, p.reputation, p.role,
       (select row_to_json(ph) from (select id, variants, width, height, alt, vehicle_id as "vehicleId"
          from mbs.member_photos where id = p.avatar_photo_id) ph) as avatar,
       (select concat_ws(' ', m.name, g.version, g.year) from mbs.garage_vehicles g
@@ -306,6 +309,7 @@ async function authors(tx: Tx, ids: string[]): Promise<Map<string, ForumAuthor>>
         since: r.created_at as Date,
         reputation: Number(r.reputation ?? 0),
         level: levelFor(Number(r.reputation ?? 0)).name,
+        team: isForumStaff(r.role as ForumActor["role"]),
       },
     ]),
   );

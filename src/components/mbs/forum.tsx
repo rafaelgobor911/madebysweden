@@ -147,10 +147,14 @@ export function PostAuthor({ author }: { author: ForumAuthor | null }) {
           {author.handle}
         </Link>
         {author.car && <GarageBadge car={author.car} />}
-        <p className="text-[0.8125rem] font-semibold">
-          <span className="sr-only">Nível: </span>
-          {author.level}
-        </p>
+        {author.team ? (
+          <p className="text-[0.8125rem] font-semibold text-primary">Equipe</p>
+        ) : (
+          <p className="text-[0.8125rem] font-semibold">
+            <span className="sr-only">Nível: </span>
+            {author.level}
+          </p>
+        )}
         <p className="text-[0.8125rem] text-muted-foreground">
           desde{" "}
           {new Intl.DateTimeFormat("pt-BR", {

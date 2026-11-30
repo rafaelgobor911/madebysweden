@@ -4,6 +4,7 @@
  *   migrate  apply pending migrations (what production runs)
  *   seed     fictitious data (local and staging only)
  *   setup    migrate + seed
+ *   bootstrap  production structure, nothing fictitious (idempotent, Phase 9)
  *   reset    local only: drop schema mbs, migrate and seed again
  *
  * Vercel build step (vercel.json → npm run build:vercel):
@@ -13,6 +14,7 @@
  *                    without blocked terms (before Phase 6), the moderation scenario.
  *                    Anything else: no-op.
  */
+import { bootstrap } from "./bootstrap";
 import {
   connect,
   isLocalUrl,
@@ -88,9 +90,12 @@ async function main() {
       }
       if (sections > 0 && terms > 0 && used)
         console.log(`• staging already has ${posts} posts: seed skipped`);
+      // Phase 9: the production structure on top (welcome topics, institutional pages), idempotent.
+      await bootstrap(sql);
       return;
     }
     await seed(sql);
+    await bootstrap(sql);
     return;
   }
   const sql = db();
@@ -106,6 +111,9 @@ async function main() {
     }
     case "migrate":
       await migrate(sql);
+      break;
+    case "bootstrap":
+      await bootstrap(sql);
       break;
     case "seed":
       await guardSeed();
@@ -123,7 +131,7 @@ async function main() {
       break;
     default:
       console.error(
-        "Usage: npm run db:<status|migrate|seed|setup|reset> (or cli.ts prepare-staging)",
+        "Usage: npm run db:<status|migrate|bootstrap|seed|setup|reset> (or cli.ts prepare-staging)",
       );
       process.exitCode = 1;
   }

@@ -7,141 +7,9 @@ import { ensureArticleTopic } from "../../src/lib/forum/articles";
 
 import type postgres from "postgres";
 
+import { FORUM_CATEGORIES, FORUM_SECTIONS } from "./structure";
+
 type Tx = postgres.TransactionSql;
-
-const SECTIONS = [
-  {
-    id: "comunidade",
-    name: "Comunidade",
-    description: "Para se apresentar, contar histórias e combinar encontros.",
-  },
-  {
-    id: "modelos",
-    name: "Experiência por modelo",
-    description: "Como é ter cada Volvo no dia a dia, separado por família.",
-  },
-  {
-    id: "tecnico",
-    name: "Técnico por motor e plataforma",
-    description: "Manutenção, defeitos e soluções, separados pela mecânica.",
-  },
-  {
-    id: "projetos",
-    name: "Customização e projetos",
-    description: "Modificações e diários de projeto.",
-  },
-  { id: "sobre", name: "Sobre o site", description: "Avisos da equipe e sugestões." },
-];
-
-/** [section, slug, name, description, models, staffOnly] */
-const CATEGORIES: [string, string, string, string | null, string[], boolean?][] = [
-  [
-    "comunidade",
-    "apresentacoes",
-    "Apresentações",
-    "Chegou agora? Conte quem você é e qual é o seu Volvo.",
-    [],
-  ],
-  [
-    "comunidade",
-    "dia-a-dia-e-viagens",
-    "Dia a dia e viagens",
-    "Histórias de estrada, consumo, viagens longas.",
-    [],
-  ],
-  [
-    "comunidade",
-    "encontros-e-eventos",
-    "Encontros e eventos",
-    "Encontros, passeios e eventos pelo Brasil.",
-    [],
-  ],
-  ["comunidade", "geral", "Geral", "O que não se encaixa nas outras áreas.", []],
-  [
-    "comunidade",
-    "noticias-e-materias",
-    "Notícias e matérias",
-    "Cada notícia, matéria e guia do site ganha um tópico aqui: os comentários ficam no fórum.",
-    [],
-    true,
-  ],
-  [
-    "modelos",
-    "classicos-amazon-pv-p1800",
-    "Amazon, PV, P1800, 140 e 164",
-    "Clássicos",
-    ["amazon", "pv", "p1800", "140", "164"],
-  ],
-  ["modelos", "240-260", "240 e 260", "Clássicos", ["240", "260"]],
-  ["modelos", "700-900", "740, 760, 940 e 960", "Clássicos", ["740", "760", "940", "960"]],
-  [
-    "modelos",
-    "850-s70-v70-c70",
-    "850, S70, V70 e C70 (1ª geração)",
-    "Clássicos",
-    ["850", "s70", "v70", "c70"],
-  ],
-  [
-    "modelos",
-    "s40-v40-v50-c30-c70",
-    "S40, V40 perua, V50, C30 e C70 (2ª geração)",
-    "Linha 2000–2018",
-    ["s40", "v40", "v50", "c30", "c70"],
-  ],
-  [
-    "modelos",
-    "s60-v70-xc70-s80",
-    "S60, V70, XC70 e S80",
-    "Linha 2000–2018",
-    ["s60", "v70", "xc70", "s80"],
-  ],
-  ["modelos", "xc60-1", "XC60 1ª geração (2009–2017)", "Linha 2000–2018", ["xc60"]],
-  ["modelos", "xc90-1", "XC90 1ª geração (2003–2014)", "Linha 2000–2018", ["xc90"]],
-  [
-    "modelos",
-    "v40-v40-cc",
-    "V40 e V40 Cross Country (2013–2019)",
-    "Linha 2000–2018",
-    ["v40", "v40-cc"],
-  ],
-  ["modelos", "xc40", "XC40", "Linha atual", ["xc40"]],
-  ["modelos", "xc60-2", "XC60 (desde 2018)", "Linha atual", ["xc60"]],
-  ["modelos", "xc90-2", "XC90 (desde 2015)", "Linha atual", ["xc90"]],
-  ["modelos", "s60-v60-s90", "S60, V60 e S90", "Linha atual", ["s60", "v60", "s90"]],
-  ["modelos", "ex30", "EX30", "Elétricos", ["ex30"]],
-  [
-    "modelos",
-    "ex40-ec40-ex90-es90",
-    "EX40, EC40, EX90 e ES90",
-    "Elétricos (inclui XC40 e C40 Recharge elétricos)",
-    ["ex40", "ec40", "c40", "ex90", "es90"],
-  ],
-  ["tecnico", "tecnico-classicos", "Clássicos", "Redblock e a mecânica dos clássicos.", []],
-  [
-    "tecnico",
-    "4-cilindros-era-ford",
-    "4 cilindros da era Ford",
-    "2.0 Duratec (B4204S3) do C30, S40 e V50; 1.6 turbo de 180 cv (B4164T) e 2.0 turbo de 240 cv (B4204T7) da linha 2011–2015, com o câmbio Powershift de dupla embreagem (MPS6).",
-    [],
-  ],
-  ["tecnico", "5-e-6-cilindros", "5 e 6 cilindros", null, []],
-  ["tecnico", "drive-e", "Drive-E (4 cilindros)", null, []],
-  ["tecnico", "hibridos-t8", "Híbridos (T8)", "Motor elétrico, bateria, ERAD e recarga.", []],
-  ["tecnico", "eletricos", "Elétricos", "Bateria, recarga e software dos elétricos.", []],
-  ["tecnico", "cambio-e-tracao", "Câmbio e tração", "Geartronic, Powershift, AWD.", []],
-  ["tecnico", "eletrica-e-eletronica", "Elétrica e eletrônica", null, []],
-  ["tecnico", "suspensao-freios-rodas", "Suspensão, freios e rodas", null, []],
-  ["projetos", "customizacao", "Customização", null, []],
-  [
-    "projetos",
-    "diarios-de-projeto",
-    "Diários de projeto",
-    "Restaurações e projetos contados passo a passo.",
-    [],
-  ],
-  ["sobre", "avisos", "Avisos", "Comunicados da equipe.", [], true],
-  ["sobre", "sugestoes", "Sugestões", "Ideias para o site.", []],
-];
 
 /** Sample members of the Phase 1 threads, with the car next to their name. */
 const MEMBERS = [
@@ -190,14 +58,17 @@ const MEMBERS = [
 const at = (iso: string) => new Date(iso);
 
 export async function seedForum(tx: Tx) {
-  for (const [i, s] of SECTIONS.entries()) {
+  for (const [i, s] of FORUM_SECTIONS.entries()) {
     await tx`insert into mbs.forum_sections (id, name, description, sort_order) values (${s.id}, ${s.name}, ${s.description}, ${i})`;
   }
   const models = new Set(
     (await tx<{ id: string }[]>`select id from mbs.vehicle_models`).map((m) => m.id),
   );
   const category = new Map<string, string>();
-  for (const [i, [section, slug, name, description, ids, staffOnly]] of CATEGORIES.entries()) {
+  for (const [
+    i,
+    [section, slug, name, description, ids, staffOnly],
+  ] of FORUM_CATEGORIES.entries()) {
     const [row] = await tx<{ id: string }[]>`
       insert into mbs.forum_categories (section_id, slug, name, description, model_ids, staff_only, sort_order)
       values (${section}, ${slug}, ${name}, ${description}, ${ids.filter((id) => models.has(id))}, ${staffOnly ?? false}, ${i})

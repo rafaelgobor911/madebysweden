@@ -601,6 +601,7 @@ const EXAMPLE_AUTHOR = {
   since: new Date("2025-01-12T12:00:00-03:00"),
   reputation: 9,
   level: "Amaciando",
+  team: false,
 };
 
 /** Static examples for the style guide (the forum itself reads the database). */

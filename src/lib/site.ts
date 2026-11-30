@@ -35,8 +35,10 @@ export const footerNav = [
   { label: "Regras do fórum", href: "/regras-do-forum" },
   { label: "Privacidade", href: "/privacidade" },
   { label: "Termos de uso", href: "/termos" },
-  { label: "Guia de estilo", href: "/estilo" },
-] as const;
+  { label: "Cookies", href: "/cookies" },
+  // The style guide shows fictitious examples: linked only on local and staging.
+  ...(publicEnv.NEXT_PUBLIC_DEMO_MODE ? [{ label: "Guia de estilo", href: "/estilo" }] : []),
+];
 
 /** Buy My Volvo pages linked from MBS (model ids are shared, D-09). */
 export const bmvLinks = {
