@@ -9,8 +9,8 @@
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
-| 7    | Classificados de peças e integração com o BMV     | entregue em 30/11/2026, aguardando aprovação (branch `phase-7`) |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
+| 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | em andamento (branch `phase-8`)                                 |
 | 9    | Pré-lançamento e lançamento                       | —                                                               |
 
 ## Fase 0 (branch `phase-0`)
@@ -248,4 +248,9 @@
 ### Pendências
 
 - Variáveis do BMV (`BMV_SUPABASE_URL`, `BMV_SUPABASE_ANON_KEY`) e `LEGAL_CONTROLLER_DOCUMENT` na Vercel (passo a passo em `STAGING.md`). Sem as do BMV, o staging mostra só os links para o Buy My Volvo.
-- Conta única entre os dois domínios (entrar no MBS já logado no BMV) e o menu do ecossistema no BMV dependem de mudanças no BMV (O-03, D-05): só com autorização.
+- Conta única entre os dois domínios (entrar no MBS já logado no BMV) depende de mudança no BMV (D-05, D-107): só com autorização.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: "quem pode anunciar" fica em qualquer membro com a apresentação aprovada (D-104, confirmada); a apresentação aprovada libera o fórum (D-100, confirmada); o CPF fica nos textos legais (D-101); o menu do ecossistema mora no MBS e o BMV não muda (D-107). As variáveis da Vercel ficam para quando o Rafa tiver acesso.
+- [x] Fase 7 aprovada pelo Rafa, com merge na `main`.
