@@ -57,8 +57,8 @@ async function run(form: FormData, fn: () => Promise<unknown>, ok: string): Prom
 function target(form: FormData) {
   const kind = str(form, "kind");
   const id = str(form, "id");
-  if (!["topic", "post", "profile"].includes(kind) || !UUID.test(id)) return null;
-  return { kind: kind as "topic" | "post" | "profile", id };
+  if (!["topic", "post", "profile", "listing"].includes(kind) || !UUID.test(id)) return null;
+  return { kind: kind as "topic" | "post" | "profile" | "listing", id };
 }
 
 export async function contentAction(form: FormData) {
@@ -69,7 +69,7 @@ export async function contentAction(form: FormData) {
   if (op === "dismiss")
     return run(form, () => dismissReports(db(), mod, t), "Denúncias arquivadas.");
   if (t.kind === "profile") back(form, "erro", "Ação inválida para perfil.");
-  const content = t as { kind: "topic" | "post"; id: string };
+  const content = t as { kind: "topic" | "post" | "listing"; id: string };
   if (op === "approve")
     return run(form, () => approveContent(db(), mod, content), "Post aprovado.");
   if (op === "restore")

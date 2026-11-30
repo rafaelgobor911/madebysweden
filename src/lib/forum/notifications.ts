@@ -18,7 +18,7 @@ import { topicPath } from "./paths";
 type Sql = postgres.Sql;
 
 export type NotificationKind =
-  "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation";
+  "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation" | "listing";
 
 export interface NotificationItem {
   id: number;
@@ -38,6 +38,7 @@ export const NOTIFICATION_LEAD: Record<NotificationKind, (actor: string) => stri
   new_topic: (a) => `${a} abriu um tópico:`,
   approved: () => "A equipe aprovou o seu post em",
   moderation: () => "Aviso da equipe do fórum",
+  listing: () => "Classificados",
 };
 
 const SELECT = (sql: Sql) => sql`
@@ -74,11 +75,17 @@ const toItem = (r: Row): NotificationItem => {
     id: Number(r.id),
     kind: r.kind,
     actor: r.actor,
-    topicTitle: r.kind === "moderation" ? "" : (r.title ?? ""),
-    path: publicTopic
-      ? `${topicPath({ slug: r.slug ?? "", number: r.number! })}${r.post_id ? `#post-${r.post_id}` : ""}`
-      : "/regras-do-forum",
-    excerpt: r.kind === "moderation" ? (r.message ?? "") : excerpt(r.text ?? "", 140),
+    topicTitle: r.kind === "moderation" || r.kind === "listing" ? "" : (r.title ?? ""),
+    path:
+      r.kind === "listing"
+        ? "/conta/anuncios"
+        : publicTopic
+          ? `${topicPath({ slug: r.slug ?? "", number: r.number! })}${r.post_id ? `#post-${r.post_id}` : ""}`
+          : "/regras-do-forum",
+    excerpt:
+      r.kind === "moderation" || r.kind === "listing"
+        ? (r.message ?? "")
+        : excerpt(r.text ?? "", 140),
     read: r.read_at !== null,
     createdAt: r.created_at,
   };
@@ -157,7 +164,8 @@ export function sendNotifications(
       ${SELECT(sql)}
       join mbs.profiles m on m.id = n.profile_id
       left join mbs.email_preferences e on e.profile_id = n.profile_id
-      where ((n.kind in ('reply', 'mention', 'solution', 'approved') and e.replies) or n.kind = 'moderation')
+      where ((n.kind in ('reply', 'mention', 'solution', 'approved') and e.replies)
+             or n.kind in ('moderation', 'listing'))
         and ${VISIBLE(sql)}
         and n.emailed_at is null and n.digested_at is null
         and n.read_at is null and n.created_at > ${now}::timestamptz - interval '2 days'
@@ -190,7 +198,7 @@ export function sendNotifications(
         join mbs.email_preferences e on e.profile_id = n.profile_id and e.daily_digest
         join mbs.profiles m on m.id = n.profile_id and m.email is not null
         where n.digested_at is null and n.emailed_at is null and n.read_at is null
-          and n.kind <> 'moderation' and ${VISIBLE(sql)}
+          and n.kind not in ('moderation', 'listing') and ${VISIBLE(sql)}
           and n.created_at > ${now}::timestamptz - interval '36 hours'
           and not exists (select 1 from mbs.email_outbox o where o.to_address = m.email
                           and o.kind = 'forum-digest' and o.created_at > ${now}::timestamptz - interval '20 hours')

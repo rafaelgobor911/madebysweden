@@ -155,8 +155,12 @@ async function Moderation({
                 <li key={q.id} className="grid gap-3 border-2 border-border p-4">
                   <div className="grid gap-1">
                     <p className="text-meta text-muted-foreground">
-                      {q.kind === "topic" ? "Tópico" : "Resposta"} ·{" "}
-                      {q.heldReason ? HELD_LABEL[q.heldReason] : "Aguardando"} ·{" "}
+                      {q.kind === "topic"
+                        ? "Tópico"
+                        : q.kind === "listing"
+                          ? "Anúncio de peça"
+                          : "Resposta"}{" "}
+                      · {q.heldReason ? HELD_LABEL[q.heldReason] : "Aguardando"} ·{" "}
                       {formatDateTime(q.createdAt)}
                       {q.reports > 0 &&
                         ` · ${q.reports} ${q.reports === 1 ? "denúncia" : "denúncias"}`}

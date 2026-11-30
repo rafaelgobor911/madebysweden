@@ -11,6 +11,8 @@ import type postgres from "postgres";
 import { formatDate } from "@/lib/content/format";
 
 import { excerpt } from "./body";
+import { partPath } from "@/lib/parts/rules";
+
 import { topicPath } from "./paths";
 import { type ForumActor, isForumStaff } from "./rules";
 import {
@@ -26,7 +28,7 @@ import {
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
 
-export type TargetKind = "topic" | "post";
+export type TargetKind = "topic" | "post" | "listing";
 export interface Target {
   kind: TargetKind;
   id: string;
@@ -103,6 +105,30 @@ async function loadContent(tx: Tx, target: Target): Promise<ContentRow> {
 const where = (c: ContentRow) =>
   c.kind === "topic" ? `o tópico "${c.title}"` : `uma resposta em "${c.title}"`;
 
+// --- Parts ads (Phase 7): same queue, reports and decisions ---------------------------------------
+
+interface ListingRow {
+  id: string;
+  number: number;
+  slug: string;
+  seller_id: string;
+  status: string;
+  title: string;
+  held_reason: string | null;
+  expires_at: Date;
+}
+
+async function loadListing(tx: Tx, id: string): Promise<ListingRow> {
+  const [row] = await tx<ListingRow[]>`
+    select id, number, slug, seller_id, status, title, held_reason, expires_at
+    from mbs.part_listings where id = ${id} for update`;
+  if (!row) throw new ForumError("Anúncio não encontrado.");
+  return row;
+}
+
+/** Status an ad goes back to: active, or expired if its time ran out meanwhile. */
+const backOnline = (l: ListingRow) => (l.expires_at.getTime() > Date.now() ? "active" : "expired");
+
 // --- Reports ----------------------------------------------------------------------------------
 
 /**
@@ -123,6 +149,10 @@ export async function reportContent(
       const [p] = await tx<{ id: string }[]>`select id from mbs.profiles where id = ${target.id}`;
       if (!p) throw new ForumError("Perfil não encontrado.");
       authorId = p.id;
+    } else if (target.kind === "listing") {
+      const l = await loadListing(tx, target.id);
+      if (l.status !== "active") throw new ForumError("Esse anúncio não está mais no ar.");
+      authorId = l.seller_id;
     } else {
       const c = await loadContent(tx, target as Target);
       const visible =
@@ -151,7 +181,10 @@ export async function reportContent(
       ? await tx<{ role: string }[]>`select role from mbs.profiles where id = ${authorId}`
       : [];
     if (author && author.role !== "user") return { held: false };
-    if (target.kind === "topic") {
+    if (target.kind === "listing") {
+      await tx`update mbs.part_listings set status = 'pending', held_reason = 'reports'
+               where id = ${target.id} and status = 'active'`;
+    } else if (target.kind === "topic") {
       await tx`update mbs.forum_topics set status = 'pending', held_reason = 'reports'
                where id = ${target.id} and status in ('open', 'closed')`;
       const c = await loadContent(tx, target as Target);
@@ -214,13 +247,24 @@ export async function moderationQueue(sql: Sql): Promise<QueueItem[]> {
       from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
       left join mbs.profiles a on a.id = p.author_id
       where p.status = 'pending' and t.status in ('open', 'closed')
+      union all
+      select 'listing', l.id, l.title, l.slug, l.number, l.description, l.seller_id,
+        a.handle, a.created_at, l.held_reason, l.created_at,
+        (select count(*)::int from mbs.reports r where r.target_kind = 'listing' and r.target_id = l.id and r.status = 'open')
+      from mbs.part_listings l left join mbs.profiles a on a.id = l.seller_id
+      where l.status = 'pending'
     ) q order by created_at
     limit 200`;
   return rows.map((r) => ({
     kind: r.kind,
     id: r.id,
     title: r.title,
-    path: r.kind === "topic" ? topicPath(r) : `${topicPath(r)}#post-${r.id}`,
+    path:
+      r.kind === "listing"
+        ? partPath(r)
+        : r.kind === "topic"
+          ? topicPath(r)
+          : `${topicPath(r)}#post-${r.id}`,
     excerpt: excerpt(r.text, 400),
     author: r.author_id ? { id: r.author_id, handle: r.handle!, since: r.since! } : null,
     heldReason: r.held_reason,
@@ -286,6 +330,32 @@ export async function openReports(sql: Sql): Promise<ReportGroup[]> {
       });
       continue;
     }
+    if (r.target_kind === "listing") {
+      const [l] = await sql<
+        {
+          title: string;
+          slug: string;
+          number: number;
+          description: string;
+          status: string;
+          seller_id: string;
+          handle: string;
+        }[]
+      >`
+        select l.title, l.slug, l.number, l.description, l.status, l.seller_id, a.handle
+        from mbs.part_listings l join mbs.profiles a on a.id = l.seller_id where l.id = ${r.target_id}`;
+      if (!l) continue;
+      out.push({
+        ...base,
+        label: `Anúncio: ${l.title}`,
+        path: partPath(l),
+        excerpt: excerpt(l.description, 400),
+        // the panel shows "hidden" for an ad the team took down
+        status: l.status === "removed" ? "hidden" : l.status,
+        author: { id: l.seller_id, handle: l.handle },
+      });
+      continue;
+    }
     const [c] =
       r.target_kind === "topic"
         ? await sql<
@@ -345,6 +415,24 @@ async function closeReports(
 
 /** Lets a pending post through: public, counted, followers notified, author told. */
 export async function approveContent(sql: Sql, mod: Moderator, target: Target) {
+  if (target.kind === "listing") {
+    return sql.begin(async (tx) => {
+      const l = await loadListing(tx, target.id);
+      if (l.status !== "pending")
+        throw new ForumError("Esse anúncio não está aguardando aprovação.");
+      await tx`update mbs.part_listings set status = ${backOnline(l)}, held_reason = null where id = ${l.id}`;
+      await closeReports(tx, mod, target, "dismissed", "Aprovado pela equipe");
+      await notify(tx, mod.profileId, [
+        {
+          profileId: l.seller_id,
+          kind: "listing",
+          topicId: null,
+          message: `A equipe aprovou o seu anúncio "${l.title}". Ele já está no ar.`,
+        },
+      ]);
+      await audit(tx, mod.actor, "moderation.approve", "listing", l.id);
+    });
+  }
   return sql.begin(async (tx) => {
     const c = await loadContent(tx, target);
     if (c.status !== "pending") throw new ForumError("Esse post não está aguardando aprovação.");
@@ -376,6 +464,23 @@ export async function approveContent(sql: Sql, mod: Moderator, target: Target) {
 /** Takes a post out of the public (rejecting a pending one too), with the reason for the author. */
 export async function hideContent(sql: Sql, mod: Moderator, target: Target, reason: string) {
   const why = reason.trim().slice(0, 500) || "Fora das regras do fórum";
+  if (target.kind === "listing") {
+    return sql.begin(async (tx) => {
+      const l = await loadListing(tx, target.id);
+      if (l.status === "removed") return;
+      await tx`update mbs.part_listings set status = 'removed' where id = ${l.id}`;
+      await closeReports(tx, mod, target, "resolved", `Removido: ${why}`);
+      await notify(tx, mod.profileId, [
+        {
+          profileId: l.seller_id,
+          kind: "moderation",
+          topicId: null,
+          message: `A equipe ${l.status === "pending" ? "não aprovou" : "tirou do ar"} o seu anúncio "${l.title}". Motivo: ${why}`,
+        },
+      ]);
+      await audit(tx, mod.actor, "moderation.hide", "listing", l.id, { reason: why });
+    });
+  }
   return sql.begin(async (tx) => {
     const c = await loadContent(tx, target);
     if (c.status === "hidden") return;
@@ -409,6 +514,14 @@ export async function hideContent(sql: Sql, mod: Moderator, target: Target, reas
 
 /** Brings back a hidden post. */
 export async function restoreContent(sql: Sql, mod: Moderator, target: Target) {
+  if (target.kind === "listing") {
+    return sql.begin(async (tx) => {
+      const l = await loadListing(tx, target.id);
+      if (l.status !== "removed") throw new ForumError("Esse anúncio não foi removido.");
+      await tx`update mbs.part_listings set status = ${backOnline(l)}, held_reason = null where id = ${l.id}`;
+      await audit(tx, mod.actor, "moderation.restore", "listing", l.id);
+    });
+  }
   return sql.begin(async (tx) => {
     const c = await loadContent(tx, target);
     if (c.status !== "hidden") throw new ForumError("Esse post não está oculto.");
@@ -431,8 +544,13 @@ export async function dismissReports(
 ) {
   return sql.begin(async (tx) => {
     await closeReports(tx, mod, target, "dismissed", "Sem violação das regras");
-    // A post held by reports goes back to the public.
-    if (target.kind !== "profile") {
+    // A post or ad held by reports goes back to the public.
+    if (target.kind === "listing") {
+      const l = await loadListing(tx, target.id);
+      if (l.status === "pending" && l.held_reason === "reports") {
+        await tx`update mbs.part_listings set status = ${backOnline(l)}, held_reason = null where id = ${l.id}`;
+      }
+    } else if (target.kind !== "profile") {
       const c = await loadContent(tx, target as Target);
       if (c.status === "pending") {
         const [h] =
@@ -496,7 +614,10 @@ export async function sanctionMember(
       const posts = await tx<{ topic_id: string }[]>`
         update mbs.forum_posts set status = 'hidden'
         where author_id = ${profileId} and status in ('visible', 'pending') returning topic_id`;
-      hidden = topics.length + posts.length;
+      const listings = await tx`
+        update mbs.part_listings set status = 'removed'
+        where seller_id = ${profileId} and status in ('active', 'pending') returning id`;
+      hidden = topics.length + posts.length + listings.length;
       for (const id of new Set(posts.map((p) => p.topic_id))) await recount(tx, id);
       for (const id of new Set(topics.map((t) => t.category_id))) await recountCategory(tx, id);
       await tx`
@@ -505,7 +626,8 @@ export async function sanctionMember(
         where status = 'open' and (
           (target_kind = 'profile' and target_id = ${profileId})
           or (target_kind = 'topic' and target_id in (select id from mbs.forum_topics where author_id = ${profileId}))
-          or (target_kind = 'post' and target_id in (select id from mbs.forum_posts where author_id = ${profileId})))`;
+          or (target_kind = 'post' and target_id in (select id from mbs.forum_posts where author_id = ${profileId}))
+          or (target_kind = 'listing' and target_id in (select id from mbs.part_listings where seller_id = ${profileId})))`;
     }
     const message =
       input.kind === "warning"
@@ -687,7 +809,8 @@ export async function pendingCount(sql: Sql) {
   const [row] = await sql<{ queue: number; reports: number }[]>`
     select (select count(*)::int from mbs.forum_topics where status = 'pending')
       + (select count(*)::int from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
-         where p.status = 'pending' and t.status in ('open', 'closed')) as queue,
+         where p.status = 'pending' and t.status in ('open', 'closed'))
+      + (select count(*)::int from mbs.part_listings where status = 'pending') as queue,
       (select count(distinct (target_kind, target_id))::int from mbs.reports where status = 'open') as reports`;
   return row ?? { queue: 0, reports: 0 };
 }

@@ -152,7 +152,7 @@ async function follow(tx: Tx | Sql, profileId: string, topicId: string) {
 
 interface NewNotification {
   profileId: string;
-  kind: "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation";
+  kind: "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation" | "listing";
   topicId: string | null;
   postId?: string | null;
   message?: string | null;
@@ -160,7 +160,15 @@ interface NewNotification {
 
 /** One notification per person and post: a mention wins over a plain reply. */
 export async function notify(tx: Tx, actorId: string | null, items: NewNotification[]) {
-  const rank = { moderation: 5, approved: 4, mention: 3, solution: 2, reply: 1, new_topic: 0 };
+  const rank = {
+    listing: 6,
+    moderation: 5,
+    approved: 4,
+    mention: 3,
+    solution: 2,
+    reply: 1,
+    new_topic: 0,
+  };
   const best = new Map<string, NewNotification>();
   for (const n of items) {
     if (n.profileId === actorId) continue;
