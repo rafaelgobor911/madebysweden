@@ -272,4 +272,3 @@
 - Verificar o domínio no Search Console e enviar o sitemap depois do lançamento.
 - SPF, DKIM e DMARC no DNS da Hostinger (não consigo ler o DNS daqui para conferir o que já existe).
 - Da Fase 7: `BMV_SUPABASE_URL`, `BMV_SUPABASE_ANON_KEY` e `LEGAL_CONTROLLER_DOCUMENT` na Vercel.
-
