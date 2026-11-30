@@ -5,6 +5,8 @@ import { useActionState, useEffect, useId } from "react";
 
 import type { ForumFormState } from "@/app/(site)/forum/actions";
 import { Callout } from "@/components/mbs/bits";
+import { Honeypot } from "@/components/security/honeypot";
+import { Turnstile } from "@/components/security/turnstile";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { BodyDoc } from "@/lib/content/body";
 
@@ -25,6 +27,8 @@ export function PostForm({
   quote,
   cancelHref,
   path,
+  reviewNote,
+  turnstileSiteKey,
 }: {
   action: Action;
   label: string;
@@ -34,6 +38,10 @@ export function PostForm({
   quote?: { id: string; author: string | null; excerpt: string; cancelHref: string } | null;
   cancelHref?: string;
   path: string;
+  /** shown when the post will wait for the team (new member) */
+  reviewNote?: string | null;
+  /** anti-robot check on a member's first post */
+  turnstileSiteKey?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const labelId = useId();
@@ -59,7 +67,7 @@ export function PostForm({
     <form
       action={formAction}
       onSubmit={() => clearDraft(draftKey)}
-      className="grid gap-4"
+      className="relative grid gap-4"
       aria-labelledby={labelId}
     >
       <h2 id={labelId} className="text-title">
@@ -82,6 +90,7 @@ export function PostForm({
         </div>
       )}
       <input type="hidden" name="path" value={path} />
+      <Honeypot />
       <ForumEditor
         key={state.sent ?? "editor"}
         initial={initial}
@@ -89,6 +98,8 @@ export function PostForm({
         draftKey={draftKey}
         invalid={Boolean(state.error)}
       />
+      {reviewNote && <p className="text-meta text-muted-foreground">{reviewNote}</p>}
+      <Turnstile siteKey={turnstileSiteKey} />
       {state.error && (
         <div aria-live="polite">
           <Callout tone="error" title={state.error} />

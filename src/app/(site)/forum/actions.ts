@@ -6,8 +6,27 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
 import { ForumBodyError } from "@/lib/forum/body";
-import { FORUM_RATE, type ForumActor, topicSchema } from "@/lib/forum/rules";
+import {
+  type Moderator,
+  type ReportReason,
+  REPORT_REASONS,
+  approveContent,
+  hideContent,
+  reportContent,
+  restoreContent,
+} from "@/lib/forum/moderation";
+import {
+  FORUM_RATE,
+  FORUM_RATE_NEW,
+  type ForumActor,
+  HONEYPOT_FIELD,
+  isForumStaff,
+  topicSchema,
+} from "@/lib/forum/rules";
 import { forumWriter } from "@/lib/forum/session";
+import { memberGate } from "@/lib/forum/standing";
+import { clientIp } from "@/lib/members/session";
+import { TURNSTILE_FIELD, verifyTurnstile } from "@/lib/security/turnstile";
 import {
   createReply,
   createTopic,
@@ -40,10 +59,36 @@ async function writer(next: string): Promise<ForumActor> {
   return actor;
 }
 
-async function limited(actor: ForumActor, what: keyof typeof FORUM_RATE) {
-  const { limit, windowSeconds } = FORUM_RATE[what];
+async function limited(actor: ForumActor, what: keyof typeof FORUM_RATE, newMember = false) {
+  const { limit, windowSeconds } =
+    newMember && (what === "topics" || what === "replies")
+      ? FORUM_RATE_NEW[what]
+      : FORUM_RATE[what];
   const key = `forum-${what}:${hashKey(serverEnv().HASH_SALT ?? "mbs", actor.profileId)}`;
   return overLimit(db(), key, limit, windowSeconds);
+}
+
+/**
+ * Before a topic or reply: the honeypot, the sanction, the frequency (stricter
+ * at the first level) and, on a member's first post, the anti-robot check.
+ */
+async function preflight(
+  actor: ForumActor,
+  form: FormData,
+  what: "topics" | "replies",
+): Promise<string | null> {
+  if (str(form, HONEYPOT_FIELD)) return "Não foi possível enviar. Tente de novo.";
+  let gate;
+  try {
+    gate = await memberGate(db(), actor, ForumError);
+  } catch (e) {
+    return e instanceof Error ? e.message : "Sua conta não pode publicar agora.";
+  }
+  if (await limited(actor, what, !gate.staff && gate.level.level === 0)) return RATE_MESSAGE[what];
+  if (gate.firstPost && !(await verifyTurnstile(form.get(TURNSTILE_FIELD), await clientIp()))) {
+    return "Confirme a verificação contra robôs e envie de novo.";
+  }
+  return null;
 }
 
 const RATE_MESSAGE = {
@@ -51,6 +96,7 @@ const RATE_MESSAGE = {
   replies: "Você respondeu muitas vezes na última hora. Espere um pouco e tente de novo.",
   reactions: "Muitas reações seguidas. Espere um pouco.",
   photos: "",
+  reports: "Você mandou muitas denúncias hoje. A equipe já está olhando.",
 };
 
 function formValues(form: FormData): Record<string, string> {
@@ -96,7 +142,8 @@ export async function createTopicAction(
   const values = formValues(form);
   const parsed = parseTopic(form);
   if (!parsed.data) return { fieldErrors: parsed.fieldErrors, values };
-  if (await limited(actor, "topics")) return { error: RATE_MESSAGE.topics, values };
+  const blocked = await preflight(actor, form, "topics");
+  if (blocked) return { error: blocked, values };
   let path: string;
   try {
     path = (await createTopic(db(), actor, parsed.data, str(form, "body"))).path;
@@ -133,7 +180,8 @@ export async function replyAction(
 ): Promise<ForumFormState> {
   const actor = await writer(str(form, "path") || "/forum");
   const values = formValues(form);
-  if (await limited(actor, "replies")) return { error: RATE_MESSAGE.replies, values };
+  const blocked = await preflight(actor, form, "replies");
+  if (blocked) return { error: blocked, values };
   let id: string;
   try {
     const quote = str(form, "quote");
@@ -228,5 +276,56 @@ export async function staffAction(form: FormData) {
   });
   // A hidden topic is gone: back to the forum. Anything else changes this page.
   if (action === "hide" && done) redirect("/forum");
+  refresh();
+}
+
+// --- Reports and the team's quick actions in the topic -------------------------------------------
+
+export async function reportAction(_prev: ForumFormState, form: FormData): Promise<ForumFormState> {
+  const back = str(form, "back") || "/forum";
+  const actor = await writer(back);
+  const kind = str(form, "kind");
+  const id = str(form, "id");
+  const reason = str(form, "reason") as ReportReason;
+  if (!["topic", "post", "profile"].includes(kind) || !UUID.test(id)) {
+    return { error: "Não encontramos o que você quer denunciar." };
+  }
+  if (!(reason in REPORT_REASONS)) return { error: "Escolha o motivo da denúncia." };
+  if (await limited(actor, "reports")) return { error: RATE_MESSAGE.reports };
+  try {
+    await reportContent(
+      db(),
+      actor,
+      { kind: kind as "topic" | "post" | "profile", id },
+      reason,
+      str(form, "details") || null,
+    );
+  } catch (e) {
+    return failure(e);
+  }
+  const url = new URL(back, "https://x.invalid");
+  url.searchParams.set("denuncia", "enviada");
+  redirect(`${url.pathname}${url.search}${url.hash}`);
+}
+
+/** Approve, hide or restore a post from the topic page (team only, member session). */
+export async function moderateAction(form: FormData) {
+  const actor = await writer(str(form, "path") || "/forum");
+  if (!isForumStaff(actor.role)) return;
+  const kind = str(form, "kind") === "topic" ? "topic" : "post";
+  const id = str(form, "id");
+  if (!UUID.test(id)) return;
+  const mod: Moderator = { profileId: actor.profileId, actor: `member:${actor.profileId}` };
+  const op = str(form, "op");
+  const target = { kind, id } as const;
+  await (
+    op === "approve"
+      ? approveContent(db(), mod, target)
+      : op === "restore"
+        ? restoreContent(db(), mod, target)
+        : hideContent(db(), mod, target, str(form, "reason"))
+  ).catch((e) => {
+    if (!(e instanceof ForumError)) throw e;
+  });
   refresh();
 }

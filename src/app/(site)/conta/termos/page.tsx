@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: "Termos atualizados", robots: { index
 const NAMES: Record<string, { label: string; href: string }> = {
   termos: { label: "Termos de uso", href: "/termos" },
   privacidade: { label: "Política de privacidade", href: "/privacidade" },
+  "regras-do-forum": { label: "Regras do fórum", href: "/regras-do-forum" },
 };
 
 export default function LegalPage(props: PageProps<"/conta/termos">) {

@@ -82,7 +82,9 @@ src/
     ai/             chamada estruturada ao Claude, preços e sugestões
     auth/           login: interface única, Supabase (staging/produção) e login local (dev/testes)
     members/        contas de membros: regras, perfis, garagem, privacidade (LGPD), limites, sessão
-    forum/          fórum: leituras (queries), escrita (write), texto (body), regras, notificações, matéria ↔ tópico, endereços
+    forum/          fórum: leituras (queries), escrita (write), texto (body), regras, notificações, matéria ↔ tópico, endereços, moderação, anti-spam, níveis, situação do membro (standing)
+    legal/          Termos, Privacidade, Regras do fórum e Cookies (rascunhos versionados com LEGAL_VERSIONS)
+    security/       Turnstile (verificação contra robôs)
     email/          envio dos e-mails de conta (SMTP + registro) e modelos
     seo/            metadados e dados estruturados
     taxonomy/       modelos do BMV (cópia) + clássicos
@@ -90,6 +92,7 @@ src/
     sample/         dados fictícios de peças e carros (até a Fase 7)
   proxy.ts          senha do staging, sessão do painel, noindex do /admin
 scripts/db/         CLI do banco (migrate, seed, reset)
+scripts/data/       atualização de dados guardados no código (lista de e-mails temporários)
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
 tests/
   e2e/              Playwright (desktop + celular), inclusive o fluxo do painel
@@ -131,6 +134,14 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Ações da equipe registram no `audit_log`. Contadores do tópico e da área sempre por `recount`/`recountCategory`.
 - Responder atualiza a página no lugar (`refresh()`), sem `redirect` para a mesma página com âncora.
 - Toda notícia, matéria e guia publicado ganha tópico por `ensureArticleTopic` (D-85).
+
+## Moderação (Fase 6)
+
+- Toda escrita do fórum começa por `memberGate` (`src/lib/forum/standing.ts`): sanção, nível, permissões e membro novo. Nenhuma escrita nova pode pular isso.
+- Texto de membro passa por `judgeContent` (`src/lib/forum/spam.ts`): recusa ou retém para a equipe. Post retido fica "pending" e só avisa seguidores quando aprovado (`topicPublished`, `replyPublished`).
+- Ações de moderação só por `src/lib/forum/moderation.ts`, sempre com `audit_log` e aviso ao membro. O painel chama `requireStaff("moderation")`.
+- Textos legais no código (`src/lib/legal/`): mudou o texto de Termos, Privacidade ou Regras, mude a data em `LEGAL_VERSIONS` (todos aceitam de novo).
+- Turnstile só com as duas chaves; sem elas, desligado.
 
 ## Press releases (Fase 3)
 

@@ -8,8 +8,8 @@
 | 3    | Pipeline de press releases                        | aprovada em 29/11/2026 (testes com releases reais em andamento) |
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
-| 6    | Moderação, antispam e reputação                   | em andamento (branch `phase-6`)                                 |
-| 7    | Classificados de peças e integração com o BMV     | —                                                               |
+| 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
+| 7    | Classificados de peças e integração com o BMV     | em andamento (branch `phase-7`)                                 |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
 | 9    | Pré-lançamento e lançamento                       | —                                                               |
 
@@ -195,3 +195,33 @@
 
 - [x] Respostas do Rafa: área "Notícias e matérias" aprovada (D-85); ao excluir a conta, tópicos e respostas ficam como arquivo, como "usuário removido" (D-87); motores da área "4 cilindros da era Ford" informados (2.0 Duratec do C30, 1.6 e 2.0 turbo com câmbio Powershift), para conferir os códigos; pode escrever os Termos de uso e a Política de privacidade.
 - [x] Fase 5 aprovada pelo Rafa, com merge na `main`.
+
+## Fase 6 (branch `phase-6`)
+
+### Feito (29/11/2026)
+
+- [x] Textos legais escritos (rascunhos para o advogado): Termos de uso, Política de privacidade, Regras do fórum e Política de cookies, no código e com versão (D-90). Regras aceitas no cadastro; quem já tem conta aceita a versão nova.
+- [x] Área "4 cilindros da era Ford" com os códigos de motor e câmbio pesquisados (D-91).
+- [x] Membros novos: o primeiro post passa pela equipe (configurável) e aparece como "aguardando aprovação" para o autor (D-92, D-93).
+- [x] Denúncias de tópicos, respostas e perfis; post denunciado por 3 pessoas sai do ar até a decisão (D-96).
+- [x] Painel de moderação: fila, denúncias, membros (histórico e sanções), bloqueios e decisões recentes; aprovar, recusar, ocultar e restaurar também no próprio tópico (D-99).
+- [x] Sanções: advertência, suspensão e banimento, com aviso ao membro (site e e-mail) e "ocultar tudo" para contas de spam (D-97).
+- [x] Anti-spam: Turnstile no cadastro e no primeiro post (D-95), campo armadilha, termos e domínios bloqueados, e-mails temporários recusados, limites de links, imagens e frequência por nível (D-98).
+- [x] Reputação: pontos por "útil" e solução aceita, níveis com nomes temáticos (proposta) e permissões por nível; nível no post e no perfil (D-94).
+- [x] Simulação no seed para tratar no painel: conta de spam com tópico retido, primeira resposta de uma novata, resposta grosseira com 2 denúncias e anúncio no meio de um tópico técnico retido por 3 denúncias.
+
+### Testes
+
+- [x] Unidade: níveis e permissões, termos e links (anti-spam), textos legais, Turnstile (desligado, aprovado, recusado, fora do ar), papéis com a área de moderação.
+- [x] Integração: primeiro post retido e aprovado (com avisos), termos bloqueados e em revisão, links e imagens por nível, 3 denúncias retêm e arquivar devolve, ocultar e restaurar com aviso ao autor, suspensão, banimento com "ocultar tudo", revogação, equipe sem sanção, pontos de "útil" e de solução (e a devolução), e-mails temporários e domínios bloqueados.
+- [x] E2E: a simulação do seed tratada pelo painel (aprovar, ocultar com motivo, recusar o anúncio, banir a conta de spam); denúncia de um membro, arquivamento e suspensão que bloqueia a resposta; e-mail temporário, campo armadilha e termo bloqueado; fluxo da Fase 5 com as aprovações; telas da moderação e textos legais com axe.
+
+### Pendências
+
+- Chaves do Turnstile no staging e na produção (passo a passo em `STAGING.md`).
+- Dividir e mesclar tópicos e prefixos de tópico (plano 4.5) ficam para depois do lançamento, se fizerem falta.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: os nomes dos níveis ficam para depois (provisórios); a aprovação de membros novos é de um post, a apresentação (D-100); dados do responsável nos textos legais: Rafael Gobor, e-mail falecom@madebysweden.com.br, encarregado o próprio Rafa, foro de Curitiba (PR) (D-101).
+- [x] Fase 6 aprovada pelo Rafa, com merge na `main`.

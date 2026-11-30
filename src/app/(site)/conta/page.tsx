@@ -9,6 +9,8 @@ import { formatDate } from "@/lib/content/format";
 import { requireMember } from "@/lib/members/session";
 
 import { signOutAction } from "./actions";
+import { db } from "@/lib/db/client";
+import { activeSanction, sanctionMessage } from "@/lib/forum/standing";
 
 export const metadata: Metadata = { title: "Minha conta", robots: { index: false } };
 
@@ -51,12 +53,21 @@ async function Account({ searchParams }: PageProps<"/conta">) {
   const { user, profile } = await requireMember("/conta");
   const sp = await searchParams;
   const ok = typeof sp.ok === "string" ? OK[sp.ok] : undefined;
+  const sanction = await activeSanction(db(), profile.id);
   return (
     <AccountShell
       title="Minha conta"
       lead={`${profile.displayName} · @${profile.handle} · membro desde ${formatDate(profile.createdAt)}`}
     >
       {ok && <Callout tone="success" title={ok} />}
+      {sanction && (
+        <Callout
+          tone="warning"
+          title={sanction.kind === "ban" ? "Conta banida do fórum" : "Conta suspensa"}
+        >
+          {sanctionMessage(sanction)} Os seus dados continuam disponíveis em Meus dados.
+        </Callout>
+      )}
       <nav aria-label="Minha conta">
         <ul className="grid border-t border-border">
           <li className="border-b border-border">

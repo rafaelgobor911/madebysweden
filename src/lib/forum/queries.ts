@@ -12,6 +12,7 @@ import { type BodyDoc } from "@/lib/content/body";
 import { asAnon, db, type Tx } from "@/lib/db/client";
 import type { MemberPhoto } from "@/lib/members/garage";
 
+import { levelFor } from "./levels";
 import { articlePath, topicNumber, topicPath } from "./paths";
 
 export type TopicKind = "discussion" | "question" | "project" | "event";
@@ -35,6 +36,9 @@ export interface ForumAuthor {
   /** The main car of the garage: "XC60 T8 2019". */
   car: string | null;
   since: Date;
+  reputation: number;
+  /** level name (levels.ts) */
+  level: string;
 }
 
 export interface SectionWithCategories {
@@ -248,6 +252,8 @@ export async function listTopics(filter: TopicFilter = {}) {
 
 export interface PostItem {
   id: string;
+  /** "pending" and "hidden" only reach their author or the team. */
+  status: "visible" | "pending" | "hidden";
   author: ForumAuthor | null;
   body: BodyDoc;
   createdAt: Date;
@@ -282,7 +288,7 @@ async function authors(tx: Tx, ids: string[]): Promise<Map<string, ForumAuthor>>
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Map();
   const rows = await tx<Row[]>`
-    select p.id, p.handle, p.display_name, p.created_at,
+    select p.id, p.handle, p.display_name, p.created_at, p.reputation,
       (select row_to_json(ph) from (select id, variants, width, height, alt, vehicle_id as "vehicleId"
          from mbs.member_photos where id = p.avatar_photo_id) ph) as avatar,
       (select concat_ws(' ', m.name, g.version, g.year) from mbs.garage_vehicles g
@@ -298,6 +304,8 @@ async function authors(tx: Tx, ids: string[]): Promise<Map<string, ForumAuthor>>
         avatar: (r.avatar as MemberPhoto) ?? null,
         car: (r.car as string) || null,
         since: r.created_at as Date,
+        reputation: Number(r.reputation ?? 0),
+        level: levelFor(Number(r.reputation ?? 0)).name,
       },
     ]),
   );
@@ -318,9 +326,20 @@ async function reactionCounts(tx: Tx, kind: "topic" | "post", ids: string[]) {
   return counts;
 }
 
-export async function getTopic(number: number): Promise<TopicDetail | null> {
+/**
+ * A topic with its replies. Visitors get only what is public (RLS). With a
+ * viewer, their own pending posts come too, and the team also sees pending and
+ * hidden ones (marked on the page).
+ */
+export async function getTopic(
+  number: number,
+  viewer?: { profileId: string; staff: boolean },
+): Promise<TopicDetail | null> {
   await connection();
-  return asAnon(async (tx) => {
+  const run = viewer ? <T>(fn: (tx: Tx) => Promise<T>) => db().begin(fn) as Promise<T> : asAnon;
+  const me = viewer?.profileId ?? "00000000-0000-0000-0000-000000000000";
+  const staff = viewer?.staff ?? false;
+  return run(async (tx) => {
     const [r] = await tx<Row[]>`
       select ${tx.unsafe(LIST_COLUMNS)}, t.author_id, t.category_id, c.staff_only, s.name as section_name,
         t.body, t.body_text, t.edited_at, t.solution_post_id, t.km, t.event_starts_at, t.event_place,
@@ -331,13 +350,21 @@ export async function getTopic(number: number): Promise<TopicDetail | null> {
       join mbs.forum_sections s on s.id = c.section_id
       left join mbs.vehicle_models m on m.id = t.model_id
       left join mbs.vehicle_generations gen on gen.id = t.generation_id
-      where t.number = ${number}`;
+      where t.number = ${number}
+        and (t.status in ('open', 'closed')
+             or (t.status = 'pending' and (t.author_id = ${me} or ${staff}))
+             or (t.status = 'hidden' and ${staff}))`;
     if (!r) return null;
     const posts = await tx<Row[]>`
-      select p.id, p.author_id, p.body, p.created_at, p.edited_at, p.quote_post_id,
-        q.author_id as quote_author_id, left(q.body_text, 400) as quote_excerpt
+      select p.id, p.status, p.author_id, p.body, p.created_at, p.edited_at, p.quote_post_id,
+        q.author_id as quote_author_id,
+        case when q.status = 'visible' then left(q.body_text, 400) end as quote_excerpt
       from mbs.forum_posts p left join mbs.forum_posts q on q.id = p.quote_post_id
-      where p.topic_id = ${r.id as string} order by p.created_at`;
+      where p.topic_id = ${r.id as string}
+        and (p.status = 'visible'
+             or (p.status = 'pending' and (p.author_id = ${me} or ${staff}))
+             or (p.status = 'hidden' and ${staff}))
+      order by p.created_at`;
     const people = await authors(tx, [
       r.author_id as string,
       ...posts.map((p) => p.author_id as string),
@@ -371,6 +398,7 @@ export async function getTopic(number: number): Promise<TopicDetail | null> {
       useful: topicReactions.get(r.id as string)?.useful ?? 0,
       posts: posts.map((p) => ({
         id: p.id as string,
+        status: p.status as PostItem["status"],
         author: people.get(p.author_id as string) ?? null,
         body: p.body as BodyDoc,
         createdAt: p.created_at as Date,

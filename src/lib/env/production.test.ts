@@ -14,6 +14,8 @@ const good = {
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
   MAIL_SMTP_USER: "nao-responda@madebysweden.com.br",
   MAIL_SMTP_PASSWORD: "mail-password",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+  TURNSTILE_SECRET_KEY: "secret-key",
 };
 
 describe("productionProblems", () => {

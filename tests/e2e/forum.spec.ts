@@ -35,6 +35,23 @@ async function member(browser: Browser, who: { name: string; handle: string; ema
   return page;
 }
 
+/** The team's panel, with the test login (an administrator). */
+async function panel(browser: Browser) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/admin/entrar");
+  await page.getByRole("button", { name: "Entrar com o login de teste" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  return page;
+}
+
+/** Approves, in the moderation queue, the pending post that contains `text`. */
+async function approve(admin: Page, text: string) {
+  await admin.goto("/admin/moderacao");
+  const item = admin.getByRole("listitem").filter({ hasText: text }).first();
+  await item.getByRole("button", { name: "Aprovar" }).click();
+  await expect(admin.getByText("Post aprovado.")).toBeVisible();
+}
+
 async function type(page: Page, editorName: string, text: string) {
   const editor = page.getByRole("textbox", { name: editorName });
   await editor.click();
@@ -108,7 +125,11 @@ test.describe("fórum (escritas só no desktop)", () => {
     await expect(pa.getByText("XC90 (2ª geração)")).toBeVisible();
     await expect(pa.locator("#topico picture img")).toBeVisible();
     await expect(pa.getByRole("button", { name: "Deixar de seguir" })).toBeVisible();
+    // A new member's first post waits for the team (Phase 6).
+    await expect(pa.getByText("Aguardando aprovação da equipe").first()).toBeVisible();
     await a11y(pa);
+    const admin = await panel(browser);
+    await approve(admin, title);
 
     // Caio likes it and replies mentioning Paula.
     const pb = await member(browser, helper);
@@ -128,10 +149,13 @@ test.describe("fórum (escritas só no desktop)", () => {
       "href",
       `/u/${asker.handle}`,
     );
+    // his first post waits too; only he (and the team) see it until it is approved
+    await expect(pb.getByText(/Aguardando aprovação da equipe\. Por enquanto/)).toBeVisible();
+    await approve(admin, "Verifique as buchas da bandeja");
 
     // Paula sees the badge, opens the notification and marks the solution.
     await pa.goto("/forum");
-    await pa.getByRole("link", { name: /1 notificação nova/ }).click();
+    await pa.getByRole("link", { name: /notificaç(ão|ões) novas?/ }).click();
     await expect(pa).toHaveURL(/\/conta\/notificacoes$/);
     await a11y(pa);
     await pa.getByRole("link", { name: new RegExp(`${helper.handle} mencionou você em`) }).click();

@@ -233,7 +233,7 @@ Aprovado pelo Rafa em 28/11/2026, sem o V90 (não foi vendido no Brasil). Os sub
 
 ### Técnico por motor e plataforma
 
-Clássicos (redblock e afins) · **4 cilindros da era Ford** (Duratec e EcoBoost: S40, V50, C30, V40, S60/V60/XC60 T4 e T5 de 2011 a 2015) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T8; o T6 híbrido não veio ao Brasil) · Elétricos · **Câmbio e tração** (Geartronic, Powershift, AWD) · Elétrica e eletrônica · Suspensão, freios e rodas
+Clássicos (redblock e afins) · **4 cilindros da era Ford** (2.0 Duratec B4204S3 do C30, S40 e V50; 1.6 turbo B4164T de 180 cv e 2.0 turbo B4204T7 de 240 cv da linha 2011–2015, com câmbio Powershift MPS6; D-91) · 5 e 6 cilindros · Drive-E (4 cilindros) · Híbridos (T8; o T6 híbrido não veio ao Brasil) · Elétricos · **Câmbio e tração** (Geartronic, Powershift, AWD) · Elétrica e eletrônica · Suspensão, freios e rodas
 
 Ajustes do Rafa em 28/11/2026: Câmbio e tração aprovado, Híbridos só com o T8 e a área dos 4 cilindros da era Ford. Quais motores entram nessa área (o nome proposto cita Duratec e EcoBoost) se confirma na Fase 5, com a taxonomia.
 
@@ -384,7 +384,7 @@ Sem anúncios por enquanto (resposta P9). A ideia é ligar quando houver conteú
 | ------------- | ---------------------------------------------------------- |
 | Administrador | tudo, inclusive pessoas e papéis e configurações           |
 | Editor        | início, posts e páginas, mídia, categorias e tags, modelos |
-| Moderador     | início (as ferramentas de moderação chegam na Fase 6)      |
+| Moderador     | início e moderação (Fase 6)                                |
 | Usuário       | nada no painel                                             |
 
 **Entrar.** Supabase Auth com Google ou link por e-mail (`/admin/entrar`, retorno em `/admin/auth/callback`). Quem está em `ADMIN_EMAILS` é sempre administrador; o perfil em `mbs.profiles` é criado no primeiro login (D-42, D-46). Login de teste só com modo de demonstração e fora da produção (D-43, D-52).
@@ -449,3 +449,24 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Busca.** `listTopics` combina o vetor de busca do tópico (título, motor, texto), semelhança de trigramas no título e o texto das respostas; filtros por área, modelo, motor, tipo e resolvidas. Ordem por relevância quando há palavras; senão, fixados primeiro (na área) e última atividade.
 
 **Páginas.** `/forum` (índice), `/forum/[area]`, `/forum/t/[slug]-[número]` (e `/editar`), `/forum/novo`, `/forum/busca`, `/conta/notificacoes`, `/admin/forum`. Todas leem na hora, dentro de `<Suspense>` (D-88).
+
+## 21. Fase 6: moderação, anti-spam e reputação
+
+**Dados.** `forum_topics.status` e `forum_posts.status` ganham "pending" (com `held_reason`: primeiro post, termo, denúncias). Tabelas novas: `mbs.reports` (denúncias), `mbs.member_sanctions` (advertência, suspensão, banimento), `mbs.reputation_events` (um evento por "útil" ou solução, de onde sai `profiles.reputation`), `mbs.blocked_terms` e `mbs.blocked_domains`. `notifications` ganha os tipos "approved" e "moderation" e o campo `message`. A configuração `forum_review_first_posts` fica em `app_settings`. Tudo só pelo servidor (RLS sem acesso para `anon`), menos `profiles.reputation`, que é pública.
+
+**O caminho de um post (Fase 6).**
+
+1. A Server Action confere o campo armadilha, a sanção, o limite de frequência (menor no primeiro nível) e, no primeiro post, o Turnstile.
+2. `write.ts` pergunta a `standing.ts` onde o autor está (sanção, pontos, nível, permissões, se é membro novo) e passa o texto por `spam.ts` (termos, domínios, links e imagens permitidos no nível).
+3. Recusado: a pessoa vê o motivo. Retido: entra como "pending", só o autor e a equipe veem, ninguém é avisado. Liberado: publica e avisa como na Fase 5.
+4. Na fila (`/admin/moderacao` ou no próprio tópico), a equipe aprova (publica e avisa os seguidores e o autor), recusa ou oculta (com o motivo para o autor), restaura ou arquiva denúncias. Tudo no `audit_log`.
+
+**Denúncias.** `reportContent` grava a denúncia; com 3 pessoas diferentes, o post vira "pending" (motivo: denúncias) até a decisão.
+
+**Sanções.** `memberGate` recusa qualquer escrita (post, reação, denúncia) de quem está suspenso ou banido; a conta continua acessível (dados, exportar, excluir).
+
+**Reputação.** `toggleReaction` ("útil") e `setSolution` gravam e removem eventos; `recomputeReputation` soma. Níveis e permissões em `levels.ts`.
+
+**Textos legais.** `src/lib/legal/` (um arquivo por documento) e `LEGAL_VERSIONS`; página `mbs/legal.tsx`.
+
+**Código.** `src/lib/forum/{standing,spam,levels,moderation}.ts`, `src/lib/security/turnstile.ts`, `src/components/security/`, `src/app/(site)/forum/denunciar`, `src/app/admin/(painel)/moderacao/`.

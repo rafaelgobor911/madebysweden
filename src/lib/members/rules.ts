@@ -81,14 +81,17 @@ export const signupSchema = z.object({
   password: passwordSchema,
   accept: z.literal(
     true,
-    "Para criar a conta, aceite os Termos de uso e a Política de privacidade.",
+    "Para criar a conta, aceite os Termos de uso, a Política de privacidade e as Regras do fórum.",
   ),
 });
 
 export const onboardingSchema = z.object({
   name: nameSchema,
   handle: handleSchema,
-  accept: z.literal(true, "Para continuar, aceite os Termos de uso e a Política de privacidade."),
+  accept: z.literal(
+    true,
+    "Para continuar, aceite os Termos de uso, a Política de privacidade e as Regras do fórum.",
+  ),
 });
 
 /**
@@ -96,8 +99,9 @@ export const onboardingSchema = z.object({
  * changes, its version changes and members are asked to accept again.
  */
 export const LEGAL_VERSIONS = {
-  termos: "2026-11-28",
-  privacidade: "2026-11-28",
+  termos: "2026-11-29",
+  privacidade: "2026-11-29",
+  "regras-do-forum": "2026-11-29",
 } as const;
 
 /** Only internal paths ("/conta", "/forum/t/…") are accepted as "next". */

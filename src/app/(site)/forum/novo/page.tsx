@@ -9,7 +9,10 @@ import { emptyDoc } from "@/lib/content/body";
 import { db } from "@/lib/db/client";
 import { listSections } from "@/lib/forum/queries";
 import { isForumStaff } from "@/lib/forum/rules";
-import { forumViewer } from "@/lib/forum/session";
+import { forumViewer, viewerGate } from "@/lib/forum/session";
+import { Callout } from "@/components/mbs/bits";
+import { publicEnv } from "@/lib/env/public";
+import { turnstileEnabled } from "@/lib/security/turnstile";
 import { listGarage, modelGroups, vehicleLabel } from "@/lib/members/garage";
 import { requireMember } from "@/lib/members/session";
 
@@ -36,6 +39,14 @@ async function NewTopic({ searchParams }: PageProps<"/forum/novo">) {
   const { profile } = await requireMember(`/forum/novo${slug ? `?categoria=${slug}` : ""}`);
   const viewer = await forumViewer();
   const staff = viewer ? isForumStaff(viewer.role) : false;
+  const { gate, blocked } = await viewerGate(viewer);
+  if (blocked) {
+    return (
+      <Callout tone="warning" title="Você não pode abrir tópicos agora">
+        {blocked}
+      </Callout>
+    );
+  }
   const sql = db();
   const [sections, models, garage] = await Promise.all([
     listSections(),
@@ -76,6 +87,14 @@ async function NewTopic({ searchParams }: PageProps<"/forum/novo">) {
       canChangeCategory
       draftKey="mbs-draft-new-topic"
       submitLabel="Publicar tópico"
+      reviewNote={
+        gate?.review
+          ? "Como você é novo por aqui, o seu primeiro tópico passa pela equipe antes de aparecer no fórum."
+          : null
+      }
+      turnstileSiteKey={
+        gate?.firstPost && turnstileEnabled() ? publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY : undefined
+      }
       cancelHref={preselected ? `/forum/${preselected.slug}` : "/forum"}
     />
   );

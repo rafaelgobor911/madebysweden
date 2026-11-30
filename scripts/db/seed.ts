@@ -15,6 +15,7 @@ import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
 
 import type { Sql } from "./lib";
 import { ensureSampleMember, seedForum } from "./seed-forum";
+import { seedModeration } from "./seed-moderation";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -74,40 +75,6 @@ const PAGES: { slug: string; title: string; body: BodyDoc }[] = [
       ),
     ),
   },
-  {
-    slug: "regras-do-forum",
-    title: "Regras do fórum",
-    body: b.doc(
-      b.p("Rascunho para revisão. A versão definitiva é publicada antes de o fórum abrir."),
-      b.ul([
-        "Respeito acima de tudo: sem ataques pessoais, preconceito ou assédio.",
-        "Dúvidas técnicas com modelo, ano, motor e km ajudam todo mundo a responder.",
-        "Carros à venda ficam no Buy My Volvo; aqui, só peças e acessórios.",
-        "Sem spam, golpes ou links que não acrescentam à conversa.",
-      ]),
-    ),
-  },
-  {
-    slug: "privacidade",
-    title: "Política de Privacidade",
-    body: b.doc(
-      b.p("Rascunho para revisão de advogado. O texto definitivo é publicado antes do lançamento."),
-    ),
-  },
-  {
-    slug: "termos",
-    title: "Termos de Uso",
-    body: b.doc(
-      b.p("Rascunho para revisão de advogado. O texto definitivo é publicado antes do lançamento."),
-    ),
-  },
-  {
-    slug: "cookies",
-    title: "Política de Cookies",
-    body: b.doc(
-      b.p("Rascunho para revisão de advogado. O texto definitivo é publicado antes do lançamento."),
-    ),
-  },
 ];
 
 const TAGS = [
@@ -138,9 +105,12 @@ export async function seed(sql: Sql, log = console.log) {
         mbs.profiles, mbs.audit_log, mbs.job_runs, mbs.job_locks, mbs.press_releases,
         mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits, mbs.forum_sections, mbs.forum_categories,
         mbs.forum_topics, mbs.forum_posts, mbs.forum_edits, mbs.forum_reactions, mbs.forum_subscriptions,
-        mbs.notifications restart identity cascade`);
+        mbs.notifications, mbs.reports, mbs.member_sanctions, mbs.reputation_events, mbs.blocked_terms,
+        mbs.blocked_domains restart identity cascade`);
     await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
+    await tx`insert into mbs.app_settings (key, value) values ('forum_review_first_posts', '1')
+             on conflict (key) do update set value = excluded.value`;
 
     // Taxonomy
     let order = 0;
@@ -334,6 +304,7 @@ export async function seed(sql: Sql, log = console.log) {
     }
 
     await seedForum(tx);
+    await seedModeration(tx);
   });
 
   const [{ count } = { count: "0" }] = await sql<

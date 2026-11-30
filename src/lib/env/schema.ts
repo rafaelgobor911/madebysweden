@@ -58,6 +58,8 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
   /** Previews and staging: shows the "fictitious data" banner and allows the test login. */
   NEXT_PUBLIC_DEMO_MODE: flag("false"),
+  /** Cloudflare Turnstile (anti-robot check at sign-up and on a first post). Off without it. */
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
 });
 
 const optionalString = z.preprocess(blankToUndefined, z.string().min(1).optional());
@@ -137,6 +139,8 @@ export const serverEnvSchema = z.object({
   MAIL_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
   MAIL_SMTP_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
   MAIL_SMTP_PASSWORD: optionalString,
+  /** Secret of the Turnstile widget (server-side check). */
+  TURNSTILE_SECRET_KEY: optionalString,
   /** "Entrar com Google" for members: only once the provider is set up in Supabase. */
   AUTH_GOOGLE_ENABLED: z.preprocess(
     blankToUndefined,

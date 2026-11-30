@@ -10,6 +10,7 @@ const ITEMS: { href: string; label: string; area: Area }[] = [
   { href: "/admin/categorias", label: "Categorias e tags", area: "catalog" },
   { href: "/admin/modelos", label: "Modelos", area: "catalog" },
   { href: "/admin/forum", label: "Áreas do fórum", area: "catalog" },
+  { href: "/admin/moderacao", label: "Moderação", area: "moderation" },
   { href: "/admin/usuarios", label: "Pessoas e papéis", area: "users" },
   { href: "/admin/configuracoes", label: "Configurações", area: "settings" },
 ];

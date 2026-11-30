@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 
-import { InstitutionalPage, institutionalMetadata } from "@/components/mbs/institutional";
+import { LegalPage, legalMetadata } from "@/components/mbs/legal";
 
-export function generateMetadata(): Promise<Metadata> {
-  return institutionalMetadata("privacidade");
-}
+export const metadata: Metadata = legalMetadata("privacidade");
 
 export default function Page() {
-  return <InstitutionalPage slug="privacidade" />;
+  return <LegalPage slug="privacidade" />;
 }

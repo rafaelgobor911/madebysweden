@@ -17,6 +17,10 @@ const SCREENS = [
   "/pecas",
   "/pecas/rodas-19-originais-xc60-2-geracao-2207",
   "/u/marina.c",
+  "/termos",
+  "/privacidade",
+  "/regras-do-forum",
+  "/cookies",
   "/estilo",
 ];
 

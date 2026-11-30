@@ -151,6 +151,10 @@ test.describe("painel (escritas só no desktop)", () => {
       "/admin/modelos",
       "/admin/modelos/xc60",
       "/admin/forum",
+      "/admin/moderacao",
+      "/admin/moderacao/membros",
+      "/admin/moderacao/membros/apressado.t5",
+      "/admin/moderacao/bloqueios",
       "/admin/usuarios",
       "/admin/configuracoes",
     ]) {
@@ -172,6 +176,8 @@ test("painel no celular: sem rolagem horizontal e com saída visível", async ({
     "/admin/midia",
     "/admin/categorias",
     "/admin/forum",
+    "/admin/moderacao",
+    "/admin/moderacao/bloqueios",
     "/admin/usuarios",
   ]) {
     await page.goto(path);

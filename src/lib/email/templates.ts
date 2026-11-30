@@ -105,7 +105,9 @@ export function forumNotificationsEmail(
   const subject = options.digest
     ? `Resumo do dia no fórum: ${items.length} ${items.length === 1 ? "novidade" : "novidades"}`
     : items.length === 1
-      ? `${items[0]!.lead} "${items[0]!.title}"`
+      ? items[0]!.title
+        ? `${items[0]!.lead} "${items[0]!.title}"`
+        : items[0]!.lead
       : `${items.length} novidades no fórum do Made by Sweden`;
   const intro = options.digest
     ? `Olá, ${name}! Veja o que aconteceu nos tópicos e áreas que você segue.`
@@ -129,7 +131,7 @@ export function forumNotificationsEmail(
   const list = items
     .map(
       (i) => `<li style="margin:0 0 20px">
-<p style="font-size:15px;margin:0 0 4px">${esc(i.lead)} <a href="${esc(i.url)}" style="color:#1f5a46;font-weight:700">${esc(i.title)}</a></p>
+<p style="font-size:15px;margin:0 0 4px">${esc(i.lead)} <a href="${esc(i.url)}" style="color:#1f5a46;font-weight:700">${esc(i.title || "ver")}</a></p>
 ${i.excerpt ? `<p style="font-size:14px;line-height:1.5;color:#5b6168;margin:0">${esc(i.excerpt)}</p>` : ""}
 </li>`,
     )
