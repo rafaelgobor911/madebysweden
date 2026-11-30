@@ -107,7 +107,7 @@ tests/
   stubs/            módulos vazios para os testes
 fixtures/releases/  e-mails de press release anonimizados (Fase 3)
 tests/fixtures/bmv/ resposta de exemplo da API do BMV (teste de contrato)
-docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging)
+docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging), AUDITORIA-FASE-8.md (Lighthouse antes e depois)
 .github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
 ```
 
