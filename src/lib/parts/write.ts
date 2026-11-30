@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Writing parts ads (plan 4.7). Selling needs an account in good standing:
  * no sanction, the introduction approved (D-100) and the minimum level (panel
- * setting, D-94). The text goes through the same anti-spam lists as the forum.
+ * setting, D-104). The text goes through the same anti-spam lists as the forum.
  */
 import type postgres from "postgres";
 

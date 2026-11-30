@@ -97,7 +97,7 @@ alter table mbs.notifications drop constraint notifications_kind_check;
 alter table mbs.notifications add constraint notifications_kind_check
   check (kind in ('reply', 'mention', 'solution', 'new_topic', 'approved', 'moderation', 'listing'));
 
--- Settings (panel): days an ad stays up, and the minimum level to sell (D-94).
+-- Settings (panel): days an ad stays up, and the minimum level to sell (D-104).
 insert into mbs.app_settings (key, value) values ('parts_days', '60'), ('parts_min_level', '0')
 on conflict (key) do nothing;
 

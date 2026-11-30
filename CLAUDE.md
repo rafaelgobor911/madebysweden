@@ -56,6 +56,7 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 | `npm run db:seed`                                | Dados de exemplo (recusa o banco do BMV; remoto só com `MBS_ALLOW_REMOTE_SEED=staging`)               |
 | `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                                             |
 | `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                                        |
+| `npm run taxonomy:check`                         | Compara a cópia da taxonomia (`src/lib/taxonomy/bmv-data.ts`) com a do BMV (D-106)                    |
 
 A partir da Fase 2, o build, o `npm test` e o e2e precisam de um Postgres 16 local: `DATABASE_URL` (com `npm run db:setup` uma vez) e `TEST_DATABASE_URL` (banco descartável, recriado pelos testes de integração). O e2e recria o banco local com o seed antes de rodar e sobe o servidor com o modo de demonstração e o login de teste (`playwright.config.ts`).
 
@@ -70,7 +71,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 ```
 src/
   app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, categorias, tags, autores, arquivo, busca, modelos, institucionais, fórum, peças, perfil, estilo), admin/ (painel), api/cron/, feed.xml, sitemap, robots, media/
-  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system e renderizador do texto), admin/ (editor, seletor de mídia, formulário do post), account/ (formulários da conta), forum/ (editor do fórum, formulários e botões do tópico)
+  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system, renderizador do texto, cartões de peça e de carro do BMV), admin/ (editor, seletor de mídia, formulário do post), account/ (formulários da conta), forum/ (editor do fórum, formulários e botões do tópico), parts/ (formulário do anúncio)
   lib/
     env/            validação das variáveis (schema.ts, public.ts, server.ts) e trava de produção (production.ts)
     db/             cliente Postgres: db() e asAnon() (leitura pública com RLS)
@@ -89,10 +90,12 @@ src/
     seo/            metadados e dados estruturados
     taxonomy/       modelos do BMV (cópia) + clássicos
     site.ts         nome, endereços, menus e aviso de independência
-    sample/         dados fictícios de peças e carros (até a Fase 7)
+    parts/          classificados de peças: regras, leituras (queries), escrita (write) e expiração
+    bmv/            carros do Buy My Volvo: contrato da API (cars.ts) e leitura com cache (client.ts)
+    sample/         hub de exemplo usado só pelo seed
   proxy.ts          senha do staging, sessão do painel, noindex do /admin
 scripts/db/         CLI do banco (migrate, seed, reset)
-scripts/data/       atualização de dados guardados no código (lista de e-mails temporários)
+scripts/data/       dados guardados no código (lista de e-mails temporários) e conferência da taxonomia com o BMV
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
 tests/
   e2e/              Playwright (desktop + celular), inclusive o fluxo do painel
@@ -100,6 +103,7 @@ tests/
   unit/             testes que não cabem ao lado do código
   stubs/            módulos vazios para os testes
 fixtures/releases/  e-mails de press release anonimizados (Fase 3)
+tests/fixtures/bmv/ resposta de exemplo da API do BMV (teste de contrato)
 docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging)
 .github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
 ```
@@ -144,6 +148,19 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Turnstile só com as duas chaves; sem elas, desligado.
 - Membro novo só abre a apresentação (área em `forum_first_post_area`) até ser aprovado (D-100).
 - CPF/CNPJ do responsável só pela variável `LEGAL_CONTROLLER_DOCUMENT`, nunca no código (o repositório é público, D-101).
+
+## Classificados de peças (Fase 7)
+
+- Toda escrita passa por `src/lib/parts/write.ts`, que começa por `sellerGate` (sanção, apresentação aprovada, nível mínimo do painel) e passa o texto por `judgeContent`; as Server Actions (`pecas/actions.ts`) só traduzem o formulário e aplicam o limite (`FORUM_RATE.parts`).
+- O contato do anúncio (WhatsApp, e-mail) nunca sai para visitantes: `anon` não tem permissão nessas colunas; mostre só por `listingContact`, para quem tem conta.
+- Leituras públicas por `src/lib/parts/queries.ts` (anon); o dono e a equipe também veem os anúncios fora do ar.
+- Moderação de anúncios só por `src/lib/forum/moderation.ts` (tipo "listing"), como a do fórum.
+
+## Carros do BMV (Fase 7)
+
+- Só pelo adaptador `src/lib/bmv/` (API REST do Supabase do BMV, chave anon, D-102). Coluna nova na consulta: confira que o BMV a libera para `anon` e atualize o exemplo em `tests/fixtures/bmv/` e o teste de contrato.
+- Sem `BMV_SUPABASE_URL`/`BMV_SUPABASE_ANON_KEY`, ou com o BMV fora do ar, as páginas mostram só os links: nunca deixe uma página depender do BMV para abrir.
+- Mudou a taxonomia no BMV? Rode `npm run taxonomy:check` e copie para `bmv-data.ts` (e uma migration para o banco).
 
 ## Press releases (Fase 3)
 

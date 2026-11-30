@@ -175,3 +175,23 @@ Os Termos e a Política de privacidade mostram o seu nome e o e-mail falecom@. O
 | `LEGAL_CONTROLLER_DOCUMENT` | `CPF ` seguido do seu CPF, com pontos e traço |
 
 Sem ela, as páginas mostram "[CPF ou CNPJ a configurar]".
+
+## Fase 7: carros do Buy My Volvo e classificados no staging
+
+No build, a Vercel aplica a migration e cria os anúncios de peças de exemplo (uma vez).
+
+**Carros do BMV na home e nos hubs de modelo.** O MBS lê os anúncios públicos do BMV pela API do Supabase do BMV, com a chave pública (a mesma que o site do BMV usa no navegador), sem mudar nada no BMV:
+
+1. No Supabase, abra o projeto do **Buy My Volvo** → **Project Settings** → **API**.
+2. Copie a **Project URL** e a chave **anon public** para a Vercel do MBS (em **Preview** agora e, no lançamento, em **Production**):
+
+| Variável                | O que colocar                         |
+| ----------------------- | ------------------------------------- |
+| `BMV_SUPABASE_URL`      | Project URL do projeto do BMV         |
+| `BMV_SUPABASE_ANON_KEY` | chave "anon public" do projeto do BMV |
+
+3. Me avise para eu publicar de novo.
+
+Sem elas, a home e os hubs mostram só os links "Ver carros no Buy My Volvo" e "Anunciar meu Volvo".
+
+**Para testar os classificados:** em **Peças**, filtre por modelo e abra um anúncio (sem entrar, o contato fica escondido). Com uma conta nova: apresente-se no fórum, aprove a apresentação no painel e anuncie uma peça com foto; depois, em **Minha conta → Meus anúncios**, marque como vendido, renove ou exclua. No painel, **Moderação** mostra o anúncio retido por 3 denúncias, e **Moderação → Bloqueios** tem a configuração "Quem pode anunciar" e "Dias no ar".
