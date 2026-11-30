@@ -30,3 +30,16 @@ export interface LegalText {
 }
 
 export const doc = (...content: BodyNode[]): BodyDoc => b.doc(...content);
+
+/**
+ * Who answers for the site (Rafa's answer on 30/11/2026, D-101). The CPF/CNPJ
+ * is not in the code (the repository is public): the pages fill this token
+ * from LEGAL_CONTROLLER_DOCUMENT.
+ */
+export const CONTROLLER = {
+  name: "Rafael Gobor",
+  email: "falecom@madebysweden.com.br",
+  forum: "Curitiba (PR)",
+} as const;
+
+export const DOCUMENT_TOKEN = "{{documento do responsável}}";

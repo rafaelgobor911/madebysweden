@@ -1,4 +1,4 @@
-import { doc, h2, type LegalText, p, para, ul } from "./build";
+import { CONTROLLER, doc, DOCUMENT_TOKEN, h2, type LegalText, p, para, ul } from "./build";
 
 /**
  * Termos de uso. RASCUNHO para revisão de advogado (regra 8). Os trechos entre
@@ -11,7 +11,7 @@ export const termos: LegalText = {
   body: doc(
     para(
       "Estes termos valem para quem usa o Made by Sweden (madebysweden.com.br), mantido por ",
-      { bold: "[nome ou razão social, CPF/CNPJ e endereço do responsável]" },
+      { bold: `${CONTROLLER.name} (${DOCUMENT_TOKEN})` },
       ". Ao criar uma conta, você declara que leu e aceita estes termos, a ",
       { text: "Política de privacidade", href: "/privacidade" },
       " e as ",
@@ -91,10 +91,10 @@ export const termos: LegalText = {
 
     h2("12. Lei e foro"),
     p(
-      "Estes termos seguem a lei brasileira. Fica eleito o foro de [cidade/UF], ressalvado o direito do consumidor de propor ação no seu domicílio.",
+      `Estes termos seguem a lei brasileira. Fica eleito o foro de ${CONTROLLER.forum}, ressalvado o direito do consumidor de propor ação no seu domicílio.`,
     ),
 
     h2("13. Contato"),
-    p("Dúvidas, pedidos e denúncias: [e-mail de contato] ou pelo Instagram @madebysweden.br."),
+    p(`Dúvidas, pedidos e denúncias: ${CONTROLLER.email} ou pelo Instagram @madebysweden.br.`),
   ),
 };

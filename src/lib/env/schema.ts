@@ -139,6 +139,8 @@ export const serverEnvSchema = z.object({
   MAIL_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
   MAIL_SMTP_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
   MAIL_SMTP_PASSWORD: optionalString,
+  /** CPF or CNPJ of who answers for the site, shown in the legal texts (kept out of git, D-101). */
+  LEGAL_CONTROLLER_DOCUMENT: optionalString,
   /** Secret of the Turnstile widget (server-side check). */
   TURNSTILE_SECRET_KEY: optionalString,
   /** "Entrar com Google" for members: only once the provider is set up in Supabase. */

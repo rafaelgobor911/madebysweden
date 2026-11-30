@@ -27,7 +27,7 @@ import {
   type TopicFormInput,
 } from "./rules";
 import { judgeContent, spamLists } from "./spam";
-import { type Gate, memberGate, recomputeReputation } from "./standing";
+import { type Gate, introMessage, memberGate, recomputeReputation } from "./standing";
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -301,9 +301,12 @@ export async function createTopic(
 ): Promise<{ id: string; number: number; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
     const gate = await memberGate(tx, actor, ForumError);
-    const [category] = await tx<{ id: string; staff_only: boolean }[]>`
-      select id, staff_only from mbs.forum_categories where id = ${input.categoryId} and active`;
+    const [category] = await tx<{ id: string; slug: string; staff_only: boolean }[]>`
+      select id, slug, staff_only from mbs.forum_categories where id = ${input.categoryId} and active`;
     if (!category) throw new ForumError("Escolha uma área do fórum que exista.");
+    if (gate.introArea && category.slug !== gate.introArea.slug) {
+      throw new ForumError(introMessage(gate.introArea));
+    }
     if (category.staff_only && !isForumStaff(actor.role)) {
       throw new ForumError("Só a equipe abre tópicos nesta área.");
     }
@@ -449,6 +452,7 @@ export async function createReply(
 ): Promise<{ id: string; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
     const gate = await memberGate(tx, actor, ForumError);
+    if (gate.introArea) throw new ForumError(introMessage(gate.introArea));
     const topic = await loadTopic(tx, topicId);
     if (topic.status === "closed" && !isForumStaff(actor.role)) {
       throw new ForumError("Este tópico foi fechado e não recebe mais respostas.");

@@ -69,12 +69,12 @@ test.describe("moderação (escritas só no desktop)", () => {
     await expect(queue.getByText("Renda extra para donos de Volvo")).toBeVisible();
     await expect(reports.getByText(/fora do ar até a decisão/)).toBeVisible();
 
-    // 1. The newcomer's reply is fine: approve it, and it shows on the topic.
+    // 1. The newcomer's introduction is fine: approve it, and it shows in the area.
     const carla = queue.getByRole("listitem").filter({ hasText: "carla.v40" });
     await carla.getByRole("button", { name: "Aprovar" }).click();
     await expect(admin.getByText("Post aprovado.")).toBeVisible();
-    await page.goto("/forum/t/primeira-viagem-longa-com-o-ex30-sao-paulo-a-florianopolis-1038");
-    await expect(page.getByText(/Estou pensando em trocar meu V40 por um EX30/)).toBeVisible();
+    await page.goto("/forum/apresentacoes");
+    await expect(page.getByRole("link", { name: "Oi! Sou a Carla, do V40 T4" })).toBeVisible();
 
     // 2. The rude reply: hide it with a reason.
     const rude = reports.getByRole("listitem").filter({ hasText: "apressado.t5" });
@@ -179,6 +179,7 @@ test.describe("moderação (escritas só no desktop)", () => {
 
     // A blocked term is refused before it reaches anyone.
     const newbie = await member(browser, `novo.${id}`);
+    // (a new member's first topic is the introduction: the form offers only Apresentações)
     await newbie.goto("/forum/novo?categoria=geral");
     await newbie.getByLabel("Título").fill("Ganhe dinheiro com o seu carro");
     await newbie.getByRole("textbox", { name: "Texto" }).click();
@@ -187,6 +188,6 @@ test.describe("moderação (escritas só no desktop)", () => {
     await expect(newbie.getByText(/termo que não é permitido/)).toBeVisible();
     // and an outside link waits for the first level
     await newbie.getByLabel("Título").fill("Vídeo do barulho no meu carro");
-    await expect(newbie.getByText(/primeiro tópico passa pela equipe/)).toBeVisible();
+    await expect(newbie.getByText(/comece pela sua apresentação em Apresentações/)).toBeVisible();
   });
 });

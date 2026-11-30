@@ -17,6 +17,7 @@ import {
   revokeSanction,
   type SanctionKind,
   sanctionMember,
+  setFirstPostArea,
   setReviewFirstPosts,
 } from "@/lib/forum/moderation";
 import { ForumError } from "@/lib/forum/write";
@@ -139,7 +140,10 @@ export async function reviewSettingAction(form: FormData) {
   const mod = await moderator();
   return run(
     form,
-    () => setReviewFirstPosts(db(), mod, Number(str(form, "count", 3))),
+    async () => {
+      await setReviewFirstPosts(db(), mod, Number(str(form, "count", 3)));
+      await setFirstPostArea(db(), mod, str(form, "area", 80));
+    },
     "Configuração salva.",
   );
 }

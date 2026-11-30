@@ -165,3 +165,13 @@ No build, a Vercel aplica a migration e cria a simulação de moderação (uma v
 3. Me avise para eu publicar de novo.
 
 **Para testar:** entre no painel (login de teste ou seu e-mail) → **Moderação**. Aprove a resposta da Carla, oculte a resposta grosseira, recuse o anúncio retido por denúncias e bane a conta "oportunidade.ja" com "ocultar todos os posts". Depois, com uma conta nova no site, abra um tópico: ele aparece como "aguardando aprovação" até você aprovar na fila.
+
+## Fase 7: dados do responsável nos textos legais
+
+Os Termos e a Política de privacidade mostram o seu nome e o e-mail falecom@. O CPF fica fora do código (o repositório é público): acrescente na Vercel, em **Preview** e, no lançamento, em **Production**:
+
+| Variável                    | O que colocar                                 |
+| --------------------------- | --------------------------------------------- |
+| `LEGAL_CONTROLLER_DOCUMENT` | `CPF ` seguido do seu CPF, com pontos e traço |
+
+Sem ela, as páginas mostram "[CPF ou CNPJ a configurar]".

@@ -9,7 +9,7 @@ import { requireStaff } from "@/lib/admin/auth";
 import { db } from "@/lib/db/client";
 import { LEVELS, UNLOCKS } from "@/lib/forum/levels";
 import { blockedLists } from "@/lib/forum/moderation";
-import { reviewFirstPosts } from "@/lib/forum/standing";
+import { firstPostArea, reviewFirstPosts } from "@/lib/forum/standing";
 import { DISPOSABLE_DOMAINS } from "@/lib/members/disposable-domains";
 
 import { domainAction, reviewSettingAction, termAction } from "../actions";
@@ -40,9 +40,12 @@ async function Blocks({
   await requireStaff("moderation");
   const sp = await searchParams;
   const sql = db();
-  const [{ terms, domains }, review] = await Promise.all([
+  const [{ terms, domains }, review, area, areas] = await Promise.all([
     blockedLists(sql),
     reviewFirstPosts(sql),
+    firstPostArea(sql),
+    sql<{ slug: string; name: string }[]>`
+      select slug, name from mbs.forum_categories where active and not staff_only order by sort_order`,
   ]);
   return (
     <>
@@ -66,15 +69,29 @@ async function Blocks({
                 className="w-32"
               />
             </div>
+            <div className="grid gap-1">
+              <label htmlFor="area" className="text-sm font-bold">
+                Onde o membro novo começa
+              </label>
+              <NativeSelect id="area" name="area" defaultValue={area?.slug ?? ""} className="w-64">
+                <option value="">Em qualquer área</option>
+                {areas.map((a) => (
+                  <option key={a.slug} value={a.slug}>
+                    Só em {a.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
             <Button type="submit" variant="outline">
               Salvar
             </Button>
           </form>
           <p className="max-w-[48rem] text-meta text-muted-foreground">
-            0 desliga a aprovação. No primeiro post também há a verificação contra robôs (quando o
-            Turnstile estiver configurado). Links para outros sites são liberados no nível{" "}
-            {UNLOCKS.links.name} ({UNLOCKS.links.min} pontos); antes disso, até 2 imagens por post e
-            limites menores de frequência. Níveis:{" "}
+            0 desliga a aprovação. Com uma área escolhida, o membro novo só consegue abrir um tópico
+            nela (a apresentação) até a equipe aprovar. No primeiro post também há a verificação
+            contra robôs (quando o Turnstile estiver configurado). Links para outros sites são
+            liberados no nível {UNLOCKS.links.name} ({UNLOCKS.links.min} pontos); antes disso, até 2
+            imagens por post e limites menores de frequência. Níveis:{" "}
             {LEVELS.map((l) => `${l.name} (${l.min})`).join(", ")}.
           </p>
         </section>

@@ -52,6 +52,18 @@ async function approve(admin: Page, text: string) {
   await expect(admin.getByText("Post aprovado.")).toBeVisible();
 }
 
+/** A new member's first post is their introduction, approved by the team (D-100). */
+async function introduce(page: Page, admin: Page, handle: string) {
+  await page.goto("/forum/novo?categoria=hibridos-t8");
+  await expect(page.getByText(/comece pela sua apresentação/)).toBeVisible();
+  const title = `Olá, sou ${handle}`;
+  await page.getByLabel("Título").fill(title);
+  await type(page, "Texto", "Cheguei agora: tenho um Volvo e quero aprender com vocês.");
+  await page.getByRole("button", { name: "Publicar tópico" }).click();
+  await expect(page.getByText("Aguardando aprovação da equipe").first()).toBeVisible();
+  await approve(admin, title);
+}
+
 async function type(page: Page, editorName: string, text: string) {
   const editor = page.getByRole("textbox", { name: editorName });
   await editor.click();
@@ -93,13 +105,20 @@ test.describe("fórum (escritas só no desktop)", () => {
   test("pergunta com foto, resposta com menção, notificação, solução, citação e edição", async ({
     browser,
   }) => {
+    // two sign-ups, two introductions and the whole conversation
+    test.setTimeout(120_000);
     const id = unique();
     const asker = { name: "Paula Teste", handle: `paula.${id}`, email: `paula.${id}@example.com` };
     const helper = { name: "Caio Teste", handle: `caio.${id}`, email: `caio.${id}@example.com` };
     const title = `Ruído na suspensão do XC90 ${id}`;
 
-    // Paula opens a technical question with a photo and her car.
+    // Paula introduces herself (approved by the team), then opens a technical
+    // question with a photo and her car.
+    const admin = await panel(browser);
     const pa = await member(browser, asker);
+    await pa.goto("/forum/t/barulho-no-erad-do-xc60-t8-2019-1042");
+    await expect(pa.getByText("Comece se apresentando")).toBeVisible();
+    await introduce(pa, admin, asker.handle);
     await pa.goto("/forum/novo?categoria=hibridos-t8");
     await expect(pa.getByLabel("Área do fórum")).toHaveValue(/[0-9a-f-]{36}/);
     await pa.getByLabel(/Pergunta técnica/).check();
@@ -125,14 +144,13 @@ test.describe("fórum (escritas só no desktop)", () => {
     await expect(pa.getByText("XC90 (2ª geração)")).toBeVisible();
     await expect(pa.locator("#topico picture img")).toBeVisible();
     await expect(pa.getByRole("button", { name: "Deixar de seguir" })).toBeVisible();
-    // A new member's first post waits for the team (Phase 6).
-    await expect(pa.getByText("Aguardando aprovação da equipe").first()).toBeVisible();
+    // after the introduction, posts go straight out
+    await expect(pa.getByText("Aguardando aprovação da equipe")).toHaveCount(0);
     await a11y(pa);
-    const admin = await panel(browser);
-    await approve(admin, title);
 
-    // Caio likes it and replies mentioning Paula.
+    // Caio introduces himself, likes the question and replies mentioning Paula.
     const pb = await member(browser, helper);
+    await introduce(pb, admin, helper.handle);
     await pb.goto(topicPath);
     await pb
       .getByRole("button", { name: /^Curtir/ })
@@ -149,9 +167,6 @@ test.describe("fórum (escritas só no desktop)", () => {
       "href",
       `/u/${asker.handle}`,
     );
-    // his first post waits too; only he (and the team) see it until it is approved
-    await expect(pb.getByText(/Aguardando aprovação da equipe\. Por enquanto/)).toBeVisible();
-    await approve(admin, "Verifique as buchas da bandeja");
 
     // Paula sees the badge, opens the notification and marks the solution.
     await pa.goto("/forum");

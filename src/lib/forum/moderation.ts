@@ -760,3 +760,18 @@ export async function setReviewFirstPosts(sql: Sql, mod: Moderator, n: number) {
     value,
   });
 }
+
+/** Area where new members must introduce themselves first ('' = anywhere, D-100). */
+export async function setFirstPostArea(sql: Sql, mod: Moderator, slug: string) {
+  const value = /^[a-z0-9-]*$/.test(slug) ? slug : "";
+  if (value) {
+    const [c] = await sql`select 1 from mbs.forum_categories where slug = ${value} and active`;
+    if (!c) throw new ForumError("Área não encontrada.");
+  }
+  await sql`
+    insert into mbs.app_settings (key, value, updated_at) values ('forum_first_post_area', ${sql.json(value)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  await audit(sql, mod.actor, "moderation.settings", "app_settings", "forum_first_post_area", {
+    value,
+  });
+}

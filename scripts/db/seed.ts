@@ -71,7 +71,7 @@ const PAGES: { slug: string; title: string; body: BodyDoc }[] = [
     title: "Contato",
     body: b.doc(
       b.p(
-        "Fale com a equipe pelo Instagram @madebysweden.br. O e-mail de contato entra antes do lançamento.",
+        "Fale com a equipe pelo e-mail falecom@madebysweden.com.br ou pelo Instagram @madebysweden.br.",
       ),
     ),
   },
@@ -110,6 +110,8 @@ export async function seed(sql: Sql, log = console.log) {
     await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
     await tx`insert into mbs.app_settings (key, value) values ('forum_review_first_posts', '1')
+             on conflict (key) do update set value = excluded.value`;
+    await tx`insert into mbs.app_settings (key, value) values ('forum_first_post_area', '"apresentacoes"')
              on conflict (key) do update set value = excluded.value`;
 
     // Taxonomy

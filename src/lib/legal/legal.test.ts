@@ -27,6 +27,10 @@ describe("legal texts", () => {
       };
       text.body.content.forEach(walk);
       expect(text.body.content.length).toBeGreaterThan(3);
+      // CPF/CNPJ never in the (public) code: they come from LEGAL_CONTROLLER_DOCUMENT
+      expect(JSON.stringify(text.body)).not.toMatch(
+        /\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}\/\d{4}/,
+      );
     }
   });
 });

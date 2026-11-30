@@ -1,4 +1,4 @@
-import { doc, h2, type LegalText, p, para, ul } from "./build";
+import { CONTROLLER, doc, DOCUMENT_TOKEN, h2, type LegalText, p, para, ul } from "./build";
 
 /**
  * Política de privacidade (LGPD, Lei 13.709/2018). RASCUNHO para revisão de
@@ -13,9 +13,9 @@ export const privacidade: LegalText = {
   body: doc(
     para(
       "Esta política explica como o Made by Sweden (madebysweden.com.br) trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (LGPD). O controlador é ",
-      { bold: "[nome ou razão social, CPF/CNPJ e endereço do responsável]" },
+      { bold: `${CONTROLLER.name} (${DOCUMENT_TOKEN})` },
       ". Encarregado pelo tratamento de dados: ",
-      { bold: "[nome e e-mail do encarregado]" },
+      { bold: `${CONTROLLER.name}, ${CONTROLLER.email}` },
       ".",
     ),
     p(
@@ -87,7 +87,7 @@ export const privacidade: LegalText = {
       "retirar o consentimento para e-mails: em Preferências de e-mail;",
       "pedir informação sobre com quem compartilhamos e reclamar à Autoridade Nacional de Proteção de Dados (ANPD).",
     ]),
-    p("Para qualquer outro pedido: [e-mail de privacidade]."),
+    p(`Para qualquer outro pedido: ${CONTROLLER.email}.`),
 
     h2("7. Cookies"),
     para(

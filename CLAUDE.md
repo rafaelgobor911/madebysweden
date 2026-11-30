@@ -142,6 +142,8 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Ações de moderação só por `src/lib/forum/moderation.ts`, sempre com `audit_log` e aviso ao membro. O painel chama `requireStaff("moderation")`.
 - Textos legais no código (`src/lib/legal/`): mudou o texto de Termos, Privacidade ou Regras, mude a data em `LEGAL_VERSIONS` (todos aceitam de novo).
 - Turnstile só com as duas chaves; sem elas, desligado.
+- Membro novo só abre a apresentação (área em `forum_first_post_area`) até ser aprovado (D-100).
+- CPF/CNPJ do responsável só pela variável `LEGAL_CONTROLLER_DOCUMENT`, nunca no código (o repositório é público, D-101).
 
 ## Press releases (Fase 3)
 
