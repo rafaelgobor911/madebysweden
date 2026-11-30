@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { CategoryNav, PostList } from "@/components/mbs/story-list";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Guias",
   description: "Manutenção e técnica, com a aplicabilidade e a data da última revisão.",
-  alternates: { canonical: "/guias" },
+  alternates: alternatesFor("/guias"),
 };
 
 export default function Page({ searchParams }: PageProps<"/guias">) {

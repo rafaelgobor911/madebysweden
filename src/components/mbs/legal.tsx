@@ -9,6 +9,7 @@ import { DOCUMENT_TOKEN } from "@/lib/legal/build";
 import { Callout } from "./bits";
 import { Body } from "./body";
 import { PageHeader, Wrap } from "./layout";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 /** Fills the controller's CPF/CNPJ, which lives in the environment, not in git (D-101). */
 function fill(doc: BodyDoc): BodyDoc {
@@ -49,6 +50,6 @@ export function legalMetadata(slug: LegalSlug): Metadata {
   return {
     title: text.title,
     description: text.description,
-    alternates: { canonical: `/${slug}` },
+    alternates: alternatesFor(`/${slug}`),
   };
 }

@@ -5,6 +5,7 @@ import { Avatar, Breadcrumbs } from "@/components/mbs/bits";
 import { Wrap } from "@/components/mbs/layout";
 import { PostList } from "@/components/mbs/story-list";
 import { getAuthor } from "@/lib/content/queries";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
   return [{ apelido: "rafa" }];
@@ -15,7 +16,7 @@ export async function generateMetadata({
 }: PageProps<"/autores/[apelido]">): Promise<Metadata> {
   const author = await getAuthor((await params).apelido);
   return author
-    ? { title: author.name, alternates: { canonical: `/autores/${author.handle}` } }
+    ? { title: author.name, alternates: alternatesFor(`/autores/${author.handle}`) }
     : {};
 }
 

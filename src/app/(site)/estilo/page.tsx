@@ -29,7 +29,8 @@ import { listPosts } from "@/lib/content/queries";
 import type { TopicListItem } from "@/lib/forum/queries";
 import type { PartSummary } from "@/lib/parts/queries";
 
-export const metadata: Metadata = { title: "Guia de estilo" };
+// Fictitious examples: out of search engines.
+export const metadata: Metadata = { title: "Guia de estilo", robots: { index: false } };
 
 const COLORS = [
   {
@@ -481,6 +482,22 @@ export default async function StyleGuidePage() {
               url="https://madebysweden.com.br/materias/xc60-t8-usado-o-que-observar"
               title="XC60 T8 usado"
             />
+          </Demo>
+          <Demo title="Ícone do site">
+            <div className="flex items-end gap-4">
+              {/* the generated icons (src/app/icon.tsx and apple-icon.tsx) */}
+              <img
+                src="/apple-icon"
+                alt="Ícone do site: MBS em amarelo sobre azul"
+                width={72}
+                height={72}
+              />
+              <img src="/icon" alt="" width={32} height={32} />
+              <img src="/icon" alt="" width={16} height={16} />
+            </div>
+            <p className="mt-3 text-meta text-muted-foreground">
+              As cores da bandeira da Suécia, só no ícone.
+            </p>
           </Demo>
           <Demo title="Cabeçalho e rodapé">
             <p className="text-muted-foreground">

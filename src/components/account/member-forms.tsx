@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useId, useState } from "react";
 
 import type { AccountFormState } from "@/app/(site)/conta/actions";
-import { Callout } from "@/components/mbs/bits";
+import { Callout } from "@/components/mbs/callout";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";

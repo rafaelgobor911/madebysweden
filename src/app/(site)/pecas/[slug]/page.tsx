@@ -31,6 +31,7 @@ import { countPartView, listingContact } from "@/lib/parts/write";
 import { breadcrumbJsonLd, partJsonLd } from "@/lib/seo/json-ld";
 
 import { partStatusAction } from "../actions";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/pecas/[slug]">): Promise<Metadata> {
   const number = partNumber((await params).slug);
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: PageProps<"/pecas/[slug]">): 
   return {
     title: `${part.title} | Peças`,
     description: `${CONDITIONS[part.condition]} · ${formatPrice(part.priceCents)} · ${part.city}/${part.uf}. Serve em ${part.fits.map(fitLabel).join(", ")}.`,
-    alternates: { canonical: part.path },
+    alternates: alternatesFor(part.path),
   };
 }
 

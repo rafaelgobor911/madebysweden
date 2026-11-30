@@ -12,6 +12,7 @@ import { memberActivity } from "@/lib/forum/queries";
 import { vehicleLabel } from "@/lib/members/garage";
 import { getPublicProfile } from "@/lib/members/public";
 import { currentMember } from "@/lib/members/session";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 const monthYear = (d: Date) =>
   new Intl.DateTimeFormat("pt-BR", {
@@ -22,7 +23,9 @@ const monthYear = (d: Date) =>
 
 export async function generateMetadata({ params }: PageProps<"/u/[apelido]">): Promise<Metadata> {
   const profile = await getPublicProfile(decodeURIComponent((await params).apelido));
-  return profile ? { title: profile.displayName } : {};
+  return profile
+    ? { title: profile.displayName, alternates: alternatesFor(`/u/${profile.handle}`) }
+    : {};
 }
 
 export default function ProfilePage(props: PageProps<"/u/[apelido]">) {

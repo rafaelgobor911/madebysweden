@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/mbs/bits";
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { CategoryNav, PostList } from "@/components/mbs/story-list";
 import { getCategory, listCategories } from "@/lib/content/queries";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export async function generateStaticParams() {
   const categories = await listCategories();
@@ -21,7 +22,7 @@ export async function generateMetadata({
     ? {
         title: category.name,
         description: category.description ?? undefined,
-        alternates: { canonical: `/categorias/${category.slug}` },
+        alternates: alternatesFor(`/categorias/${category.slug}`),
       }
     : {};
 }

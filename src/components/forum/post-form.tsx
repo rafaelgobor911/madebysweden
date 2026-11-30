@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useActionState, useEffect, useId } from "react";
 
 import type { ForumFormState } from "@/app/(site)/forum/actions";
-import { Callout } from "@/components/mbs/bits";
+import { Callout } from "@/components/mbs/callout";
 import { Honeypot } from "@/components/security/honeypot";
 import { Turnstile } from "@/components/security/turnstile";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { BodyDoc } from "@/lib/content/body";
 
-import { clearDraft, ForumEditor } from "./editor";
+import { clearDraft } from "./draft";
+import { ForumEditor } from "./lazy-editor";
 
 type Action = (prev: ForumFormState, form: FormData) => Promise<ForumFormState>;
 

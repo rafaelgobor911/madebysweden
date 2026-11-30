@@ -5,8 +5,9 @@ import { EmptyState } from "@/components/mbs/bits";
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { MONTHS } from "@/lib/content/format";
 import { archiveMonths } from "@/lib/content/queries";
+import { alternatesFor } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Arquivo", alternates: { canonical: "/arquivo" } };
+export const metadata: Metadata = { title: "Arquivo", alternates: alternatesFor("/arquivo") };
 
 export default async function ArchivePage() {
   const months = await archiveMonths();

@@ -5,6 +5,11 @@ import { ArticlePage } from "@/components/mbs/article";
 import { adsEnabled, getPost, recentSlugs, redirectFor } from "@/lib/content/queries";
 import { postMetadata } from "@/lib/seo/metadata";
 
+// Blocks on the server on purpose: a missing slug must answer a real 404 or a
+// permanent redirect (D-10), which a <Suspense> boundary would turn into a soft
+// 404 or a meta refresh. Posts are cached ("use cache"), so the wait is short.
+export const instant = false;
+
 export function generateStaticParams() {
   return recentSlugs("news");
 }

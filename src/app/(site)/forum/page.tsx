@@ -8,9 +8,11 @@ import { PageHeader, Section, Wrap } from "@/components/mbs/layout";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listSections, listTopics } from "@/lib/forum/queries";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Fórum",
+  alternates: alternatesFor("/forum"),
   description:
     "Fórum de donos de Volvo no Brasil: experiência por modelo, dúvidas técnicas por motor e plataforma, projetos e encontros.",
 };

@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { CategoryNav, PostList } from "@/components/mbs/story-list";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Matérias",
   description: "Histórias, testes e análises, com calma.",
-  alternates: { canonical: "/materias" },
+  alternates: alternatesFor("/materias"),
 };
 
 export default function Page({ searchParams }: PageProps<"/materias">) {

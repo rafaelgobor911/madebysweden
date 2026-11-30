@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { CategoryNav, PostList } from "@/components/mbs/story-list";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Notícias",
   description: "O que acontece com a Volvo no Brasil e no mundo, em textos curtos.",
-  alternates: { canonical: "/noticias" },
+  alternates: alternatesFor("/noticias"),
 };
 
 export default function Page({ searchParams }: PageProps<"/noticias">) {

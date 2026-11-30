@@ -5,8 +5,9 @@ import { Photo } from "@/components/mbs/bits";
 import { PageHeader, Wrap } from "@/components/mbs/layout";
 import { listModels, type ModelSummary } from "@/lib/content/queries";
 import { FAMILY_LABEL } from "@/lib/taxonomy/extra";
+import { alternatesFor } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Modelos", alternates: { canonical: "/modelos" } };
+export const metadata: Metadata = { title: "Modelos", alternates: alternatesFor("/modelos") };
 
 const ORDER: ModelSummary["family"][] = ["atual", "eletricos", "2000-2018", "classicos"];
 

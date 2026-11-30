@@ -37,6 +37,8 @@ export function productionProblems(env: Record<string, string | undefined>): str
     "TURNSTILE_SECRET_KEY",
     // CPF or CNPJ of who answers for the site, in the legal texts (D-101).
     "LEGAL_CONTROLLER_DOCUMENT",
+    // Audience measurement, with consent (plan 4.9, D-108).
+    "NEXT_PUBLIC_GA_MEASUREMENT_ID",
     // Cars for sale from Buy My Volvo on the home page and model hubs (D-102).
     "BMV_SUPABASE_URL",
     "BMV_SUPABASE_ANON_KEY",

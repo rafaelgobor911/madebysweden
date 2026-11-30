@@ -16,12 +16,19 @@ import {
   type TopicKind,
 } from "@/lib/forum/queries";
 import { currentMember } from "@/lib/members/session";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/forum/[categoria]">): Promise<Metadata> {
   const cat = await getForumCategory((await params).categoria);
-  return cat ? { title: `${cat.name} | Fórum`, description: cat.description ?? undefined } : {};
+  return cat
+    ? {
+        title: `${cat.name} | Fórum`,
+        description: cat.description ?? undefined,
+        alternates: alternatesFor(`/forum/${cat.slug}`),
+      }
+    : {};
 }
 
 const KINDS = Object.keys(KIND_LABEL) as TopicKind[];

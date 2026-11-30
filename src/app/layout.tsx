@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   alternates: { types: { "application/rss+xml": [{ url: "/feed.xml", title: site.name }] } },
   // Out of search engines until launch (local, preview and staging included).
   robots: publicEnv.NEXT_PUBLIC_ALLOW_INDEXING ? undefined : { index: false, follow: false },
+  // Google Search Console: HTML tag verification (the variable holds the token).
+  verification: publicEnv.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: publicEnv.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {

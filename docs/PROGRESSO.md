@@ -10,8 +10,8 @@
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
 | 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | em andamento (branch `phase-8`)                                 |
-| 9    | Pré-lançamento e lançamento                       | —                                                               |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | aprovada em 30/11/2026                                          |
+| 9    | Pré-lançamento e lançamento                       | em andamento (branch `phase-9`)                                 |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -254,3 +254,26 @@
 
 - [x] Respostas do Rafa: "quem pode anunciar" fica em qualquer membro com a apresentação aprovada (D-104, confirmada); a apresentação aprovada libera o fórum (D-100, confirmada); o CPF fica nos textos legais (D-101); o menu do ecossistema mora no MBS e o BMV não muda (D-107). As variáveis da Vercel ficam para quando o Rafa tiver acesso.
 - [x] Fase 7 aprovada pelo Rafa, com merge na `main`.
+
+## Fase 8 (branch `phase-8`)
+
+### Feito (30/11/2026)
+
+- [x] Auditoria Lighthouse no celular, antes e depois, em 9 páginas (relatório em `docs/AUDITORIA-FASE-8.md`; script `npm run audit:lighthouse`, D-111).
+- [x] SEO (D-110): canônico em todas as páginas públicas, imagem padrão de compartilhamento quando a página não tem a sua, `BreadcrumbList` nos tópicos, guia de estilo fora dos buscadores; conferidos sitemap, robots e os dados estruturados do plano (Organization, NewsArticle/Article, DiscussionForumPosting, BreadcrumbList, Product).
+- [x] Desempenho (D-109): o editor do fórum carrega só quando aparece; os formulários deixaram de levar a validação de variáveis ao navegador; ícone do site (provisório) no lugar do erro 404; páginas de notícia, matéria e guia bloqueantes de propósito (404 e redirecionamentos de verdade).
+- [x] Acessibilidade: níveis de título corrigidos na lista de peças.
+- [x] Estatísticas com consentimento (D-108): Google Analytics 4 só depois de "Permitir estatísticas", aviso de cookies, "Preferências de cookies" no rodapé, nada no painel; Política de cookies e de privacidade atualizadas.
+- [x] Search Console (por DNS ou pela variável `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`) e SPF, DKIM e DMARC (D-112): passo a passo em `STAGING.md`.
+
+### Pendências (do Rafa)
+
+- Criar a propriedade do GA4 e pôr `NEXT_PUBLIC_GA_MEASUREMENT_ID` na Vercel (Production).
+- Verificar o domínio no Search Console e enviar o sitemap depois do lançamento.
+- SPF, DKIM e DMARC no DNS da Hostinger (não consigo ler o DNS daqui para conferir o que já existe).
+- Da Fase 7: `BMV_SUPABASE_URL`, `BMV_SUPABASE_ANON_KEY` e `LEGAL_CONTROLLER_DOCUMENT` na Vercel.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: ID do Google Analytics 4 criado (`G-83D9V4TZHC`, vai em `NEXT_PUBLIC_GA_MEASUREMENT_ID`, só em Production); propriedade verificada no Search Console; variáveis da Fase 7 cadastradas na Vercel; ícone trocado pela sugestão dele, "MBS" amarelo sobre azul, as cores da bandeira da Suécia; SPF, DKIM e DMARC explicados em linguagem simples (passo a passo no guia de operação da Fase 9).
+- [x] Fase 8 aprovada pelo Rafa, com merge na `main`.

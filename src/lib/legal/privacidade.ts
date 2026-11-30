@@ -31,6 +31,7 @@ export const privacidade: LegalText = {
       "Classificados, se você anunciar: o anúncio (título, descrição, preço, cidade/UF, fotos e modelos em que a peça serve) e o contato que você informar no anúncio (WhatsApp e/ou e-mail).",
       "Preferências de e-mail e o registro de quais versões destes textos você aceitou, e quando.",
       "Moderação: denúncias sobre o seu conteúdo e advertências, suspensões ou banimentos aplicados à conta.",
+      "Estatísticas de audiência, só se você permitir no aviso de cookies: páginas vistas, navegador, aparelho e localização aproximada, pelo Google Analytics (detalhes na Política de cookies).",
       "Segurança: para limitar tentativas de login e conter spam, usamos uma impressão do seu IP e do seu e-mail transformada por uma função irreversível (hash com sal). Não guardamos o IP em si nessas tabelas.",
     ]),
     p(
@@ -46,6 +47,7 @@ export const privacidade: LegalText = {
       "Publicar o que você escreve no fórum e nos classificados e avisar sobre respostas, menções e soluções (execução do contrato).",
       "Mandar e-mails de conta (confirmação, troca de senha, link de acesso), que sempre chegam, e os que você escolheu receber (consentimento, art. 7º, I, que você pode retirar nas preferências).",
       "Proteger o site contra spam, robôs e abusos e moderar o fórum (legítimo interesse, art. 7º, IX).",
+      'Medir a audiência do site com o Google Analytics, só se você permitir (consentimento, art. 7º, I, que você retira em "Preferências de cookies", no rodapé).',
       "Cumprir obrigações legais e atender ordens de autoridades (art. 7º, II).",
     ]),
     p("Não vendemos dados pessoais e não usamos os seus dados para publicidade direcionada."),
@@ -62,6 +64,7 @@ export const privacidade: LegalText = {
       "Vercel: hospedagem do site.",
       "Hostinger: envio dos e-mails do site.",
       "Cloudflare (Turnstile): verificação contra robôs no cadastro e na primeira publicação.",
+      "Google (Google Analytics): estatísticas de audiência, só com o seu consentimento.",
     ]),
     p(
       "Alguns desses fornecedores guardam dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD [a confirmar com o advogado: cláusulas contratuais dos fornecedores e regiões dos servidores].",

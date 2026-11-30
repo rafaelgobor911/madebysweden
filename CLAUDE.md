@@ -57,6 +57,7 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 | `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                                             |
 | `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                                        |
 | `npm run taxonomy:check`                         | Compara a cópia da taxonomia (`src/lib/taxonomy/bmv-data.ts`) com a do BMV (D-106)                    |
+| `npm run audit:lighthouse -- [url] [pasta]`      | Lighthouse no celular nas páginas principais, contra um `npm start` com indexação ligada (D-111)      |
 
 A partir da Fase 2, o build, o `npm test` e o e2e precisam de um Postgres 16 local: `DATABASE_URL` (com `npm run db:setup` uma vez) e `TEST_DATABASE_URL` (banco descartável, recriado pelos testes de integração). O e2e recria o banco local com o seed antes de rodar e sobe o servidor com o modo de demonstração e o login de teste (`playwright.config.ts`).
 
@@ -71,7 +72,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium npm run test:e2e
 ```
 src/
   app/              rotas: (site)/ com cabeçalho e rodapé (home, notícias, matérias, guias, categorias, tags, autores, arquivo, busca, modelos, institucionais, fórum, peças, perfil, estilo), admin/ (painel), api/cron/, feed.xml, sitemap, robots, media/
-  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system, renderizador do texto, cartões de peça e de carro do BMV), admin/ (editor, seletor de mídia, formulário do post), account/ (formulários da conta), forum/ (editor do fórum, formulários e botões do tópico), parts/ (formulário do anúncio)
+  components/       site/ (barra do ecossistema, cabeçalho, rodapé, tema), ui/ (botão, campos), mbs/ (design system, renderizador do texto, cartões de peça e de carro do BMV), admin/ (editor, seletor de mídia, formulário do post), account/ (formulários da conta), forum/ (editor do fórum, formulários e botões do tópico), parts/ (formulário do anúncio), analytics/ (aviso de cookies e Google Analytics)
   lib/
     env/            validação das variáveis (schema.ts, public.ts, server.ts) e trava de produção (production.ts)
     db/             cliente Postgres: db() e asAnon() (leitura pública com RLS)
@@ -92,10 +93,12 @@ src/
     site.ts         nome, endereços, menus e aviso de independência
     parts/          classificados de peças: regras, leituras (queries), escrita (write) e expiração
     bmv/            carros do Buy My Volvo: contrato da API (cars.ts) e leitura com cache (client.ts)
+    analytics/      consentimento de cookies e Google Analytics (só depois de permitido)
     sample/         hub de exemplo usado só pelo seed
   proxy.ts          senha do staging, sessão do painel, noindex do /admin
 scripts/db/         CLI do banco (migrate, seed, reset)
 scripts/data/       dados guardados no código (lista de e-mails temporários) e conferência da taxonomia com o BMV
+scripts/audit/      auditoria Lighthouse (Fase 8)
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
 tests/
   e2e/              Playwright (desktop + celular), inclusive o fluxo do painel
@@ -104,7 +107,7 @@ tests/
   stubs/            módulos vazios para os testes
 fixtures/releases/  e-mails de press release anonimizados (Fase 3)
 tests/fixtures/bmv/ resposta de exemplo da API do BMV (teste de contrato)
-docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging)
+docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging), AUDITORIA-FASE-8.md (Lighthouse antes e depois)
 .github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
 ```
 
@@ -161,6 +164,13 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Só pelo adaptador `src/lib/bmv/` (API REST do Supabase do BMV, chave anon, D-102). Coluna nova na consulta: confira que o BMV a libera para `anon` e atualize o exemplo em `tests/fixtures/bmv/` e o teste de contrato.
 - Sem `BMV_SUPABASE_URL`/`BMV_SUPABASE_ANON_KEY`, ou com o BMV fora do ar, as páginas mostram só os links: nunca deixe uma página depender do BMV para abrir.
 - Mudou a taxonomia no BMV? Rode `npm run taxonomy:check` e copie para `bmv-data.ts` (e uma migration para o banco).
+
+## SEO, desempenho e medição (Fase 8)
+
+- Página pública nova: `alternates: alternatesFor(caminho)` (canônico + link do RSS) e, se tiver `openGraph` próprio, `openGraphFor({...})`, que mantém o nome do site e a imagem padrão (`src/lib/seo/metadata.ts`).
+- Componente de cliente não importa `@/components/mbs/bits` nem nada que chegue a `@/lib/env/public` (leva o `zod` ao navegador): use `@/components/mbs/callout` e módulos sem dependências de servidor. Peças pesadas (o editor do fórum) entram por `next/dynamic` (`forum/lazy-editor.tsx`).
+- Google Analytics só por `src/components/analytics/analytics.tsx`, e só depois do consentimento (D-108). Nada de outro script de terceiros sem passar pelo aviso de cookies e pela Política de cookies.
+- Antes de entregar algo que mexe em várias páginas, rode `npm run audit:lighthouse` contra o build de produção; a meta é 90+ em desempenho, acessibilidade e SEO.
 
 ## Press releases (Fase 3)
 

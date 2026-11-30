@@ -12,9 +12,11 @@ import { modelGroups } from "@/lib/members/garage";
 import { listParts, partCategories } from "@/lib/parts/queries";
 import { type Condition, CONDITIONS, parsePrice, UFS } from "@/lib/parts/rules";
 import { bmvLinks } from "@/lib/site";
+import { alternatesFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Peças e acessórios",
+  alternates: alternatesFor("/pecas"),
   description:
     "Classificados de peças e acessórios Volvo entre membros da comunidade: busque por modelo, categoria, estado e preço.",
 };
@@ -167,10 +169,10 @@ async function Parts({ searchParams }: PageProps<"/pecas">) {
       </form>
       <div className="grid content-start gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-meta text-muted-foreground" aria-live="polite">
+          <h2 className="text-meta font-normal text-muted-foreground" aria-live="polite">
             {result.total.toLocaleString("pt-BR")} {result.total === 1 ? "anúncio" : "anúncios"}
             {filtered ? " com esses filtros" : " no ar"}
-          </p>
+          </h2>
           <Link href="/pecas/anunciar" className={buttonVariants()}>
             Anunciar peça
           </Link>
