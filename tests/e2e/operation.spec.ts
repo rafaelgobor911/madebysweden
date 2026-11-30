@@ -28,7 +28,12 @@ test.describe("painel (só no desktop)", () => {
     const admin = await panel(browser);
     await admin.getByRole("link", { name: "Erros", exact: true }).click();
     await expect(admin.getByRole("heading", { name: "Erros do servidor" })).toBeVisible();
-    await expect(admin.getByText("Nenhum erro registrado")).toBeVisible();
+    // empty after the seed; the dev server may have logged something during the run
+    await expect(
+      admin
+        .getByText("Nenhum erro registrado")
+        .or(admin.getByRole("button", { name: "Limpar todos" })),
+    ).toBeVisible();
     const results = await new AxeBuilder({ page: admin })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

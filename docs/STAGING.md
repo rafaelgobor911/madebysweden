@@ -237,3 +237,12 @@ Os e-mails de cadastro, senha e notificações saem pela Hostinger. No hPanel �
 - **Para conferir:** peça uma troca de senha no site para um endereço do Gmail, abra o e-mail → **⋮** → **Mostrar original**: SPF, DKIM e DMARC devem aparecer como **PASS**. Ou use o endereço de teste do mail-tester.com.
 
 Fontes: [Hostinger: registros DNS do e-mail](https://www.hostinger.com/support/email/hostinger-email-dns-records), [Hostinger: configurar o domínio manualmente](https://www.hostinger.com/support/8671319-set-up-a-domain-for-hostinger-email-manually/) e [Hostinger: registro DMARC](https://www.hostinger.com/support/8412851-how-to-add-a-dmarc-record-for-hostinger-email/).
+
+## Fase 9: o que revisar no staging antes do lançamento
+
+O build do staging agora também roda o bootstrap da produção: cada área do fórum ganha o tópico de boas-vindas fixado (assinado por "Equipe Made by Sweden") e as páginas Sobre e Contato com os textos novos, se ainda não existirem (o staging já tinha as páginas do seed; para ver o texto novo da Sobre, edite-a no painel ou me peça para trocar).
+
+- Fórum: abra algumas áreas (Apresentações, uma de modelo, uma técnica) e leia o tópico de boas-vindas.
+- Painel → **Erros**: deve estar vazio (ou mostrar algo que precise de atenção).
+- `/api/health` no endereço do staging: `{"ok":true,...}`.
+- O passo a passo do lançamento está em `docs/LANCAMENTO.md` e o dia a dia em `docs/GUIA-OPERACAO.md`.

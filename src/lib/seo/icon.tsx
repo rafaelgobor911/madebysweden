@@ -1,19 +1,27 @@
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 
 /**
- * Albert Sans ExtraBold for the letters, downloaded at build time (like next/font)
+ * Albert Sans ExtraBold for the letters, downloaded once (cached, like next/font)
  * and limited to the three letters. Falls back to the default font offline.
  */
 async function albertSans(text: string): Promise<ArrayBuffer | null> {
+  "use cache";
   try {
     const css = await fetch(
       `https://fonts.googleapis.com/css2?family=Albert+Sans:wght@800&text=${encodeURIComponent(text)}`,
       { signal: AbortSignal.timeout(5000) },
     ).then((r) => r.text());
     const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
-    if (!url) return null;
-    return await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.arrayBuffer());
+    if (!url) throw new Error("font URL not found");
+    const font = await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) =>
+      r.arrayBuffer(),
+    );
+    cacheLife("max");
+    return font;
   } catch {
+    // offline (or Google Fonts down): default font, tried again in a few minutes
+    cacheLife("minutes");
     return null;
   }
 }
