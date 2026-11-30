@@ -19,14 +19,15 @@ import {
 import { PostFrame, PostMeta, TopicRow } from "@/components/mbs/forum";
 import { PageHeader, Section } from "@/components/mbs/layout";
 import { CarCard, CarRow, PartCard } from "@/components/mbs/market";
+import type { BmvCar } from "@/lib/bmv/cars";
 import { ShareButtons } from "@/components/mbs/share";
 import { StoryCard, StoryListItem, StoryRow } from "@/components/mbs/story";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
-import { cars, parts } from "@/lib/sample/community";
 import { listPosts } from "@/lib/content/queries";
 import type { TopicListItem } from "@/lib/forum/queries";
+import type { PartSummary } from "@/lib/parts/queries";
 
 export const metadata: Metadata = { title: "Guia de estilo" };
 
@@ -418,12 +419,12 @@ export default async function StyleGuidePage() {
         <div className="grid gap-10 lg:grid-cols-2">
           <Demo title="Anúncio de peça">
             <ul>
-              <PartCard part={parts[0]!} />
+              <PartCard part={EXAMPLE_PART} />
             </ul>
           </Demo>
           <Demo title="Carro do Buy My Volvo">
             <CarRow>
-              <CarCard car={cars[0]!} />
+              <CarCard car={EXAMPLE_CAR} />
             </CarRow>
           </Demo>
         </div>
@@ -541,6 +542,38 @@ export default async function StyleGuidePage() {
 }
 
 const EXAMPLE_NOW = new Date("2026-11-28T12:00:00-03:00");
+
+/** A Buy My Volvo card as the adapter returns it (fictitious; the real ones come from the BMV). */
+const EXAMPLE_CAR: BmvCar = {
+  id: "exemplo",
+  title: "Volvo XC60 T8 Inscription",
+  years: "2019/2020",
+  km: "61.000 km",
+  price: "R$ 219.900",
+  place: "Campinas/SP",
+  modelId: "xc60",
+  modelName: "XC60",
+  url: "https://buymyvolvo.com.br/volvo/xc60",
+  photo: null,
+};
+
+const EXAMPLE_PART: PartSummary = {
+  id: "exemplo-peca",
+  number: 2207,
+  slug: "rodas-19-originais-xc60-2-geracao",
+  path: "/pecas/rodas-19-originais-xc60-2-geracao-2207",
+  title: 'Rodas 19" originais com pneus, XC60 2ª geração',
+  category: { id: "rodas-e-pneus", name: "Rodas e pneus" },
+  condition: "used",
+  priceCents: 650_000,
+  city: "Curitiba",
+  uf: "PR",
+  status: "active",
+  fits: [{ modelId: "xc60", name: "XC60", yearFrom: 2018, yearTo: 2025 }],
+  cover: null,
+  createdAt: EXAMPLE_NOW,
+  expiresAt: EXAMPLE_NOW,
+};
 
 const EXAMPLE_AUTHOR = {
   id: "exemplo",

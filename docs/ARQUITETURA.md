@@ -470,3 +470,20 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Textos legais.** `src/lib/legal/` (um arquivo por documento) e `LEGAL_VERSIONS`; página `mbs/legal.tsx`.
 
 **Código.** `src/lib/forum/{standing,spam,levels,moderation}.ts`, `src/lib/security/turnstile.ts`, `src/components/security/`, `src/app/(site)/forum/denunciar`, `src/app/admin/(painel)/moderacao/`.
+
+## 22. Fase 7: classificados de peças e carros do BMV
+
+**Dados.** `mbs.part_categories` (10 categorias), `mbs.part_listings` (número a partir de 2300, contato, estado, `expires_at`, `expiry_warned_at`, busca em português) e `mbs.part_listing_models` (modelo e anos). As fotos ficam em `mbs.member_photos` (tipo "part", ligadas por `part_listing_id`). `reports` e `notifications` ganham o tipo "listing". Configurações `parts_days` e `parts_min_level` em `app_settings`. RLS: `anon` vê anúncios ativos e vendidos, sem as colunas de contato.
+
+**O caminho de um anúncio.**
+
+1. `/pecas/anunciar` (conta obrigatória) chama `sellerGate`: sanção, apresentação aprovada (D-100) e nível mínimo do painel (D-104). As fotos sobem antes, por `/pecas/fotos` (mesmo processamento do fórum).
+2. `savePartAction` valida com `partSchema` (preço ou "a combinar", WhatsApp em E.164, anos), aplica o limite de 5 por dia e chama `createListing`, que passa o texto pelas listas do anti-spam: termo em revisão deixa o anúncio "aguardando a equipe".
+3. No ar por `parts_days` dias. A tarefa `expire-parts` avisa o vendedor 7 dias antes (notificação "Classificados", que vai por e-mail na hora) e expira no fim. Renovar devolve ao ar.
+4. Vendido, renovado ou excluído pelo vendedor (`partStatusAction`); removido pela equipe na moderação (`moderation.ts`, com aviso). Excluir apaga o anúncio e as fotos.
+
+**Leituras.** `src/lib/parts/queries.ts`: lista com filtros (`asAnon`), anúncio (o dono e a equipe também veem os que estão fora do ar) e "Meus anúncios". O contato sai de `listingContact`, só para quem tem conta.
+
+**Carros do BMV (D-102).** `src/lib/bmv/cars.ts` é o contrato: a consulta PostgREST (só colunas liberadas para `anon`), o formato de uma linha (Zod) e a conversão em cartão, no mesmo formato do BMV (título, anos, km, preço, local, foto de 640/1600 px, link para `/anuncio/<slug>`). `src/lib/bmv/client.ts` busca com `"use cache"` (15 minutos; falha, 1 minuto) e devolve `null` sem configuração ou com erro. `components/mbs/bmv-cars.tsx` desenha os carros ou os links. Testes: `cars.test.ts` (exemplo em `tests/fixtures/bmv/`) e `contract.test.ts` (ao vivo, com as variáveis).
+
+**Código.** `src/lib/parts/{rules,queries,write}.ts`, `src/components/parts/part-form.tsx`, `src/app/(site)/pecas/` (lista, anúncio, anunciar, editar, fotos, actions), `src/app/(site)/conta/anuncios/`, `src/lib/bmv/`, `scripts/data/check-bmv-taxonomy.ts`.

@@ -37,11 +37,16 @@ async function Report({ searchParams }: PageProps<"/forum/denunciar">) {
   const id = typeof sp.id === "string" ? sp.id : "";
   const back = safeNext(sp.volta, "/forum");
   await requireMember(`/forum/denunciar?tipo=${kind}&id=${id}&volta=${encodeURIComponent(back)}`);
-  if (!["topic", "post", "profile"].includes(kind) || !/^[0-9a-f-]{36}$/.test(id)) notFound();
+  if (!["topic", "post", "profile", "listing"].includes(kind) || !/^[0-9a-f-]{36}$/.test(id))
+    notFound();
   const sql = db();
   let label: string | null = null;
   let text = "";
-  if (kind === "profile") {
+  if (kind === "listing") {
+    const [l] = await sql<{ title: string; description: string }[]>`
+      select title, description from mbs.part_listings where id = ${id} and status = 'active'`;
+    if (l) [label, text] = [`Anúncio: ${l.title}`, l.description];
+  } else if (kind === "profile") {
     const [p] = await sql<{ handle: string; bio: string | null }[]>`
       select handle, bio from mbs.profiles where id = ${id}`;
     if (p) [label, text] = [`Perfil de ${p.handle}`, p.bio ?? ""];

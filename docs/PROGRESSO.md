@@ -9,8 +9,8 @@
 | 4    | Contas, perfis e garagem                          | aprovada em 29/11/2026                                          |
 | 5    | Fórum (núcleo)                                    | aprovada em 29/11/2026                                          |
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
-| 7    | Classificados de peças e integração com o BMV     | em andamento (branch `phase-7`)                                 |
-| 8    | SEO técnico, desempenho, acessibilidade e medição | —                                                               |
+| 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
+| 8    | SEO técnico, desempenho, acessibilidade e medição | em andamento (branch `phase-8`)                                 |
 | 9    | Pré-lançamento e lançamento                       | —                                                               |
 
 ## Fase 0 (branch `phase-0`)
@@ -225,3 +225,32 @@
 
 - [x] Respostas do Rafa: os nomes dos níveis ficam para depois (provisórios); a aprovação de membros novos é de um post, a apresentação (D-100); dados do responsável nos textos legais: Rafael Gobor, e-mail falecom@madebysweden.com.br, encarregado o próprio Rafa, foro de Curitiba (PR) (D-101).
 - [x] Fase 6 aprovada pelo Rafa, com merge na `main`.
+
+## Fase 7 (branch `phase-7`)
+
+### Feito (30/11/2026)
+
+- [x] Respostas da Fase 6: membro novo começa pela apresentação (D-100); responsável nos textos legais com o CPF fora do código (D-101).
+- [x] Classificados de peças (D-103): anunciar com fotos, modelos e anos, preço ou "a combinar", contato por WhatsApp ou e-mail; busca com filtros (palavras ou part number, modelo, categoria, UF, estado da peça, faixa de preço); página do anúncio com dicas de segurança e aviso de que o site não intermedeia; contato só para quem tem conta.
+- [x] Do cadastro à expiração: editar, marcar como vendido, renovar e excluir (na página do anúncio e em "Meus anúncios", `/conta/anuncios`); aviso por e-mail 7 dias antes e expiração automática (tarefa `expire-parts`).
+- [x] Moderação: termos em revisão retêm o anúncio, 3 denúncias o tiram do ar, fila e denúncias no mesmo painel; quem pode anunciar e por quantos dias, no painel (D-104).
+- [x] Peças nos hubs de modelo ("Peças para o XC90"), anúncios ativos no sitemap, dados estruturados `Product` (D-105) e anúncios na exportação de dados da conta.
+- [x] Integração com o BMV (D-102): home e hubs de modelo mostram carros reais do Buy My Volvo (destacados primeiro), com foto, ano, km, preço e link para o anúncio; sem acesso ao BMV, só os links.
+- [x] Conferência da taxonomia com o BMV: `npm run taxonomy:check` (D-106); hoje bate (32 modelos, 15 motores, 15 versões).
+- [x] Seed: 9 anúncios de exemplo em todos os estados (no ar, vencendo em 5 dias, vendido, expirado e um retido por 3 denúncias).
+
+### Testes
+
+- [x] Unidade: regras dos anúncios (preço, WhatsApp, anos, endereços), contrato com o BMV (consulta, formato das linhas, foto, total), variáveis obrigatórias na produção.
+- [x] Integração: formulário, quem pode anunciar (novo, nível do painel, equipe, suspenso), criar, editar, vender, renovar e excluir, contato invisível para `anon`, termo em revisão e aprovação, 3 denúncias e remoção com aviso, tarefa de expiração (avisa uma vez, expira uma vez).
+- [x] E2E: visitante busca, filtra e não vê o contato; anúncio do cadastro à venda (apresentação, nível mínimo, foto, contato só para membro, denúncia, edição, "Meus anúncios", remoção pela equipe e exclusão); telas novas com axe nos dois temas; home e hub sem acesso ao BMV mostram os links.
+
+### Pendências
+
+- Variáveis do BMV (`BMV_SUPABASE_URL`, `BMV_SUPABASE_ANON_KEY`) e `LEGAL_CONTROLLER_DOCUMENT` na Vercel (passo a passo em `STAGING.md`). Sem as do BMV, o staging mostra só os links para o Buy My Volvo.
+- Conta única entre os dois domínios (entrar no MBS já logado no BMV) depende de mudança no BMV (D-05, D-107): só com autorização.
+
+### Fechamento (30/11/2026)
+
+- [x] Respostas do Rafa: "quem pode anunciar" fica em qualquer membro com a apresentação aprovada (D-104, confirmada); a apresentação aprovada libera o fórum (D-100, confirmada); o CPF fica nos textos legais (D-101); o menu do ecossistema mora no MBS e o BMV não muda (D-107). As variáveis da Vercel ficam para quando o Rafa tiver acesso.
+- [x] Fase 7 aprovada pelo Rafa, com merge na `main`.

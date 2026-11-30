@@ -38,7 +38,7 @@ export const regras: LegalText = {
 
     h2("4. Membros novos"),
     p(
-      "Para conter o spam, os primeiros posts de quem acabou de chegar passam pela equipe antes de aparecer, e links e imagens são liberados conforme a participação. Normalmente isso leva pouco tempo.",
+      "Quem acabou de chegar começa se apresentando na área Apresentações: conte quem você é e qual é o seu Volvo. A equipe aprova a apresentação, normalmente em pouco tempo, e o fórum fica liberado. Para conter o spam, links para outros sites e mais imagens são liberados conforme a participação.",
     ),
 
     h2("5. Reputação"),

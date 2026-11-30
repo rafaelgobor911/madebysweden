@@ -55,7 +55,7 @@ export async function seedModeration(tx: Tx) {
   };
   const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
-  // 1. A spam account, created today: its first topic is held (new member + term under review).
+  // 1. A spam account, created today: its "introduction" is spam, held as a first post.
   const spammer = await member("oportunidade.ja", "Oportunidade Já", 0);
   const spamBody = b.doc(
     b.p("Renda extra garantida trabalhando em casa, sem experiência. Vagas limitadas!"),
@@ -64,23 +64,24 @@ export async function seedModeration(tx: Tx) {
   await tx`
     insert into mbs.forum_topics (category_id, author_id, last_post_author_id, kind, title, slug, body, body_text,
       status, held_reason, created_at, last_post_at)
-    values (${await category("geral")}, ${spammer}, ${spammer}, 'discussion',
+    values (${await category("apresentacoes")}, ${spammer}, ${spammer}, 'discussion',
       'Renda extra para donos de Volvo', 'renda-extra-para-donos-de-volvo', ${json(tx, spamBody)},
       ${bodyToText(spamBody)}, 'pending', 'first_post', ${minutesAgo(40)}, ${minutesAgo(40)})`;
 
-  // 2. A real newcomer whose first reply waits for approval.
+  // 2. A real newcomer whose introduction waits for approval (D-100).
   const newcomer = await member("carla.v40", "Carla", 1);
-  const ex30 = await topicId(1038);
-  if (ex30) {
-    const body = b.doc(
-      b.p(
-        "Ótimo relato! Estou pensando em trocar meu V40 por um EX30. Quanto tempo levou cada parada para recarregar?",
-      ),
-    );
-    await tx`
-      insert into mbs.forum_posts (topic_id, author_id, body, body_text, status, held_reason, created_at)
-      values (${ex30}, ${newcomer}, ${json(tx, body)}, ${bodyToText(body)}, 'pending', 'first_post', ${minutesAgo(90)})`;
-  }
+  const intro = b.doc(
+    b.p(
+      "Oi, pessoal! Sou a Carla, de Joinville. Tenho um V40 T4 2016 e estou pensando em trocar por um EX30 no ano que vem.",
+    ),
+    b.p("Entrei para aprender com quem já tem elétrico. Obrigada pela acolhida!"),
+  );
+  await tx`
+    insert into mbs.forum_topics (category_id, author_id, last_post_author_id, kind, title, slug, body, body_text,
+      status, held_reason, model_id, created_at, last_post_at)
+    values (${await category("apresentacoes")}, ${newcomer}, ${newcomer}, 'discussion',
+      'Oi! Sou a Carla, do V40 T4', 'oi-sou-a-carla-do-v40-t4', ${json(tx, intro)}, ${bodyToText(intro)},
+      'pending', 'first_post', 'v40', ${minutesAgo(90)}, ${minutesAgo(90)})`;
 
   // 3. A rude reply, reported by two members (still public: below the automatic hold).
   const rude = await member("apressado.t5", "Apressado", 120);

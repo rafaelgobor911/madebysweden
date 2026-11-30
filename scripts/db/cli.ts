@@ -25,6 +25,7 @@ import {
 import { seed } from "./seed";
 import { seedForum } from "./seed-forum";
 import { seedModeration } from "./seed-moderation";
+import { seedParts } from "./seed-parts";
 
 loadLocalEnv();
 const command = process.argv[2];
@@ -78,7 +79,14 @@ async function main() {
         await sql.begin((tx) => seedModeration(tx));
         console.log("• moderation scenario seeded");
       }
-      if (sections > 0 && terms > 0)
+      // Phase 7: sample part ads, once (the ad numbers were never used).
+      const [{ used } = { used: true }] = await sql<{ used: boolean }[]>`
+        select is_called as used from mbs.part_listing_number_seq`;
+      if (!used) {
+        await sql.begin((tx) => seedParts(tx));
+        console.log("• sample part ads seeded");
+      }
+      if (sections > 0 && terms > 0 && used)
         console.log(`• staging already has ${posts} posts: seed skipped`);
       return;
     }

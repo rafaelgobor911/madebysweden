@@ -38,6 +38,7 @@ import {
 } from "@/lib/forum/queries";
 import { canEdit, isForumStaff } from "@/lib/forum/rules";
 import { forumViewer, viewerGate } from "@/lib/forum/session";
+import { introMessage } from "@/lib/forum/standing";
 import { publicEnv } from "@/lib/env/public";
 import { turnstileEnabled } from "@/lib/security/turnstile";
 import { countView } from "@/lib/forum/write";
@@ -102,7 +103,8 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
   const path = topic.path;
   const closed = topic.status === "closed";
   const publicTopic = topic.status === "open" || closed;
-  const canReply = Boolean(viewer) && !blocked && publicTopic && (!closed || staff);
+  const canReply =
+    Boolean(viewer) && !blocked && !gate?.introArea && publicTopic && (!closed || staff);
   const canEditTopic = viewer ? canEdit(viewer, topic.authorId) && (!closed || staff) : false;
   const canMarkSolution =
     topic.kind === "question" && viewer ? canEdit(viewer, topic.authorId) : false;
@@ -339,6 +341,16 @@ async function Topic({ params, searchParams }: PageProps<"/forum/t/[slug]">) {
           ) : blocked ? (
             <Callout tone="warning" title="Você não pode responder agora">
               {blocked}
+            </Callout>
+          ) : gate?.introArea && publicTopic && !closed ? (
+            <Callout title="Comece se apresentando">
+              {introMessage(gate.introArea)}{" "}
+              <Link
+                href={`/forum/novo?categoria=${gate.introArea.slug}`}
+                className="font-bold underline underline-offset-4"
+              >
+                Escrever a minha apresentação
+              </Link>
             </Callout>
           ) : !publicTopic ? (
             <Callout title="Respostas depois da aprovação">

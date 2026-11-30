@@ -102,6 +102,13 @@ export const serverEnvSchema = z.object({
    * Works only with NEXT_PUBLIC_DEMO_MODE on and outside Vercel production.
    */
   ADMIN_TEST_LOGIN_EMAIL: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
+  /**
+   * Buy My Volvo's Supabase project (REST API, anon key): cars for sale on the home page
+   * and model hubs (D-102). The anon key is the public one the BMV site already ships.
+   * In production it is the same project as the MBS (D-05); on staging, BMV's production.
+   */
+  BMV_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  BMV_SUPABASE_ANON_KEY: optionalString,
   /** When set, the whole site asks for this password (Basic Auth): staging until launch (D-12). */
   STAGING_PASSWORD: optionalString,
   /** Set by Vercel: "production", "preview" or "development". */
@@ -139,6 +146,8 @@ export const serverEnvSchema = z.object({
   MAIL_SMTP_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().default(465)),
   MAIL_SMTP_USER: z.preprocess(blankToUndefined, z.email().toLowerCase().optional()),
   MAIL_SMTP_PASSWORD: optionalString,
+  /** CPF or CNPJ of who answers for the site, shown in the legal texts (kept out of git, D-101). */
+  LEGAL_CONTROLLER_DOCUMENT: optionalString,
   /** Secret of the Turnstile widget (server-side check). */
   TURNSTILE_SECRET_KEY: optionalString,
   /** "Entrar com Google" for members: only once the provider is set up in Supabase. */

@@ -16,6 +16,7 @@ import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
 import type { Sql } from "./lib";
 import { ensureSampleMember, seedForum } from "./seed-forum";
 import { seedModeration } from "./seed-moderation";
+import { seedParts } from "./seed-parts";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -71,7 +72,7 @@ const PAGES: { slug: string; title: string; body: BodyDoc }[] = [
     title: "Contato",
     body: b.doc(
       b.p(
-        "Fale com a equipe pelo Instagram @madebysweden.br. O e-mail de contato entra antes do lançamento.",
+        "Fale com a equipe pelo e-mail falecom@madebysweden.com.br ou pelo Instagram @madebysweden.br.",
       ),
     ),
   },
@@ -106,10 +107,13 @@ export async function seed(sql: Sql, log = console.log) {
         mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits, mbs.forum_sections, mbs.forum_categories,
         mbs.forum_topics, mbs.forum_posts, mbs.forum_edits, mbs.forum_reactions, mbs.forum_subscriptions,
         mbs.notifications, mbs.reports, mbs.member_sanctions, mbs.reputation_events, mbs.blocked_terms,
-        mbs.blocked_domains restart identity cascade`);
+        mbs.blocked_domains, mbs.part_listings restart identity cascade`);
     await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
+    await tx.unsafe(`alter sequence mbs.part_listing_number_seq restart with 2300`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
     await tx`insert into mbs.app_settings (key, value) values ('forum_review_first_posts', '1')
+             on conflict (key) do update set value = excluded.value`;
+    await tx`insert into mbs.app_settings (key, value) values ('forum_first_post_area', '"apresentacoes"')
              on conflict (key) do update set value = excluded.value`;
 
     // Taxonomy
@@ -305,6 +309,7 @@ export async function seed(sql: Sql, log = console.log) {
 
     await seedForum(tx);
     await seedModeration(tx);
+    await seedParts(tx);
   });
 
   const [{ count } = { count: "0" }] = await sql<

@@ -17,6 +17,8 @@ import {
   revokeSanction,
   type SanctionKind,
   sanctionMember,
+  setFirstPostArea,
+  setPartSettings,
   setReviewFirstPosts,
 } from "@/lib/forum/moderation";
 import { ForumError } from "@/lib/forum/write";
@@ -56,8 +58,8 @@ async function run(form: FormData, fn: () => Promise<unknown>, ok: string): Prom
 function target(form: FormData) {
   const kind = str(form, "kind");
   const id = str(form, "id");
-  if (!["topic", "post", "profile"].includes(kind) || !UUID.test(id)) return null;
-  return { kind: kind as "topic" | "post" | "profile", id };
+  if (!["topic", "post", "profile", "listing"].includes(kind) || !UUID.test(id)) return null;
+  return { kind: kind as "topic" | "post" | "profile" | "listing", id };
 }
 
 export async function contentAction(form: FormData) {
@@ -68,15 +70,20 @@ export async function contentAction(form: FormData) {
   if (op === "dismiss")
     return run(form, () => dismissReports(db(), mod, t), "Denúncias arquivadas.");
   if (t.kind === "profile") back(form, "erro", "Ação inválida para perfil.");
-  const content = t as { kind: "topic" | "post"; id: string };
+  const content = t as { kind: "topic" | "post" | "listing"; id: string };
+  const ad = content.kind === "listing";
+  const noun = ad ? "Anúncio" : "Post";
+  const owner = ad ? "O vendedor foi avisado." : "O autor foi avisado.";
   if (op === "approve")
-    return run(form, () => approveContent(db(), mod, content), "Post aprovado.");
+    return run(form, () => approveContent(db(), mod, content), `${noun} aprovado.`);
   if (op === "restore")
-    return run(form, () => restoreContent(db(), mod, content), "Post restaurado.");
+    return run(form, () => restoreContent(db(), mod, content), `${noun} restaurado.`);
   return run(
     form,
     () => hideContent(db(), mod, content, str(form, "reason", 500)),
-    op === "reject" ? "Post recusado. O autor foi avisado." : "Post ocultado. O autor foi avisado.",
+    op === "reject"
+      ? `${noun} recusado. ${owner}`
+      : `${noun} ${ad ? "removido" : "ocultado"}. ${owner}`,
   );
 }
 
@@ -135,11 +142,27 @@ export async function domainAction(form: FormData) {
   );
 }
 
+export async function partsSettingAction(form: FormData) {
+  const mod = await moderator();
+  return run(
+    form,
+    () =>
+      setPartSettings(db(), mod, {
+        days: Number(str(form, "days", 4)),
+        minLevel: Number(str(form, "level", 2)),
+      }),
+    "Configuração dos classificados salva.",
+  );
+}
+
 export async function reviewSettingAction(form: FormData) {
   const mod = await moderator();
   return run(
     form,
-    () => setReviewFirstPosts(db(), mod, Number(str(form, "count", 3))),
+    async () => {
+      await setReviewFirstPosts(db(), mod, Number(str(form, "count", 3)));
+      await setFirstPostArea(db(), mod, str(form, "area", 80));
+    },
     "Configuração salva.",
   );
 }

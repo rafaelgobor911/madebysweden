@@ -15,7 +15,9 @@ const SCREENS = [
   "/forum/t/barulho-no-erad-do-xc60-t8-2019-1042",
   "/forum/busca?q=ERAD",
   "/pecas",
-  "/pecas/rodas-19-originais-xc60-2-geracao-2207",
+  "/pecas/rodas-20-originais-com-pneus-xc90-2-geracao-2300",
+  "/pecas?modelo=xc90&uf=SP",
+  "/modelos/240",
   "/u/marina.c",
   "/termos",
   "/privacidade",
@@ -46,6 +48,23 @@ for (const scheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("sem acesso ao Buy My Volvo, home e hub mostram o link para os carros", async ({ page }) => {
+  // e2e runs without BMV_SUPABASE_URL: the adapter is off and only the links show (D-102).
+  await page.goto("/");
+  const home = page.getByRole("region", { name: "À venda no Buy My Volvo" });
+  await expect(home.getByRole("link", { name: "Ver carros no Buy My Volvo" })).toHaveAttribute(
+    "href",
+    /buymyvolvo\.com\.br|localhost/,
+  );
+  await page.goto("/modelos/xc60");
+  const hub = page.getByRole("region", { name: "XC60 à venda no Buy My Volvo" });
+  await expect(hub.getByRole("link", { name: "Ver XC60 à venda no Buy My Volvo" })).toHaveAttribute(
+    "href",
+    /\/volvo\/xc60$/,
+  );
+  await expect(hub.getByRole("link", { name: "Anunciar meu Volvo" })).toBeVisible();
+});
 
 test("matéria de press release traz crédito da foto e link da fonte", async ({ page }) => {
   await page.goto("/noticias/volvo-cars-treina-robos-humanoides-hexagon-ghent");

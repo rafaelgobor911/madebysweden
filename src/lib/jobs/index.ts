@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/env/server";
 import { sendNotifications } from "@/lib/forum/notifications";
 import { cleanForumPhotos } from "@/lib/forum/photos";
 import { mediaStorage } from "@/lib/media/storage";
+import { expireParts } from "@/lib/parts/write";
 import { readDeps, translateDeps } from "@/lib/releases/deps";
 import { readReleases } from "@/lib/releases/ingest";
 import { translateReleases } from "@/lib/releases/pipeline";
@@ -24,6 +25,7 @@ export const JOBS: Record<string, Job> = {
   "read-releases": (sql, options) => readReleases(sql, readDeps(serverEnv()), options),
   "translate-releases": (sql, options) =>
     translateReleases(sql, translateDeps(serverEnv()), options),
+  "expire-parts": (sql, options) => expireParts(sql, options),
   "send-notifications": (sql, options) => {
     const mail = accountMail();
     return sendNotifications(

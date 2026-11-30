@@ -34,6 +34,7 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
   const actors = new Map<string, ForumActor>();
   const actor = (h: string) => actors.get(h)!;
   let geral = "";
+  let apresentacoes = "";
   const input = (title: string, over: Partial<TopicFormInput> = {}): TopicFormInput => ({
     categoryId: geral,
     kind: "discussion",
@@ -80,8 +81,13 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
     geral = (
       await sql<{ id: string }[]>`select id from mbs.forum_categories where slug = 'geral'`
     )[0]!.id;
+    apresentacoes = (
+      await sql<{ id: string }[]>`select id from mbs.forum_categories where slug = 'apresentacoes'`
+    )[0]!.id;
     await sql`insert into mbs.app_settings (key, value) values ('forum_review_first_posts', '1')
               on conflict (key) do update set value = '1'`;
+    await sql`insert into mbs.app_settings (key, value) values ('forum_first_post_area', '"apresentacoes"')
+              on conflict (key) do update set value = excluded.value`;
     await newMember("novato.teste");
     await newMember("outro.novato");
   });
@@ -90,12 +96,25 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
     await sql.end();
   });
 
-  it("holds a new member's first topic until the team approves it, then notifies", async () => {
-    await setFollowing(sql, actor("joao_eletrico").profileId, { categoryId: geral }, true);
+  it("starts a new member with an introduction, held until the team approves it, then notifies", async () => {
+    await setFollowing(sql, actor("joao_eletrico").profileId, { categoryId: apresentacoes }, true);
+    // before the introduction is approved: no topics elsewhere, no replies (D-100)
+    await expect(
+      createTopic(
+        sql,
+        actor("novato.teste"),
+        input("Tópico fora da apresentação"),
+        b.doc(b.p("oi")),
+      ),
+    ).rejects.toThrow(/apresente-se na área Apresentações/);
+    const [erad] = await sql<{ id: string }[]>`select id from mbs.forum_topics where number = 1042`;
+    await expect(
+      createReply(sql, actor("novato.teste"), erad!.id, b.doc(b.p("oi"))),
+    ).rejects.toThrow(/apresente-se/);
     const first = await createTopic(
       sql,
       actor("novato.teste"),
-      input("Meu primeiro tópico no fórum"),
+      input("Meu primeiro tópico no fórum", { categoryId: apresentacoes }),
       b.doc(b.p("Olá a todos, cheguei agora com um V40.")),
     );
     expect(first.pending).toBe(true);
@@ -256,7 +275,7 @@ describe.skipIf(!url)("moderation, anti-spam and reputation", () => {
     const spam = await createTopic(
       sql,
       outro,
-      input("Tópico de spam para ocultar"),
+      input("Tópico de spam para ocultar", { categoryId: apresentacoes }),
       b.doc(b.p("spam")),
     );
     await sanctionMember(sql, mod, outro.profileId, {

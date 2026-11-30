@@ -135,7 +135,7 @@ export function ReportLink({
   id,
   back,
 }: {
-  kind: "topic" | "post" | "profile";
+  kind: "topic" | "post" | "profile" | "listing";
   id: string;
   back: string;
 }) {

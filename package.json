@@ -21,7 +21,8 @@
     "db:migrate": "tsx scripts/db/cli.ts migrate",
     "db:seed": "tsx scripts/db/cli.ts seed",
     "db:setup": "tsx scripts/db/cli.ts setup",
-    "db:reset": "tsx scripts/db/cli.ts reset"
+    "db:reset": "tsx scripts/db/cli.ts reset",
+    "taxonomy:check": "tsx scripts/data/check-bmv-taxonomy.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.6.0",

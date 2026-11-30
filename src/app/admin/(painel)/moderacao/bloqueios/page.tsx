@@ -9,10 +9,11 @@ import { requireStaff } from "@/lib/admin/auth";
 import { db } from "@/lib/db/client";
 import { LEVELS, UNLOCKS } from "@/lib/forum/levels";
 import { blockedLists } from "@/lib/forum/moderation";
-import { reviewFirstPosts } from "@/lib/forum/standing";
+import { firstPostArea, reviewFirstPosts } from "@/lib/forum/standing";
 import { DISPOSABLE_DOMAINS } from "@/lib/members/disposable-domains";
+import { partSettings } from "@/lib/parts/write";
 
-import { domainAction, reviewSettingAction, termAction } from "../actions";
+import { domainAction, partsSettingAction, reviewSettingAction, termAction } from "../actions";
 
 export const metadata: Metadata = { title: "Bloqueios | Moderação" };
 
@@ -23,7 +24,7 @@ export default function BlocksPage({ searchParams }: PageProps<"/admin/moderacao
     <>
       <AdminHeader
         title="Bloqueios e membros novos"
-        lead="Termos e domínios que o fórum segura ou recusa, e o que vale para quem acabou de chegar."
+        lead="Termos e domínios que o fórum segura ou recusa, o que vale para quem acabou de chegar e as regras dos classificados."
       />
       <Suspense fallback={<div className="min-h-svh" />}>
         <Blocks searchParams={searchParams} />
@@ -40,9 +41,13 @@ async function Blocks({
   await requireStaff("moderation");
   const sp = await searchParams;
   const sql = db();
-  const [{ terms, domains }, review] = await Promise.all([
+  const [{ terms, domains }, review, area, areas, parts] = await Promise.all([
     blockedLists(sql),
     reviewFirstPosts(sql),
+    firstPostArea(sql),
+    sql<{ slug: string; name: string }[]>`
+      select slug, name from mbs.forum_categories where active and not staff_only order by sort_order`,
+    partSettings(sql),
   ]);
   return (
     <>
@@ -66,16 +71,76 @@ async function Blocks({
                 className="w-32"
               />
             </div>
+            <div className="grid gap-1">
+              <label htmlFor="area" className="text-sm font-bold">
+                Onde o membro novo começa
+              </label>
+              <NativeSelect id="area" name="area" defaultValue={area?.slug ?? ""} className="w-64">
+                <option value="">Em qualquer área</option>
+                {areas.map((a) => (
+                  <option key={a.slug} value={a.slug}>
+                    Só em {a.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
             <Button type="submit" variant="outline">
               Salvar
             </Button>
           </form>
           <p className="max-w-[48rem] text-meta text-muted-foreground">
-            0 desliga a aprovação. No primeiro post também há a verificação contra robôs (quando o
-            Turnstile estiver configurado). Links para outros sites são liberados no nível{" "}
-            {UNLOCKS.links.name} ({UNLOCKS.links.min} pontos); antes disso, até 2 imagens por post e
-            limites menores de frequência. Níveis:{" "}
+            0 desliga a aprovação. Com uma área escolhida, o membro novo só consegue abrir um tópico
+            nela (a apresentação) até a equipe aprovar. No primeiro post também há a verificação
+            contra robôs (quando o Turnstile estiver configurado). Links para outros sites são
+            liberados no nível {UNLOCKS.links.name} ({UNLOCKS.links.min} pontos); antes disso, até 2
+            imagens por post e limites menores de frequência. Níveis:{" "}
             {LEVELS.map((l) => `${l.name} (${l.min})`).join(", ")}.
+          </p>
+        </section>
+
+        <section aria-labelledby="h-pecas" className="grid gap-3">
+          <h2 id="h-pecas" className="text-heading">
+            Classificados de peças
+          </h2>
+          <form action={partsSettingAction} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="back" value={BACK} />
+            <div className="grid gap-1">
+              <label htmlFor="level" className="text-sm font-bold">
+                Quem pode anunciar
+              </label>
+              <NativeSelect
+                id="level"
+                name="level"
+                defaultValue={String(parts.minLevel)}
+                className="w-72 max-w-full"
+              >
+                {LEVELS.map((l) => (
+                  <option key={l.level} value={l.level}>
+                    {l.level === 0 ? "Qualquer membro" : `A partir de ${l.name} (${l.min} pontos)`}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="grid gap-1">
+              <label htmlFor="days" className="text-sm font-bold">
+                Dias no ar
+              </label>
+              <Input
+                id="days"
+                name="days"
+                inputMode="numeric"
+                defaultValue={String(parts.days)}
+                className="w-32"
+              />
+            </div>
+            <Button type="submit" variant="outline">
+              Salvar
+            </Button>
+          </form>
+          <p className="max-w-[48rem] text-meta text-muted-foreground">
+            Membros com sanção ou que ainda não foram aprovados não anunciam em nenhum caso; a
+            equipe anuncia sempre. Entre 7 e 180 dias; uma semana antes do fim, o vendedor recebe um
+            aviso para renovar. Anúncios com termos marcados como “Revisar” esperam a equipe.
           </p>
         </section>
 

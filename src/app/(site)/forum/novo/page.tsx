@@ -53,10 +53,19 @@ async function NewTopic({ searchParams }: PageProps<"/forum/novo">) {
     modelGroups(sql),
     listGarage(sql, profile.id),
   ]);
+  const intro = gate?.introArea ?? null;
+  // A new member starts with their introduction (D-100).
   const allowed = sections
-    .map((s) => ({ ...s, categories: s.categories.filter((c) => staff || !c.staffOnly) }))
+    .map((s) => ({
+      ...s,
+      categories: s.categories.filter(
+        (c) => (staff || !c.staffOnly) && (!intro || c.slug === intro.slug),
+      ),
+    }))
     .filter((s) => s.categories.length);
-  const preselected = allowed.flatMap((s) => s.categories).find((c) => c.slug === slug);
+  const preselected = allowed
+    .flatMap((s) => s.categories)
+    .find((c) => c.slug === (intro?.slug ?? slug));
   return (
     <TopicForm
       action={createTopicAction}
@@ -88,9 +97,11 @@ async function NewTopic({ searchParams }: PageProps<"/forum/novo">) {
       draftKey="mbs-draft-new-topic"
       submitLabel="Publicar tópico"
       reviewNote={
-        gate?.review
-          ? "Como você é novo por aqui, o seu primeiro tópico passa pela equipe antes de aparecer no fórum."
-          : null
+        intro
+          ? `Como você é novo por aqui, comece pela sua apresentação em ${intro.name}: conte quem você é e qual é o seu Volvo. A equipe aprova e o fórum fica liberado para você.`
+          : gate?.review
+            ? "Como você é novo por aqui, o seu primeiro tópico passa pela equipe antes de aparecer no fórum."
+            : null
       }
       turnstileSiteKey={
         gate?.firstPost && turnstileEnabled() ? publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY : undefined

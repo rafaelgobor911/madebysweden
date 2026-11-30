@@ -9,6 +9,7 @@ import type postgres from "postgres";
 import type { MediaStorage } from "@/lib/media/storage";
 import { topicPath } from "@/lib/forum/paths";
 import { mediaUrl } from "@/lib/media/url";
+import { formatPrice, type PartStatus, partPath, STATUS_LABEL } from "@/lib/parts/rules";
 import { absoluteUrl } from "@/lib/site";
 
 import { LEGAL_VERSIONS } from "./rules";
@@ -94,6 +95,28 @@ export async function exportMemberData(sql: Sql, profileId: string, loginEmail: 
     select t.title, t.slug, t.number, p.body_text, p.status, p.created_at
     from mbs.forum_posts p join mbs.forum_topics t on t.id = p.topic_id
     where p.author_id = ${profileId} order by p.created_at`;
+  const parts = await sql<
+    {
+      title: string;
+      slug: string;
+      number: number;
+      description: string;
+      price_cents: number | null;
+      city: string;
+      uf: string;
+      contact_whatsapp: string | null;
+      contact_email: string | null;
+      status: string;
+      created_at: Date;
+      expires_at: Date;
+      photos: { path: string; w: number; format: string }[][];
+    }[]
+  >`
+    select l.title, l.slug, l.number, l.description, l.price_cents, l.city, l.uf,
+      l.contact_whatsapp, l.contact_email, l.status, l.created_at, l.expires_at,
+      coalesce((select json_agg(ph.variants order by ph.sort_order) from mbs.member_photos ph
+        where ph.part_listing_id = l.id), '[]') as photos
+    from mbs.part_listings l where l.seller_id = ${profileId} order by l.created_at`;
   const [counts] = await sql<{ reactions: number; following: number; notifications: number }[]>`
     select (select count(*)::int from mbs.forum_reactions where profile_id = ${profileId}) as reactions,
       (select count(*)::int from mbs.forum_subscriptions where profile_id = ${profileId}) as following,
@@ -160,6 +183,22 @@ export async function exportMemberData(sql: Sql, profileId: string, loginEmail: 
       topicos_e_areas_seguidos: counts?.following ?? 0,
       notificacoes: counts?.notifications ?? 0,
     },
+    anuncios_de_pecas: parts.map((l) => ({
+      titulo: l.title,
+      endereco: absoluteUrl(partPath(l)),
+      descricao: l.description,
+      preco: formatPrice(l.price_cents === null ? null : Number(l.price_cents)),
+      cidade: l.city,
+      uf: l.uf,
+      whatsapp: l.contact_whatsapp,
+      email: l.contact_email,
+      situacao: STATUS_LABEL[l.status as PartStatus] ?? l.status,
+      criado_em: l.created_at,
+      expira_em: l.expires_at,
+      fotos: l.photos
+        .filter((v) => v.length)
+        .map((v) => mediaUrl(v.reduce((a, b) => (b.w > a.w && b.format === "webp" ? b : a)).path)),
+    })),
     aceites: acceptances.map((a) => ({
       documento: a.document,
       versao: a.version,

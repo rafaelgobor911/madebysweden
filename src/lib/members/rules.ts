@@ -99,9 +99,9 @@ export const onboardingSchema = z.object({
  * changes, its version changes and members are asked to accept again.
  */
 export const LEGAL_VERSIONS = {
-  termos: "2026-11-29",
-  privacidade: "2026-11-29",
-  "regras-do-forum": "2026-11-29",
+  termos: "2026-11-30",
+  privacidade: "2026-11-30",
+  "regras-do-forum": "2026-11-30",
 } as const;
 
 /** Only internal paths ("/conta", "/forum/t/…") are accepted as "next". */

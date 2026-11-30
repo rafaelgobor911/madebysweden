@@ -35,6 +35,11 @@ export function productionProblems(env: Record<string, string | undefined>): str
     // Anti-robot check at sign-up and on first posts (D-95).
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
     "TURNSTILE_SECRET_KEY",
+    // CPF or CNPJ of who answers for the site, in the legal texts (D-101).
+    "LEGAL_CONTROLLER_DOCUMENT",
+    // Cars for sale from Buy My Volvo on the home page and model hubs (D-102).
+    "BMV_SUPABASE_URL",
+    "BMV_SUPABASE_ANON_KEY",
   ]) {
     if (!set(key)) problems.push(`${key} is required in production.`);
   }

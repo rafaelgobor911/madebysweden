@@ -471,7 +471,11 @@ export async function sitemapEntries() {
       select slug from mbs.forum_categories order by sort_order`;
     const forumTopics = await tx<{ slug: string; number: number; last_post_at: Date }[]>`
       select slug, number, last_post_at from mbs.forum_topics order by last_post_at desc limit 5000`;
-    return { posts, categories, models, forumCategories, forumTopics };
+    // Parts classifieds: only ads that are up.
+    const parts = await tx<{ slug: string; number: number; updated_at: Date }[]>`
+      select slug, number, updated_at from mbs.part_listings where status = 'active'
+      order by created_at desc limit 5000`;
+    return { posts, categories, models, forumCategories, forumTopics, parts };
   });
 }
 

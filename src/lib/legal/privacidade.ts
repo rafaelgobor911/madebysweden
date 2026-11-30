@@ -1,4 +1,4 @@
-import { doc, h2, type LegalText, p, para, ul } from "./build";
+import { CONTROLLER, doc, DOCUMENT_TOKEN, h2, type LegalText, p, para, ul } from "./build";
 
 /**
  * Política de privacidade (LGPD, Lei 13.709/2018). RASCUNHO para revisão de
@@ -13,9 +13,9 @@ export const privacidade: LegalText = {
   body: doc(
     para(
       "Esta política explica como o Made by Sweden (madebysweden.com.br) trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (LGPD). O controlador é ",
-      { bold: "[nome ou razão social, CPF/CNPJ e endereço do responsável]" },
+      { bold: `${CONTROLLER.name} (${DOCUMENT_TOKEN})` },
       ". Encarregado pelo tratamento de dados: ",
-      { bold: "[nome e e-mail do encarregado]" },
+      { bold: `${CONTROLLER.name}, ${CONTROLLER.email}` },
       ".",
     ),
     p(
@@ -28,6 +28,7 @@ export const privacidade: LegalText = {
       "Perfil: nome, apelido, e, se você quiser, cidade/UF, foto e uma apresentação curta.",
       "Garagem, se você quiser: modelo, ano, versão, cor, quilometragem e fotos dos seus carros.",
       "Participação: tópicos, respostas, imagens enviadas ao fórum, reações, tópicos e áreas que você segue, notificações e denúncias que você fizer.",
+      "Classificados, se você anunciar: o anúncio (título, descrição, preço, cidade/UF, fotos e modelos em que a peça serve) e o contato que você informar no anúncio (WhatsApp e/ou e-mail).",
       "Preferências de e-mail e o registro de quais versões destes textos você aceitou, e quando.",
       "Moderação: denúncias sobre o seu conteúdo e advertências, suspensões ou banimentos aplicados à conta.",
       "Segurança: para limitar tentativas de login e conter spam, usamos uma impressão do seu IP e do seu e-mail transformada por uma função irreversível (hash com sal). Não guardamos o IP em si nessas tabelas.",
@@ -51,7 +52,7 @@ export const privacidade: LegalText = {
 
     h2("3. O que é público"),
     p(
-      "Apelido, nome, cidade/UF, foto, apresentação, garagem, data de entrada, nível na comunidade e o que você publica no fórum ficam visíveis para qualquer visitante. O seu e-mail nunca é mostrado. Quem reagiu a um post não é público; só o número de reações.",
+      "Apelido, nome, cidade/UF, foto, apresentação, garagem, data de entrada, nível na comunidade e o que você publica no fórum ficam visíveis para qualquer visitante. O seu e-mail nunca é mostrado. Quem reagiu a um post não é público; só o número de reações. Os anúncios de peças também são públicos, mas o contato do anúncio (WhatsApp e/ou e-mail) só aparece para quem tem conta no site.",
     ),
 
     h2("4. Com quem compartilhamos"),
@@ -74,6 +75,7 @@ export const privacidade: LegalText = {
       "Enquanto a sua conta existir.",
       "Ao excluir a conta, apagamos na hora o perfil, a garagem, as fotos, as imagens do fórum, as preferências, as notificações e o registro de e-mails. Tópicos e respostas ficam como arquivo da comunidade, sem o seu nome (“usuário removido”).",
       "O login é o mesmo do Buy My Volvo e não é apagado junto; para apagá-lo também, fale com a equipe.",
+      "Anúncios saem do ar ao expirar (o prazo aparece no anúncio e pode ser renovado). Você pode excluir um anúncio quando quiser, e excluir a conta apaga todos, com as fotos e o contato.",
       "Imagens enviadas ao editor e nunca publicadas são apagadas em 24 horas.",
       "Registros de moderação e de segurança ficam pelo tempo necessário para evitar abusos [prazo a definir com o advogado].",
     ]),
@@ -87,7 +89,7 @@ export const privacidade: LegalText = {
       "retirar o consentimento para e-mails: em Preferências de e-mail;",
       "pedir informação sobre com quem compartilhamos e reclamar à Autoridade Nacional de Proteção de Dados (ANPD).",
     ]),
-    p("Para qualquer outro pedido: [e-mail de privacidade]."),
+    p(`Para qualquer outro pedido: ${CONTROLLER.email}.`),
 
     h2("7. Cookies"),
     para(

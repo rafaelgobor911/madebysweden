@@ -27,7 +27,7 @@ import {
   type TopicFormInput,
 } from "./rules";
 import { judgeContent, spamLists } from "./spam";
-import { type Gate, memberGate, recomputeReputation } from "./standing";
+import { type Gate, introMessage, memberGate, recomputeReputation } from "./standing";
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -152,7 +152,7 @@ async function follow(tx: Tx | Sql, profileId: string, topicId: string) {
 
 interface NewNotification {
   profileId: string;
-  kind: "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation";
+  kind: "reply" | "mention" | "solution" | "new_topic" | "approved" | "moderation" | "listing";
   topicId: string | null;
   postId?: string | null;
   message?: string | null;
@@ -160,7 +160,15 @@ interface NewNotification {
 
 /** One notification per person and post: a mention wins over a plain reply. */
 export async function notify(tx: Tx, actorId: string | null, items: NewNotification[]) {
-  const rank = { moderation: 5, approved: 4, mention: 3, solution: 2, reply: 1, new_topic: 0 };
+  const rank = {
+    listing: 6,
+    moderation: 5,
+    approved: 4,
+    mention: 3,
+    solution: 2,
+    reply: 1,
+    new_topic: 0,
+  };
   const best = new Map<string, NewNotification>();
   for (const n of items) {
     if (n.profileId === actorId) continue;
@@ -301,9 +309,12 @@ export async function createTopic(
 ): Promise<{ id: string; number: number; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
     const gate = await memberGate(tx, actor, ForumError);
-    const [category] = await tx<{ id: string; staff_only: boolean }[]>`
-      select id, staff_only from mbs.forum_categories where id = ${input.categoryId} and active`;
+    const [category] = await tx<{ id: string; slug: string; staff_only: boolean }[]>`
+      select id, slug, staff_only from mbs.forum_categories where id = ${input.categoryId} and active`;
     if (!category) throw new ForumError("Escolha uma área do fórum que exista.");
+    if (gate.introArea && category.slug !== gate.introArea.slug) {
+      throw new ForumError(introMessage(gate.introArea));
+    }
     if (category.staff_only && !isForumStaff(actor.role)) {
       throw new ForumError("Só a equipe abre tópicos nesta área.");
     }
@@ -449,6 +460,7 @@ export async function createReply(
 ): Promise<{ id: string; path: string; pending: boolean }> {
   return sql.begin(async (tx) => {
     const gate = await memberGate(tx, actor, ForumError);
+    if (gate.introArea) throw new ForumError(introMessage(gate.introArea));
     const topic = await loadTopic(tx, topicId);
     if (topic.status === "closed" && !isForumStaff(actor.role)) {
       throw new ForumError("Este tópico foi fechado e não recebe mais respostas.");
