@@ -101,6 +101,12 @@ async function main() {
   const sql = db();
   switch (command) {
     case "status": {
+      // Which database this is (never its address: the logs of a public repository are public).
+      console.log(
+        (await isSharedProduction(sql))
+          ? "Database: production (the project shared with Buy My Volvo)."
+          : "Database: not the Buy My Volvo project (local, CI or staging).",
+      );
       const pending = await pendingMigrations(sql);
       console.log(
         pending.length
