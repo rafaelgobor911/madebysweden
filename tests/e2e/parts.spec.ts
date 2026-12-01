@@ -26,7 +26,8 @@ test("visitante busca peças, vê o anúncio sem o contato e o hub do modelo", a
   await expect(
     page.getByRole("heading", { name: "Lanterna traseira esquerda, S60 2011 a 2013" }),
   ).toBeVisible();
-  await expect(page.getByText("R$ 450", { exact: true })).toBeVisible();
+  // visible only: the production build keeps the previous page (the list) hidden for "back"
+  await expect(page.getByText("R$ 450", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Entre para ver o contato" })).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
   await expect(page.getByText(/não intermedeia nem garante negociações/)).toBeVisible();
@@ -109,7 +110,10 @@ test.describe("classificados (escritas só no desktop)", () => {
     await expect(seller.getByRole("heading", { name: title, level: 1 })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(seller.getByText("R$ 1.250", { exact: true })).toBeVisible();
+    // visible only: the production build keeps the previous page (the list) hidden for "back"
+    await expect(
+      seller.getByText("R$ 1.250", { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(seller.getByText("XC60 (2014 a 2017)").first()).toBeVisible();
     await expect(seller.getByRole("img", { name: title })).toBeVisible();
     const adUrl = seller.url();
@@ -146,7 +150,10 @@ test.describe("classificados (escritas só no desktop)", () => {
     // (the previous form stays hidden in the DOM: role queries skip it)
     await seller.getByRole("textbox", { name: "Preço (R$)" }).fill("1.100");
     await seller.getByRole("button", { name: "Salvar alterações" }).click();
-    await expect(seller.getByText("R$ 1.100", { exact: true })).toBeVisible();
+    // visible only: the production build keeps the previous page (the list) hidden for "back"
+    await expect(
+      seller.getByText("R$ 1.100", { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
 
     await seller.goto("/conta/anuncios");
     const row = seller.getByRole("listitem").filter({ hasText: title });
