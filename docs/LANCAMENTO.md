@@ -36,7 +36,10 @@ Não ponha em Production: `NEXT_PUBLIC_DEMO_MODE`, `ADMIN_TEST_LOGIN_EMAIL`, `ST
   - **`SUPABASE_SERVICE_ROLE_KEY`**: Supabase → projeto do BMV → Project Settings → **API Keys**. O melhor é criar uma chave só do MBS: na aba das chaves novas, **Secret keys → New secret key**, nome "madebysweden" (dá para revogar sem afetar o BMV). Se o painel só mostrar as chaves antigas, use a `service_role` da aba **Legacy API keys**. Vai na Vercel (Production) e no GitHub.
   - **`BACKUP_PASSPHRASE`**: uma frase que só você saiba, com 20+ caracteres (por exemplo, cinco palavras aleatórias). Guarde no seu gerenciador de senhas **antes** de pôr no GitHub: o GitHub não mostra o valor de novo, e sem ela os backups não abrem.
   - `SITE_URL`, `MONITOR_URL` e `BACKUP_ENABLED` **só no dia** (passo 2.7): antes disso, as tarefas chamariam um site que ainda não está no ar e o monitor abriria um aviso de "fora do ar".
-- [ ] **Rafa (autorização) + Claude:** só para o login com Google, incluir `https://madebysweden.com.br/conta/confirmar` e `https://madebysweden.com.br/admin/auth/callback` nas Redirect URLs do Supabase Auth (Authentication → URL Configuration). É a única mudança no projeto do BMV e não afeta o site dele.
+- [ ] **Rafa (autorizado em 01/12/2026):** login com Google, como no BMV. O Google já está configurado no Supabase do BMV; falta só dizer ao Supabase que o MBS também pode receber o login:
+  1. Supabase → projeto do BMV → **Authentication** → **URL Configuration** → **Redirect URLs** → **Add URL**: `https://madebysweden.com.br/**` (vale para o login dos membros e o do painel). Não mude o **Site URL** (é o do BMV).
+  2. Vercel → Production: `AUTH_GOOGLE_ENABLED` = `true`.
+  3. Nada muda no Google Cloud: o endereço de retorno do Google é o do Supabase, que já está lá. A tela do Google mostra o nome do app configurado para o BMV; se quiser, ele pode ser trocado por um nome do ecossistema (Google Cloud → OAuth consent screen), mas não é obrigatório.
 
 ## 2. Dia do lançamento
 
