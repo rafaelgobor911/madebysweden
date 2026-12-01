@@ -24,6 +24,10 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # The e2e tests run the production build with the local test login, which
+      # needs demo mode: NEXT_PUBLIC_* values are fixed at build time, so it is set
+      # for the whole job (as in .env.local), not only when Playwright starts the server.
+      NEXT_PUBLIC_DEMO_MODE: "true"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/madebysweden_test
     steps:

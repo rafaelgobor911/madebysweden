@@ -1,0 +1,63 @@
+# Availability monitor (Phase 9): every 15 minutes, checks that the site and its
+# database answer. When a check fails (tried twice, a minute apart) it opens an
+# issue "Site fora do ar" (GitHub e-mails the repository's owner) or comments on
+# the open one; when the site is back, it closes the issue. A planned maintenance (MAINTENANCE_MODE) is not an outage.
+#
+# Needs the repository variable MONITOR_URL (e.g. https://madebysweden.com.br).
+# Without it, nothing runs (staging is not monitored).
+name: "Site: disponibilidade"
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: ${{ vars.MONITOR_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ vars.MONITOR_URL }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the site
+        id: check
+        run: |
+          probe() {
+            health=$(curl -fsS --max-time 20 "$URL/api/health" 2>&1) || { echo "health: $health"; return 1; }
+            if echo "$health" | grep -q '"maintenance":true'; then echo "maintenance"; return 0; fi
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL/")
+            [ "$code" = "200" ] || { echo "home: HTTP $code"; return 1; }
+            echo "ok"
+          }
+          if result=$(probe) || { sleep 60; result=$(probe); }; then
+            echo "status=up" >> "$GITHUB_OUTPUT"
+            echo "Site no ar ($result)"
+          else
+            echo "status=down" >> "$GITHUB_OUTPUT"
+            echo "detail=$result" >> "$GITHUB_OUTPUT"
+            echo "::error::Site fora do ar: $result"
+          fi
+      - name: Open or update the outage issue
+        if: steps.check.outputs.status == 'down'
+        run: |
+          open=$(gh issue list --state open --search "Site fora do ar in:title" --json number --jq '.[0].number')
+          body="O monitor não conseguiu abrir $URL às $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') (Brasília): ${{ steps.check.outputs.detail }}. Veja o guia de operação (docs/GUIA-OPERACAO.md, \"Site fora do ar\")."
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "Site fora do ar" --body "$body"; fi
+          exit 1
+      - name: Close the outage issue
+        if: steps.check.outputs.status == 'up'
+        run: |
+          open=$(gh issue list --state open --search "Site fora do ar in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "O site voltou às $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') (Brasília)."
+          fi

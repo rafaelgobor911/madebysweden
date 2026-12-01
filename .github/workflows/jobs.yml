@@ -23,6 +23,7 @@ on:
           - expire-parts
           - send-notifications
           - clean-forum-photos
+          - report-errors
       dry_run:
         description: "Ensaio (não grava nada)"
         type: boolean
@@ -51,7 +52,7 @@ jobs:
           fi
           # In order: read the releases mailbox, translate what arrived, publish what is due,
           # e-mail the forum notifications, drop forum images nobody used.
-          if [ "$JOB" = "todas" ]; then jobs="read-releases translate-releases publish-scheduled expire-parts send-notifications clean-forum-photos"; else jobs="$JOB"; fi
+          if [ "$JOB" = "todas" ]; then jobs="read-releases translate-releases publish-scheduled expire-parts send-notifications clean-forum-photos report-errors"; else jobs="$JOB"; fi
           failed=0
           for job in $jobs; do
             echo "::group::$job"

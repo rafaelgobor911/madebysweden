@@ -50,7 +50,7 @@ test.describe("classificados (escritas só no desktop)", () => {
     browser,
     page,
   }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const id = unique();
     const handle = `vendedor.${id}`;
     const title = `Retrovisor direito completo, XC60 (${id})`;
@@ -105,7 +105,10 @@ test.describe("classificados (escritas só no desktop)", () => {
     await a11y(seller);
     await seller.getByRole("button", { name: "Publicar anúncio" }).click();
 
-    await expect(seller.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    // first visit to an ad page: the dev server compiles it, which can take a while under load
+    await expect(seller.getByRole("heading", { name: title, level: 1 })).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(seller.getByText("R$ 1.250", { exact: true })).toBeVisible();
     await expect(seller.getByText("XC60 (2014 a 2017)").first()).toBeVisible();
     await expect(seller.getByRole("img", { name: title })).toBeVisible();

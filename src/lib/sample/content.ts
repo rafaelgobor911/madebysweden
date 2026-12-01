@@ -4,16 +4,6 @@
  * no service intervals, specs or prices are claimed as fact.
  */
 
-export const CATEGORIES = [
-  { slug: "lancamentos", name: "Lançamentos" },
-  { slug: "eletricos-e-hibridos", name: "Elétricos e Híbridos" },
-  { slug: "mercado-brasil", name: "Mercado Brasil" },
-  { slug: "tecnologia-e-seguranca", name: "Tecnologia e Segurança" },
-  { slug: "classicos", name: "Clássicos" },
-  { slug: "manutencao-e-guias", name: "Manutenção e Guias" },
-  { slug: "comunidade-e-eventos", name: "Comunidade e Eventos" },
-] as const;
-
 export type StoryType = "noticia" | "materia" | "guia";
 
 export const TYPE_LABEL: Record<StoryType, string> = {

@@ -9,14 +9,13 @@ import path from "node:path";
 import { b, bodyToText, type BodyDoc } from "../../src/lib/content/body";
 import { extractRelease, readEmail } from "../../src/lib/releases/parse";
 import { models as sampleModels } from "../../src/lib/sample/community";
-import { CATEGORIES, getArticle, stories, type Story } from "../../src/lib/sample/content";
-import { MODELS } from "../../src/lib/taxonomy/bmv-data";
-import { EXTRA_MODELS, familyOf } from "../../src/lib/taxonomy/extra";
+import { getArticle, stories, type Story } from "../../src/lib/sample/content";
 
 import type { Sql } from "./lib";
 import { ensureSampleMember, seedForum } from "./seed-forum";
 import { seedModeration } from "./seed-moderation";
 import { seedParts } from "./seed-parts";
+import { CONTENT_CATEGORIES as CATEGORIES, insertTaxonomy, PAGES } from "./structure";
 
 const TYPE: Record<Story["type"], "news" | "feature" | "guide"> = {
   noticia: "news",
@@ -54,30 +53,6 @@ function storyBody(story: Story): BodyDoc {
   );
 }
 
-const PAGES: { slug: string; title: string; body: BodyDoc }[] = [
-  {
-    slug: "sobre",
-    title: "Sobre o Made by Sweden",
-    body: b.doc(
-      b.p(
-        "O Made by Sweden é um portal independente de entusiastas Volvo no Brasil, com notícias, matérias, guias técnicos e o fórum da comunidade.",
-      ),
-      b.p(
-        "Faz parte do mesmo ecossistema do Buy My Volvo, onde ficam os carros à venda. A comunidade também está no Instagram, em @madebysweden.br.",
-      ),
-    ),
-  },
-  {
-    slug: "contato",
-    title: "Contato",
-    body: b.doc(
-      b.p(
-        "Fale com a equipe pelo e-mail falecom@madebysweden.com.br ou pelo Instagram @madebysweden.br.",
-      ),
-    ),
-  },
-];
-
 const TAGS = [
   ["erad", "ERAD"],
   ["t8", "T8"],
@@ -107,7 +82,7 @@ export async function seed(sql: Sql, log = console.log) {
         mbs.inbound_emails, mbs.email_outbox, mbs.rate_limits, mbs.forum_sections, mbs.forum_categories,
         mbs.forum_topics, mbs.forum_posts, mbs.forum_edits, mbs.forum_reactions, mbs.forum_subscriptions,
         mbs.notifications, mbs.reports, mbs.member_sanctions, mbs.reputation_events, mbs.blocked_terms,
-        mbs.blocked_domains, mbs.part_listings restart identity cascade`);
+        mbs.blocked_domains, mbs.part_listings, mbs.error_events restart identity cascade`);
     await tx.unsafe(`alter sequence mbs.forum_topic_number_seq restart with 1100`);
     await tx.unsafe(`alter sequence mbs.part_listing_number_seq restart with 2300`);
     await tx`update mbs.app_settings set value = 'false' where key = 'ads_enabled'`;
@@ -116,31 +91,8 @@ export async function seed(sql: Sql, log = console.log) {
     await tx`insert into mbs.app_settings (key, value) values ('forum_first_post_area', '"apresentacoes"')
              on conflict (key) do update set value = excluded.value`;
 
-    // Taxonomy
-    let order = 0;
-    for (const m of MODELS) {
-      const sample = sampleModels[m.id as keyof typeof sampleModels];
-      await tx`
-        insert into mbs.vehicle_models (id, name, family, body_types, parent_id, brazil, in_bmv, intro, engines_summary, sort_order)
-        values (${m.id}, ${m.name}, ${familyOf(m.id)}, ${m.bodyTypes}, ${null}, ${m.brazil !== false}, true,
-                ${sample?.intro ?? null}, ${tx.json(sample ? [...sample.engines] : [])}, ${order++})`;
-    }
-    for (const m of MODELS.filter((x) => x.parentId)) {
-      await tx`update mbs.vehicle_models set parent_id = ${m.parentId!} where id = ${m.id}`;
-    }
-    for (const m of EXTRA_MODELS) {
-      await tx`
-        insert into mbs.vehicle_models (id, name, family, body_types, in_bmv, sort_order)
-        values (${m.id}, ${m.name}, 'classicos', ${[...m.body_types]}, false, ${order++})`;
-    }
-    for (const m of MODELS) {
-      let g = 0;
-      for (const gen of m.generations) {
-        await tx`
-          insert into mbs.vehicle_generations (id, model_id, name, year_start, year_end, platform, brazil, sort_order)
-          values (${gen.id}, ${m.id}, ${gen.name}, ${gen.yearStart}, ${gen.yearEnd}, ${gen.platform}, ${gen.brazil !== false}, ${g++})`;
-      }
-    }
+    // Taxonomy (with the Phase 1 sample intros and engines for the hubs)
+    await insertTaxonomy(tx, sampleModels);
 
     // People
     const [rafa] = await tx<{ id: string }[]>`

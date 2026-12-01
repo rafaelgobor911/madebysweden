@@ -53,6 +53,9 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 | `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando                                         |
 | `npm run db:status`                              | Migrations aplicadas e pendentes do banco em `DATABASE_URL`                                           |
 | `npm run db:migrate`                             | Aplica as migrations pendentes (`supabase/migrations/`)                                               |
+| `npm run db:bootstrap`                           | Estrutura da produção, nada fictício, idempotente (D-113)                                             |
+| `npm run db:backup -- <pasta>`                   | Backup cifrado do schema `mbs` e das fotos (precisa de `BACKUP_PASSPHRASE`, D-115)                    |
+| `npm run db:restore -- <arquivo>`                | Restaura um backup (`--replace`, `--media`, `--to-production`)                                        |
 | `npm run db:seed`                                | Dados de exemplo (recusa o banco do BMV; remoto só com `MBS_ALLOW_REMOTE_SEED=staging`)               |
 | `npm run db:setup`                               | Bootstrap dos papéis do Supabase (local) + migrate + seed                                             |
 | `npm run db:reset`                               | Apaga e recria o schema `mbs` (só banco local)                                                        |
@@ -94,9 +97,12 @@ src/
     parts/          classificados de peças: regras, leituras (queries), escrita (write) e expiração
     bmv/            carros do Buy My Volvo: contrato da API (cars.ts) e leitura com cache (client.ts)
     analytics/      consentimento de cookies e Google Analytics (só depois de permitido)
+    monitoring/     erros do servidor (registro, painel, resumo por e-mail)
+    maintenance.ts  modo manutenção (página 503 servida pelo proxy)
     sample/         hub de exemplo usado só pelo seed
-  proxy.ts          senha do staging, sessão do painel, noindex do /admin
-scripts/db/         CLI do banco (migrate, seed, reset)
+  proxy.ts          senha do staging, modo manutenção, sessão do painel, noindex do /admin
+  instrumentation.ts  erros do servidor → mbs.error_events
+scripts/db/         CLI do banco (migrate, bootstrap, seed, reset), estrutura real (structure.ts) e backups
 scripts/data/       dados guardados no código (lista de e-mails temporários) e conferência da taxonomia com o BMV
 scripts/audit/      auditoria Lighthouse (Fase 8)
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
@@ -107,8 +113,8 @@ tests/
   stubs/            módulos vazios para os testes
 fixtures/releases/  e-mails de press release anonimizados (Fase 3)
 tests/fixtures/bmv/ resposta de exemplo da API do BMV (teste de contrato)
-docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging), AUDITORIA-FASE-8.md (Lighthouse antes e depois)
-.github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min)
+docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBSERVACOES-BMV.md, STAGING.md (passo a passo do staging), AUDITORIA-FASE-8.md (Lighthouse antes e depois), LANCAMENTO.md (checklist do go-live), GUIA-OPERACAO.md (dia a dia)
+.github/workflows/  ci.yml, db-migrate.yml ("Banco: migrations"), jobs.yml (tarefas a cada 15 min), backup.yml ("Banco: backup"), uptime.yml ("Site: disponibilidade")
 ```
 
 ## Variáveis de ambiente
@@ -171,6 +177,13 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Componente de cliente não importa `@/components/mbs/bits` nem nada que chegue a `@/lib/env/public` (leva o `zod` ao navegador): use `@/components/mbs/callout` e módulos sem dependências de servidor. Peças pesadas (o editor do fórum) entram por `next/dynamic` (`forum/lazy-editor.tsx`).
 - Google Analytics só por `src/components/analytics/analytics.tsx`, e só depois do consentimento (D-108). Nada de outro script de terceiros sem passar pelo aviso de cookies e pela Política de cookies.
 - Antes de entregar algo que mexe em várias páginas, rode `npm run audit:lighthouse` contra o build de produção; a meta é 90+ em desempenho, acessibilidade e SEO.
+
+## Produção e operação (Fase 9)
+
+- O que a produção precisa para abrir mora em `scripts/db/structure.ts` e entra pelo `db:bootstrap`, que só insere o que falta. Nunca ponha dado fictício ali (o fictício fica no seed).
+- Tabela nova com dado de membro: confira que o backup a leva (vai junto com o schema `mbs`) e que a exclusão de conta trata dela.
+- Erro de servidor nunca guarda query string, cabeçalhos, corpo nem e-mail (`lib/monitoring/errors.ts`).
+- Mudanças na produção (migrations, bootstrap, restauração, domínio) só com o OK do Rafa, seguindo `docs/LANCAMENTO.md` e `docs/GUIA-OPERACAO.md`.
 
 ## Press releases (Fase 3)
 

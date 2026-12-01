@@ -499,3 +499,15 @@ caixa releases@ (Hostinger, IMAP, só leitura)
 **Medição.** `src/lib/analytics/consent.ts` (escolha no navegador, versão, sinais do Consent Mode) e `gtag.ts` (carrega o gtag.js só depois de permitido; painel e link de confirmação nunca). `components/analytics/analytics.tsx`: aviso e botão "Preferências de cookies" no rodapé, montados só com `NEXT_PUBLIC_GA_MEASUREMENT_ID`. O aviso vem no HTML do servidor; `CONSENT_PREPAINT` (script inline no layout do site) marca `<html data-consent="set">` antes da pintura e o CSS o esconde para quem já escolheu. Search Console por DNS ou por `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
 
 **E-mail.** SPF, DKIM e DMARC no DNS da Hostinger (D-112; passo a passo em `STAGING.md`).
+
+## 24. Fase 9: pré-lançamento e operação
+
+**Produção.** O mesmo projeto do Supabase do BMV (D-05), só o schema `mbs`. As migrations e o bootstrap (`scripts/db/bootstrap.ts`, estrutura em `scripts/db/structure.ts`) rodam pelo workflow "Banco: migrations". O passo a passo do lançamento está em `docs/LANCAMENTO.md`; o dia a dia, em `docs/GUIA-OPERACAO.md`.
+
+**Backups.** `scripts/db/backup.ts`: `pg_dump --schema=mbs` (formato custom, com as permissões que a RLS usa), os arquivos do bucket `mbs-media` e `manifest.json` (contagens e hash), num `.tar.gz` cifrado (`openssl enc -aes-256-cbc -pbkdf2`). Workflow `backup.yml` (cliente PostgreSQL 17, artefato de 30 dias). A restauração recria as extensões, confere hash e contagens e só sobrescreve com `--replace`.
+
+**Erros.** `src/instrumentation.ts` → `lib/monitoring/report.ts` (conexão própria, nunca lança) → `mbs.error_events`. Página `/admin/erros` (área settings) e tarefa `report-errors` (`lib/monitoring/report-job.ts`).
+
+**Disponibilidade.** `src/app/api/health/route.ts` e `.github/workflows/uptime.yml` (variável `MONITOR_URL`).
+
+**Manutenção.** `src/lib/maintenance.ts` e o `proxy.ts` (`MAINTENANCE_MODE`).

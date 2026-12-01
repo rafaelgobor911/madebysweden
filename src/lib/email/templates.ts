@@ -153,3 +153,29 @@ ${i.excerpt ? `<p style="font-size:14px;line-height:1.5;color:#5b6168;margin:0">
     html: body,
   };
 }
+
+/** Summary of new server errors for the admins (report-errors job, Phase 9). */
+export function errorsReportEmail(
+  to: string,
+  items: { message: string; where: string; count: number }[],
+  panelUrl: string,
+): EmailMessage {
+  const subject = `${items.length} ${items.length === 1 ? "erro novo" : "erros novos"} no Made by Sweden`;
+  const lines = items.map((i) => `• ${i.where} (${i.count}×): ${i.message}`);
+  const intro =
+    "O servidor registrou erros desde o último aviso. Os detalhes estão no painel, em Erros.";
+  return {
+    to,
+    kind: "errors-report",
+    subject,
+    text: [intro, "", ...lines, "", `Painel: ${panelUrl}`, "", "Made by Sweden"].join("\n"),
+    html: `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#ffffff;color:#14171a;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:560px;margin:0 auto;padding:32px 20px">
+<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${esc(intro)}</p>
+<ul style="font-size:14px;line-height:1.5;padding-left:20px;margin:0 0 16px">${items
+      .map((i) => `<li><strong>${esc(i.where)}</strong> (${i.count}×): ${esc(i.message)}</li>`)
+      .join("")}</ul>
+<p style="margin:24px 0"><a href="${esc(panelUrl)}" style="display:inline-block;background:#1f5a46;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 20px">Abrir no painel</a></p>
+</div></body></html>`,
+  };
+}

@@ -11,7 +11,7 @@
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
 | 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | aprovada em 30/11/2026                                          |
-| 9    | Pré-lançamento e lançamento                       | em andamento (branch `phase-9`)                                 |
+| 9    | Pré-lançamento e lançamento                       | aprovada; lançamento em andamento (01/12/2026)                  |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -277,3 +277,37 @@
 
 - [x] Respostas do Rafa: ID do Google Analytics 4 criado (`G-83D9V4TZHC`, vai em `NEXT_PUBLIC_GA_MEASUREMENT_ID`, só em Production); propriedade verificada no Search Console; variáveis da Fase 7 cadastradas na Vercel; ícone trocado pela sugestão dele, "MBS" amarelo sobre azul, as cores da bandeira da Suécia; SPF, DKIM e DMARC explicados em linguagem simples (passo a passo no guia de operação da Fase 9).
 - [x] Fase 8 aprovada pelo Rafa, com merge na `main`.
+
+## Fase 9 (branch `phase-9`)
+
+### Feito (30/11/2026)
+
+- [x] Conteúdo inicial para a produção sem nada fictício (D-113): `npm run db:bootstrap` cria as áreas do fórum, as páginas Sobre (texto novo) e Contato, as categorias e os modelos; idempotente, também no workflow de migrations e no build do staging.
+- [x] Tópicos de boas-vindas fixados em cada área do fórum, assinados pela equipe (D-114); contas da equipe aparecem como "Equipe".
+- [x] Backups diários cifrados do banco do MBS e das fotos, com restauração testada automaticamente (D-115): `npm run db:backup` / `db:restore` e o workflow "Banco: backup".
+- [x] Erros do servidor no painel ("Erros") e resumo por e-mail para os administradores (D-116).
+- [x] Monitor de disponibilidade a cada 15 minutos, com issue e e-mail quando o site cai (D-117).
+- [x] Modo manutenção, com a página "Voltamos já" (D-118).
+- [x] Checklist de lançamento (`docs/LANCAMENTO.md`) e guia de operação (`docs/GUIA-OPERACAO.md`), com SPF, DKIM e DMARC em linguagem simples.
+- [x] Ícone do site com as cores da bandeira da Suécia; rodapé com Cookies (D-119).
+
+### Testes
+
+- [x] Unidade: erros (sem dados pessoais, agrupamento, notFound e redirecionamentos ignorados), modo manutenção, consentimento.
+- [x] Integração: bootstrap num banco novo (estrutura completa, nada fictício, segunda execução sem efeito, edições do painel preservadas); backup do banco de testes restaurado num banco novo (todas as tabelas, permissões e fotos); erros agrupados e resumo por e-mail com intervalo.
+- [x] Integração (pergunta do Rafa): o que um membro comum aprovado pode e não pode fazer (fórum todo menos Avisos; nunca o post dos outros nem as ferramentas e o painel da equipe; anunciar peças; links externos a partir de Amaciando).
+- [x] E2E: `/api/health`, rodapé, página de erros do painel com axe.
+
+### Pendências (para o lançamento, com o OK do Rafa)
+
+- Os itens do `docs/LANCAMENTO.md` que dependem do Rafa: variáveis de produção, segredos do GitHub, domínio, SPF/DKIM/DMARC e a autorização para as URLs do login com Google no Supabase compartilhado.
+- Primeiras matérias: escritas ou aprovadas pelo Rafa no painel (não invento conteúdo editorial).
+
+### Verificação antes do lançamento (01/12/2026)
+
+- [x] DNS do domínio conferido: SPF (um registro) e os 3 DKIM certos, e-mail na Hostinger, verificação do Search Console presente. **DMARC falhava porque havia dois registros `_dmarc`**: apagar o `v=DMARC1; p=none` e manter o que tem `rua=`.
+- [x] O domínio ainda aponta para a hospedagem da Hostinger (dois `A` no `@` e o `www` na CDN dela): troca no dia do lançamento (LANCAMENTO.md, 2.3).
+- [x] CI da `main` falhava desde a Fase 4 por configuração (o build do CI saía sem o modo de demonstração, de que o login de teste depende); corrigido no `ci.yml` (D-120). A suíte inteira passa contra o build de produção: 144 testes.
+- [ ] Segredos do GitHub que faltam: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE` (como conseguir cada um: LANCAMENTO.md, seção 1).
+- [x] Respostas do Rafa (01/12/2026): login com Google na produção, como no BMV (autoriza incluir os endereços do MBS nas Redirect URLs do Supabase compartilhado, D-80); texto da página Sobre aprovado; quase todos os itens da seção 1 do LANCAMENTO.md feitos; falta o Turnstile. Lançamento previsto para hoje.
+- [x] Fase 9 aprovada para o lançamento, com merge na `main` (sem deploy: o `vercel.json` ainda segura a `main`).
