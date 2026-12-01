@@ -16,6 +16,8 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
 import { createClient } from "@supabase/supabase-js";
 
@@ -76,7 +78,67 @@ export async function restoreDatabase(url: string, file: string, options: { repl
   } finally {
     await sql.end();
   }
-  await run("pg_restore", ["--no-owner", "--exit-on-error", `--dbname=${url}`, file]);
+  await applyDump(url, file);
+}
+
+/**
+ * pg_restore → SQL → psql (one transaction, stops at the first error). Settings a
+ * newer pg_dump writes that an older server rejects (PostgreSQL 17's
+ * transaction_timeout) are dropped, so a backup made with any client version
+ * restores into the project's server.
+ */
+export function applyDump(url: string, file: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const restore = spawn("pg_restore", ["--no-owner", "--file=-", file], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const psql = spawn(
+      "psql",
+      [
+        "--quiet",
+        "--no-psqlrc",
+        "--set=ON_ERROR_STOP=1",
+        "--single-transaction",
+        `--dbname=${url}`,
+      ],
+      { stdio: ["pipe", "ignore", "pipe"] },
+    );
+    const unsupported = /^SET transaction_timeout\b/;
+    let rest = "";
+    const filter = new Transform({
+      transform(chunk: Buffer, _encoding, done) {
+        const lines = (rest + chunk.toString("utf8")).split("\n");
+        rest = lines.pop() ?? "";
+        done(
+          null,
+          lines
+            .filter((l) => !unsupported.test(l))
+            .map((l) => `${l}\n`)
+            .join(""),
+        );
+      },
+      flush(done) {
+        done(null, unsupported.test(rest) ? "" : rest);
+      },
+    });
+    let stderr = "";
+    restore.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
+    psql.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
+    const exited = (child: ReturnType<typeof spawn>, name: string) =>
+      new Promise<void>((ok, fail) => {
+        child.on("error", fail);
+        child.on("close", (code) =>
+          code === 0
+            ? ok()
+            : fail(new Error(`${name} failed (${code}): ${stderr.trim().slice(-600)}`)),
+        );
+      });
+    Promise.all([
+      pipeline(restore.stdout, filter, psql.stdin),
+      exited(restore, "pg_restore"),
+      exited(psql, "psql"),
+    ]).then(() => resolve(), reject);
+  });
 }
 
 /** Copies every media file into dir: from Supabase Storage when configured, else .data/media. */
