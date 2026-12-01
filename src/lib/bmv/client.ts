@@ -62,7 +62,9 @@ async function fetchCars(
     return { cars, total: totalFromRange(res.headers.get("content-range")) ?? cars.length };
   } catch (error) {
     console.warn(`[bmv] cars unavailable: ${error instanceof Error ? error.message : error}`);
-    cacheLife({ stale: 60, revalidate: 60, expire: 300 });
+    // expire under 5 minutes: a failure is never baked into a prerendered page (it
+    // would stay there until the page is rebuilt); the next request tries again
+    cacheLife({ stale: 60, revalidate: 60, expire: 240 });
     return null;
   }
 }
