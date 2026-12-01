@@ -11,7 +11,7 @@
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
 | 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | aprovada em 30/11/2026                                          |
-| 9    | Pré-lançamento e lançamento                       | entregue em 30/11/2026, aguardando o OK do lançamento           |
+| 9    | Pré-lançamento e lançamento                       | aprovada; lançamento em andamento (01/12/2026)                  |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -309,3 +309,5 @@
 - [x] O domínio ainda aponta para a hospedagem da Hostinger (dois `A` no `@` e o `www` na CDN dela): troca no dia do lançamento (LANCAMENTO.md, 2.3).
 - [x] CI da `main` falhava desde a Fase 4 por configuração (o build do CI saía sem o modo de demonstração, de que o login de teste depende); corrigido no `ci.yml` (D-120). A suíte inteira passa contra o build de produção: 144 testes.
 - [ ] Segredos do GitHub que faltam: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE` (como conseguir cada um: LANCAMENTO.md, seção 1).
+- [x] Respostas do Rafa (01/12/2026): login com Google na produção, como no BMV (autoriza incluir os endereços do MBS nas Redirect URLs do Supabase compartilhado, D-80); texto da página Sobre aprovado; quase todos os itens da seção 1 do LANCAMENTO.md feitos; falta o Turnstile. Lançamento previsto para hoje.
+- [x] Fase 9 aprovada para o lançamento, com merge na `main` (sem deploy: o `vercel.json` ainda segura a `main`).
