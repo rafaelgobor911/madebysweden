@@ -58,6 +58,15 @@ describe("parsePublicEnv", () => {
     expect(
       parseServerEnv({ BMV_SUPABASE_URL: " https://abcdefgh.supabase.co\n" }).BMV_SUPABASE_URL,
     ).toBe("https://abcdefgh.supabase.co");
+    // the REST endpoint pasted instead of the Project URL: only the origin counts
+    expect(
+      parseServerEnv({ BMV_SUPABASE_URL: "https://abcdefgh.supabase.co/rest/v1/" })
+        .BMV_SUPABASE_URL,
+    ).toBe("https://abcdefgh.supabase.co");
+    expect(
+      parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "https://abcdefgh.supabase.co/" })
+        .NEXT_PUBLIC_SUPABASE_URL,
+    ).toBe("https://abcdefgh.supabase.co");
   });
 });
 

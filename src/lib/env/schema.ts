@@ -21,7 +21,11 @@ const siteUrl = (fallback: string) =>
       .transform((url) => url.replace(/\/+$/, "")),
   );
 
-/** A Supabase project address ("Project URL"), with a message that says the expected shape. */
+/**
+ * A Supabase project address ("Project URL"), with a message that says the expected
+ * shape. Only the origin is kept: the dashboard also shows the REST endpoint
+ * (https://xxxx.supabase.co/rest/v1/), and a pasted path would break every call.
+ */
 const supabaseUrl = () =>
   z.preprocess(
     blankToUndefined,
@@ -30,6 +34,7 @@ const supabaseUrl = () =>
         error:
           'endereço inválido: use a "Project URL" do Supabase, no formato https://xxxx.supabase.co',
       })
+      .transform((url) => new URL(url).origin)
       .optional(),
   );
 

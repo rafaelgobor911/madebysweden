@@ -56,7 +56,8 @@ async function fetchCars(
       },
       signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    // the host in the message (logs only) tells a wrong address from a BMV problem
+    if (!res.ok) throw new Error(`HTTP ${res.status} at ${new URL(config.supabaseUrl).host}`);
     const cars = parseListings(await res.json(), config);
     cacheLife({ stale: 300, revalidate: 900, expire: 86_400 });
     return { cars, total: totalFromRange(res.headers.get("content-range")) ?? cars.length };
