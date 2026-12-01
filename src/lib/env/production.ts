@@ -19,6 +19,11 @@ export function productionProblems(env: Record<string, string | undefined>): str
   if (set("ADMIN_TEST_LOGIN_EMAIL")) {
     problems.push("ADMIN_TEST_LOGIN_EMAIL must not be set in production.");
   }
+  if (set("STAGING_PASSWORD")) {
+    problems.push(
+      "STAGING_PASSWORD must not be set in production (the public site would ask for it).",
+    );
+  }
   for (const key of [
     "DATABASE_URL",
     "HASH_SALT",

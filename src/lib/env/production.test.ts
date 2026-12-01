@@ -46,4 +46,9 @@ describe("productionProblems", () => {
       "HASH_SALT must be a long random value of its own (not a test value).",
     ]);
   });
+  it("refuses the staging password in production", () => {
+    expect(productionProblems({ ...good, STAGING_PASSWORD: "x" })).toEqual([
+      "STAGING_PASSWORD must not be set in production (the public site would ask for it).",
+    ]);
+  });
 });
