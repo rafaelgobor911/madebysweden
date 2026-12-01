@@ -95,7 +95,7 @@ Sem eles, os e-mails do site tendem a cair no spam, e as pessoas não conseguem 
 
 1. hPanel → **E-mails** → escolha madebysweden.com.br.
 2. Procure **Conectar domínio**, **Autenticação** ou **Configurações de DNS**. Como o DNS está na própria Hostinger, costuma haver um botão de **configuração automática**, que cria o SPF e o DKIM.
-3. hPanel → **Domínios** → madebysweden.com.br → **DNS / Nameservers** → registro **TXT**: nome `_dmarc`, valor `v=DMARC1; p=none; rua=mailto:falecom@madebysweden.com.br`.
+3. hPanel → **Domínios** → madebysweden.com.br → **DNS / Nameservers** → registro **TXT**: nome `_dmarc`, valor `v=DMARC1; p=none; rua=mailto:falecom@madebysweden.com.br`. **Só pode haver um registro `_dmarc`:** se a configuração automática já tiver criado um (por exemplo, `v=DMARC1; p=none`), edite esse em vez de criar outro. Com dois, o DMARC falha mesmo com SPF e DKIM certos.
 4. Teste: peça "Esqueci minha senha" no site para um endereço do Gmail, abra o e-mail → **⋮** → **Mostrar original**: SPF, DKIM e DMARC devem aparecer como **PASS**.
 
 `p=none` só observa e manda relatórios. Depois de 2 a 4 semanas sem falhas, troque para `p=quarantine` (e-mails falsos vão para o spam).

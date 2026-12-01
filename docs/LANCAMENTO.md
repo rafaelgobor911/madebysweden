@@ -8,7 +8,7 @@ A produção usa o **mesmo projeto do Supabase do BMV** (D-05). O MBS só cria e
 
 - [ ] **Rafa:** revisar no staging o conteúdo inicial: a página Sobre, a página Contato, os tópicos de boas-vindas de cada área do fórum e o ícone novo.
 - [ ] **Rafa:** criar a caixa `nao-responda@madebysweden.com.br` na Hostinger (os e-mails de cadastro e senha saem dela), se ainda não existir.
-- [ ] **Rafa:** SPF, DKIM e DMARC no DNS da Hostinger (passo a passo no `GUIA-OPERACAO.md`, "E-mail do domínio") e o teste com o Gmail ("Mostrar original": três PASS).
+- [ ] **Rafa:** SPF, DKIM e DMARC no DNS da Hostinger (passo a passo no `GUIA-OPERACAO.md`, "E-mail do domínio") e o teste com o Gmail ("Mostrar original": três PASS). Em 01/12/2026: SPF e DKIM certos; o DMARC falhava porque havia **dois** registros `_dmarc` (só pode haver um).
 - [ ] **Rafa:** variáveis de **Production** na Vercel (Settings → Environment Variables → Production). O build de produção falha, de propósito, se faltar alguma obrigatória:
 
 | Variável                                                                                  | O que colocar                                                                                      |
@@ -31,13 +31,22 @@ Não ponha em Production: `NEXT_PUBLIC_DEMO_MODE`, `ADMIN_TEST_LOGIN_EMAIL`, `ST
 - [ ] **Rafa:** no GitHub do MBS (Settings → Secrets and variables → Actions):
   - Secrets: `MIGRATION_DATABASE_URL` (Supabase do BMV → Connect → **Session pooler**, porta 5432), `CRON_SECRET` (o mesmo da Vercel), `SUPABASE_SERVICE_ROLE_KEY` e `BACKUP_PASSPHRASE` (uma frase longa, 20+ caracteres; **guarde também fora do GitHub**: sem ela nenhum backup abre).
   - Variables: `SUPABASE_URL` (a Project URL do Supabase).
+    Como conseguir cada segredo:
+  - **`CRON_SECRET`** (e o `HASH_SALT` da Vercel): uma senha aleatória de 40+ caracteres, só letras e números. Gere no seu gerenciador de senhas (Chrome, iPhone, 1Password: "gerar senha forte") ou peça para eu gerar. O `CRON_SECRET` tem que ser **o mesmo** na Vercel (Production) e no GitHub.
+  - **`SUPABASE_SERVICE_ROLE_KEY`**: Supabase → projeto do BMV → Project Settings → **API Keys**. O melhor é criar uma chave só do MBS: na aba das chaves novas, **Secret keys → New secret key**, nome "madebysweden" (dá para revogar sem afetar o BMV). Se o painel só mostrar as chaves antigas, use a `service_role` da aba **Legacy API keys**. Vai na Vercel (Production) e no GitHub.
+  - **`BACKUP_PASSPHRASE`**: uma frase que só você saiba, com 20+ caracteres (por exemplo, cinco palavras aleatórias). Guarde no seu gerenciador de senhas **antes** de pôr no GitHub: o GitHub não mostra o valor de novo, e sem ela os backups não abrem.
+  - `SITE_URL`, `MONITOR_URL` e `BACKUP_ENABLED` **só no dia** (passo 2.7): antes disso, as tarefas chamariam um site que ainda não está no ar e o monitor abriria um aviso de "fora do ar".
 - [ ] **Rafa (autorização) + Claude:** só para o login com Google, incluir `https://madebysweden.com.br/conta/confirmar` e `https://madebysweden.com.br/admin/auth/callback` nas Redirect URLs do Supabase Auth (Authentication → URL Configuration). É a única mudança no projeto do BMV e não afeta o site dele.
 
 ## 2. Dia do lançamento
 
 1. **Claude, com o seu OK:** workflow **Banco: migrations** primeiro sem marcar nada (lista o que falta), depois com **Aplicar** e **bootstrap** marcados. Cria o schema `mbs`, as áreas do fórum, as páginas Sobre e Contato, os modelos e os tópicos de boas-vindas. Nada fictício vai para a produção.
 2. **Claude:** liberar o deploy da `main` no `vercel.json` (D-53, D-57) e fazer o merge: a Vercel publica a produção no endereço `*.vercel.app` do projeto.
-3. **Rafa:** domínio na Vercel (Settings → Domains): `madebysweden.com.br` e `www.madebysweden.com.br` (com o `www` redirecionando para o endereço sem `www`). Copie os registros que a Vercel mostrar (um `A` para `@` e um `CNAME` para `www`) no DNS da Hostinger. A propagação leva de minutos a algumas horas.
+3. **Rafa:** domínio na Vercel (Settings → Domains): `madebysweden.com.br` e `www.madebysweden.com.br` (com o `www` redirecionando para o endereço sem `www`). No DNS da Hostinger (hPanel → Domínios → madebysweden.com.br → DNS / Nameservers), **troque** o que aponta para a hospedagem da Hostinger pelos registros que a Vercel mostrar:
+   - hoje há **dois registros `A` no `@`** (`91.108.100.123` e `191.101.228.13`): apague os dois e crie o `A` que a Vercel indicar;
+   - hoje o **`www` é um `CNAME` para a CDN da Hostinger** (`www.madebysweden.com.br.cdn.hstgr.net`): troque pelo `CNAME` da Vercel; se o hPanel não deixar, desligue antes a CDN do site na Hostinger;
+   - **não mexa** nos registros de e-mail (MX, SPF, DKIM, DMARC) nem no `google-site-verification`.
+     A propagação leva de minutos a algumas horas.
 4. **Rafa:** com o domínio respondendo, `NEXT_PUBLIC_ALLOW_INDEXING=true` em Production e **Redeploy** (Deployments → ⋯ → Redeploy). Só agora o Google pode indexar.
 5. **Juntos, conferindo no ar:**
    - [ ] a home abre em `https://madebysweden.com.br`, com cadeado, e o `www` redireciona;

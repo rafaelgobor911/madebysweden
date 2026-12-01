@@ -302,3 +302,10 @@
 
 - Os itens do `docs/LANCAMENTO.md` que dependem do Rafa: variáveis de produção, segredos do GitHub, domínio, SPF/DKIM/DMARC e a autorização para as URLs do login com Google no Supabase compartilhado.
 - Primeiras matérias: escritas ou aprovadas pelo Rafa no painel (não invento conteúdo editorial).
+
+### Verificação antes do lançamento (01/12/2026)
+
+- [x] DNS do domínio conferido: SPF (um registro) e os 3 DKIM certos, e-mail na Hostinger, verificação do Search Console presente. **DMARC falhava porque havia dois registros `_dmarc`**: apagar o `v=DMARC1; p=none` e manter o que tem `rua=`.
+- [x] O domínio ainda aponta para a hospedagem da Hostinger (dois `A` no `@` e o `www` na CDN dela): troca no dia do lançamento (LANCAMENTO.md, 2.3).
+- [x] CI da `main` falhava desde a Fase 4 por configuração (o build do CI saía sem o modo de demonstração, de que o login de teste depende); corrigido no `ci.yml` (D-120). A suíte inteira passa contra o build de produção: 144 testes.
+- [ ] Segredos do GitHub que faltam: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE` (como conseguir cada um: LANCAMENTO.md, seção 1).
