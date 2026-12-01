@@ -26,5 +26,8 @@ export function databaseUrlProblem(raw: string): string | null {
     return "a senha parece ter caracteres especiais (como #, / ou ?). Troque a senha do banco por uma só com letras e números.";
   }
   if (!parsed.hostname) return "falta o endereço do banco. Copie a connection string completa.";
+  if (/^db\.[a-z0-9]+\.supabase\.co$/i.test(parsed.hostname)) {
+    return 'esse é o endereço direto do Supabase (db.xxxx.supabase.co), que só funciona por IPv6 e não abre na Vercel nem no GitHub. Use o do pooler, que tem "pooler.supabase.com": Supabase → Connect → Transaction pooler (porta 6543) para o site, Session pooler (porta 5432) para as migrations.';
+  }
   return null;
 }
