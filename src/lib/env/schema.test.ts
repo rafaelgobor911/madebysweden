@@ -47,6 +47,18 @@ describe("parsePublicEnv", () => {
       /NEXT_PUBLIC_SITE_URL/,
     );
   });
+
+  it("says the expected shape of a Supabase address", () => {
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "abcdefgh.supabase.co" })).toThrow(
+      /NEXT_PUBLIC_SUPABASE_URL: .*https:\/\/xxxx\.supabase\.co/,
+    );
+    expect(() => parseServerEnv({ BMV_SUPABASE_URL: "abcdefgh" })).toThrow(
+      /BMV_SUPABASE_URL: .*Project URL/,
+    );
+    expect(
+      parseServerEnv({ BMV_SUPABASE_URL: " https://abcdefgh.supabase.co\n" }).BMV_SUPABASE_URL,
+    ).toBe("https://abcdefgh.supabase.co");
+  });
 });
 
 describe("requireKeys", () => {

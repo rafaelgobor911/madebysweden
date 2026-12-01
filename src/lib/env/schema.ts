@@ -21,6 +21,18 @@ const siteUrl = (fallback: string) =>
       .transform((url) => url.replace(/\/+$/, "")),
   );
 
+/** A Supabase project address ("Project URL"), with a message that says the expected shape. */
+const supabaseUrl = () =>
+  z.preprocess(
+    blankToUndefined,
+    z
+      .url({
+        error:
+          'endereço inválido: use a "Project URL" do Supabase, no formato https://xxxx.supabase.co',
+      })
+      .optional(),
+  );
+
 const flag = (fallback: "true" | "false") =>
   z.preprocess(
     blankToUndefined,
@@ -54,7 +66,7 @@ export const publicEnvSchema = z.object({
    */
   NEXT_PUBLIC_ALLOW_INDEXING: flag("false"),
   /** Supabase project (Auth and public Storage URLs). Without it, media are served from /media locally. */
-  NEXT_PUBLIC_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  NEXT_PUBLIC_SUPABASE_URL: supabaseUrl(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
   /** Previews and staging: shows the "fictitious data" banner and allows the test login. */
   NEXT_PUBLIC_DEMO_MODE: flag("false"),
@@ -123,7 +135,7 @@ export const serverEnvSchema = z.object({
    * and model hubs (D-102). The anon key is the public one the BMV site already ships.
    * In production it is the same project as the MBS (D-05); on staging, BMV's production.
    */
-  BMV_SUPABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  BMV_SUPABASE_URL: supabaseUrl(),
   BMV_SUPABASE_ANON_KEY: optionalString,
   /** "true": the public site shows the maintenance page (503); the panel stays open (Phase 9). */
   MAINTENANCE_MODE: flag("false"),
