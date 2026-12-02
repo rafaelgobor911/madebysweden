@@ -323,7 +323,9 @@
 - [x] GitHub: variáveis `SITE_URL`, `MONITOR_URL` e `BACKUP_ENABLED` criadas pelo Rafa (tarefas a cada 15 minutos, monitor de disponibilidade e backup diário ligados).
 - [x] Primeiro backup à mão: **falhou** porque a senha do banco tem um `@`, e o `pg_dump` leu parte dela como nome do servidor e a imprimiu no log público do Actions. Log apagado pelo Rafa; a conexão agora vai por variáveis do libpq, nunca pelo endereço, e os erros escondem a senha (D-123). Trocar a senha fica a critério do Rafa, coordenado com o BMV (é a mesma).
 - [x] Conferência das variáveis: o banco era o projeto do BMV, mas o login, as fotos e a consulta dos carros apontavam para outro projeto do Supabase (o do staging); o Rafa trocou `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BMV_SUPABASE_*` e as do GitHub pelas do projeto do BMV. O `CRON_SECRET` do GitHub era diferente do da Vercel (tarefas com 401); valor novo nos dois.
-- [ ] Backup de novo, com restauração conferida.
+- [x] Backup de novo: 43 tabelas, cifrado, e **restaurado num banco descartável dentro do próprio workflow** (hash e contagem de cada tabela conferidos). O teste roda em todo backup; o log público só mostra o resumo.
+- [x] Tarefas agendadas rodando com o `CRON_SECRET` novo.
+- [x] Login e carros do BMV: as duas variáveis da chave pública (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `BMV_SUPABASE_ANON_KEY`) tinham um valor que o Supabase recusava (401); trocadas pela chave publicável do projeto do BMV. O código aceita as duas formas de chave (D-122).
 - [ ] Conta de teste: cadastro, e-mail de confirmação, apresentação aprovada no painel, depois excluída.
 - [ ] Rafa: sitemap no Search Console; aviso de cookies e Google Analytics em Tempo real.
 - [ ] Em 2 a 4 semanas sem falhas no DMARC: `p=quarantine`.
