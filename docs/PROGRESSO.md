@@ -329,3 +329,8 @@
 - [ ] Conta de teste: cadastro, e-mail de confirmação, apresentação aprovada no painel, depois excluída.
 - [ ] Rafa: sitemap no Search Console; aviso de cookies e Google Analytics em Tempo real.
 - [ ] Em 2 a 4 semanas sem falhas no DMARC: `p=quarantine`.
+
+## Depois do lançamento (02/12/2026)
+
+- [x] Site testado pelo Rafa.
+- [x] Papéis no painel (D-124): o perfil de quem está em `ADMIN_EMAILS` passa a ser de administrador no primeiro acesso; em "Pessoas e papéis", o papel se troca na própria linha, com busca. Testes: integração (sincronização, busca, troca) e e2e (troca na linha, acessibilidade, celular).

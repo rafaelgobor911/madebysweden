@@ -220,10 +220,32 @@ export interface StaffRow {
   createdAt: Date;
 }
 
-export async function listPeople(sql: Sql): Promise<StaffRow[]> {
+/** The team first, then members; `q` searches name, handle and e-mail. */
+export async function listPeople(sql: Sql, q = ""): Promise<StaffRow[]> {
+  const term = q.trim().toLowerCase().slice(0, 100);
+  const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   return sql<StaffRow[]>`
     select id, handle, display_name as "displayName", email, role, created_at as "createdAt"
-    from mbs.profiles order by (role = 'user'), role, display_name limit 300`;
+    from mbs.profiles
+    where ${term} = '' or lower(display_name) like ${like} or handle like ${like}
+       or lower(coalesce(email, '')) like ${like}
+    order by (role = 'user'), role, display_name limit 300`;
+}
+
+export async function profileEmail(sql: Sql, id: string): Promise<string | null | undefined> {
+  const [row] = await sql<
+    { email: string | null }[]
+  >`select email from mbs.profiles where id = ${id}`;
+  return row ? row.email : undefined;
+}
+
+/** Changes one profile's role (the people table); false when the profile is gone. */
+export async function setRoleById(sql: Sql, id: string, role: string, actor: string) {
+  const [row] = await sql<{ email: string | null }[]>`
+    update mbs.profiles set role = ${role} where id = ${id} returning email`;
+  if (!row) return false;
+  await audit(sql, actor, "profile.role", "profile", id, { email: row.email, role });
+  return true;
 }
 
 /** Gives a role to an e-mail: an existing profile, or one waiting for that person's first login. */

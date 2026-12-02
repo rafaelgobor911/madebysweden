@@ -18,7 +18,7 @@ import {
   TEST_SESSION_COOKIE,
   testLoginEmail,
 } from "./access";
-import { ensureProfile } from "./profiles";
+import { ensureProfile, syncAdminRole } from "./profiles";
 import { supabaseConfigured, supabaseServer } from "./supabase";
 
 export interface Staff {
@@ -77,6 +77,9 @@ export const currentStaff = cache(async function currentStaff(): Promise<Staff |
   const session = await signedIn();
   if (!session) return null;
   const profile = await ensureProfile(db(), session);
+  if (session.via !== "test") {
+    await syncAdminRole(db(), profile, session.email, serverEnv().ADMIN_EMAILS);
+  }
   // The test login exists only for review (demo mode, never production): it is
   // always an administrator, so staging needs no extra ADMIN_EMAILS entry.
   const role =

@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import sharp from "sharp";
 
+import { member, unique } from "./helpers";
+
 const a11y = async (page: Page) => {
   // The panel streams its metadata: wait for the <title> before checking.
   await expect(page).toHaveTitle(/\S/);
@@ -140,6 +142,28 @@ test.describe("painel (escritas só no desktop)", () => {
     await expect(page.getByText("Área excluída.")).toBeVisible();
     await page.goto("/forum/area-de-teste-do-painel");
     await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+  });
+
+  test("papel de uma pessoa trocado na própria linha da tabela", async ({ browser, page }) => {
+    const id = unique();
+    const handle = `papel.${id}`;
+    const person = await member(browser, {
+      name: "Papel Teste",
+      handle,
+      email: `${handle}@example.com`,
+    });
+    await signIn(page);
+    await page.goto(`/admin/usuarios?q=${encodeURIComponent(handle)}`);
+    const row = page.getByRole("row").filter({ hasText: `@${handle}` });
+    await expect(row.getByLabel("Papel de Papel Teste", { exact: true })).toHaveValue("user");
+    await row.getByLabel("Papel de Papel Teste", { exact: true }).selectOption("moderator");
+    await row.getByRole("button", { name: "Salvar o papel de Papel Teste" }).click();
+    await expect(page.getByText("Papel atualizado.")).toBeVisible();
+
+    // saved: the row shows the new role after a reload (what each role opens: access.test.ts)
+    await page.reload();
+    await expect(row.getByLabel("Papel de Papel Teste", { exact: true })).toHaveValue("moderator");
+    await person.close();
   });
 
   test("telas do painel sem violações de acessibilidade", async ({ page }) => {

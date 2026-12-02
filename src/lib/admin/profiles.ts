@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 
-import type { Role } from "./access";
+import { isAdminEmail, type Role } from "./access";
 
 type Sql = postgres.Sql | postgres.TransactionSql;
 
@@ -57,4 +57,25 @@ export async function ensureProfile(
     if (concurrent) return concurrent;
   }
   throw new Error("Could not pick a unique handle");
+}
+
+/**
+ * People in ADMIN_EMAILS are always administrators (effectiveRole); their profile
+ * says so too, so the people list and the team mark on the site agree. Leaving the
+ * list later does not demote the profile: that is done in "Pessoas e papéis".
+ */
+export async function syncAdminRole(
+  sql: Sql,
+  profile: { id: string; role: string },
+  email: string,
+  adminEmails: string[],
+): Promise<boolean> {
+  if (profile.role === "admin" || !isAdminEmail(email, adminEmails)) return false;
+  const rows = await sql`update mbs.profiles set role = 'admin'
+                         where id = ${profile.id} and role <> 'admin' returning id`;
+  if (!rows.length) return false;
+  await sql`insert into mbs.audit_log (actor, action, entity, entity_id, after)
+            values ('system:admin-emails', 'profile.role', 'profile', ${profile.id},
+                    ${sql.json({ role: "admin" } as never)})`;
+  return true;
 }

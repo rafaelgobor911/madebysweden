@@ -1,6 +1,7 @@
 import "server-only";
 
 import { effectiveRole, type Role } from "@/lib/admin/access";
+import { syncAdminRole } from "@/lib/admin/profiles";
 import { db } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env/server";
 import { pendingLegal } from "@/lib/members/privacy";
@@ -16,6 +17,7 @@ import { type Gate, memberGate } from "./standing";
 export async function forumViewer(): Promise<ForumActor | null> {
   const member = await currentMember();
   if (!member?.profile?.onboardedAt) return null;
+  await syncAdminRole(db(), member.profile, member.user.email, serverEnv().ADMIN_EMAILS);
   return {
     profileId: member.profile.id,
     handle: member.profile.handle,

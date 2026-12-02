@@ -4,15 +4,17 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { ROLES } from "@/lib/admin/access";
+import { isAdminEmail, ROLES } from "@/lib/admin/access";
 import { actorOf, requireStaff } from "@/lib/admin/auth";
 import {
   createModel,
   deleteCategory,
   deleteGeneration,
   deleteTag,
+  profileEmail,
   saveGeneration,
   setRoleByEmail,
+  setRoleById,
   setSetting,
   updateModel,
   upsertCategory,
@@ -21,6 +23,7 @@ import {
 import { slugify } from "@/lib/content/body";
 import { CONTENT_TAG } from "@/lib/content/queries";
 import { db } from "@/lib/db/client";
+import { serverEnv } from "@/lib/env/server";
 
 const str = (form: FormData, key: string, max = 200) =>
   String(form.get(key) ?? "")
@@ -196,6 +199,25 @@ export async function setRoleAction(form: FormData) {
   const role = z.enum(ROLES).safeParse(str(form, "role"));
   if (!email.success || !role.success) redirect("/admin/usuarios?erro=dados");
   if (email.data === staff.email && role.data !== "admin") redirect("/admin/usuarios?erro=proprio");
+  if (role.data !== "admin" && isAdminEmail(email.data, serverEnv().ADMIN_EMAILS)) {
+    redirect("/admin/usuarios?erro=lista");
+  }
   await setRoleByEmail(db(), email.data, role.data, actorOf(staff));
+  redirect("/admin/usuarios?salvo=1");
+}
+
+/** The role picker on each row of the people table. */
+export async function setProfileRoleAction(form: FormData) {
+  const staff = await requireStaff("users");
+  const id = uuidOrNull(str(form, "id"));
+  const role = z.enum(ROLES).safeParse(str(form, "role"));
+  if (!id || !role.success) redirect("/admin/usuarios?erro=dados");
+  if (id === staff.profileId && role.data !== "admin") redirect("/admin/usuarios?erro=proprio");
+  const email = await profileEmail(db(), id);
+  if (email === undefined) redirect("/admin/usuarios?erro=dados");
+  if (role.data !== "admin" && isAdminEmail(email, serverEnv().ADMIN_EMAILS)) {
+    redirect("/admin/usuarios?erro=lista");
+  }
+  await setRoleById(db(), id, role.data, actorOf(staff));
   redirect("/admin/usuarios?salvo=1");
 }
