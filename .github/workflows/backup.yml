@@ -24,6 +24,15 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Throwaway database for the restore test below (never production).
+    services:
+      scratch:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -64,3 +73,27 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
+      # Restore test: the file just made is decrypted, checked against its manifest
+      # (hash and the row count of every table) and restored into the throwaway
+      # database of this job. The log is public: on failure it shows only missing
+      # role names, never the restore output (it could quote rows).
+      - name: Restore test (throwaway database)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" --quiet --set=ON_ERROR_STOP=1 --file=supabase/local/bootstrap.sql
+          psql "$DATABASE_URL" --quiet --set=ON_ERROR_STOP=1 --command="do \$\$ declare r text; begin
+            foreach r in array array['authenticator','supabase_admin','dashboard_user','pgbouncer',
+              'supabase_auth_admin','supabase_storage_admin','supabase_realtime_admin',
+              'supabase_replication_admin','supabase_read_only_user'] loop
+              if not exists (select from pg_roles where rolname = r) then
+                execute format('create role %I nologin', r);
+              end if;
+            end loop; end \$\$;"
+          if npm run --silent db:restore -- backups/*.enc > restore.log 2>&1; then
+            grep '^•' restore.log
+          else
+            echo "::error::A restauração de teste falhou (detalhes fora do log, que é público)."
+            grep -oE 'role "[a-z_]+" does not exist' restore.log | sort -u || true
+            exit 1
+          fi
