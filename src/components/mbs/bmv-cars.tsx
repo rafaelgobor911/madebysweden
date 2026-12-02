@@ -14,7 +14,8 @@ export async function BmvCars({ model }: { model?: { id: string; name: string } 
   const all = model ? bmvLinks.model(model.id) : bmvLinks.home;
   const sell = <MoreLink href={bmvLinks.sell}>Anunciar meu Volvo</MoreLink>;
 
-  if (!result) {
+  // no answer, or cars the BMV counts but none that fit the contract: only the links
+  if (!result || (result.cars.length === 0 && result.total > 0)) {
     return (
       <div className="grid gap-2">
         <p className="max-w-[40rem] text-muted-foreground">

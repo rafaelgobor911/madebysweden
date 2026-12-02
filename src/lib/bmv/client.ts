@@ -60,7 +60,12 @@ async function fetchCars(
     });
     // the host in the message (logs only) tells a wrong address from a BMV problem
     if (!res.ok) throw new Error(`HTTP ${res.status} at ${new URL(config.supabaseUrl).host}`);
-    const cars = parseListings(await res.json(), config);
+    const json: unknown = await res.json();
+    const cars = parseListings(json, config);
+    if (Array.isArray(json) && cars.length < json.length) {
+      // rows outside the contract are dropped: say so, or the page would look empty for no reason
+      console.warn(`[bmv] ${json.length - cars.length} of ${json.length} cars dropped (contract)`);
+    }
     cacheLife({ stale: 300, revalidate: 900, expire: 86_400 });
     return { cars, total: totalFromRange(res.headers.get("content-range")) ?? cars.length };
   } catch (error) {
