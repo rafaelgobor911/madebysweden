@@ -46,6 +46,16 @@ describe("productionProblems", () => {
       "HASH_SALT must be a long random value of its own (not a test value).",
     ]);
   });
+  it("refuses a public key pasted as the secret one", () => {
+    const anon = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"anon"}').toString("base64url")}.sig`;
+    for (const key of ["sb_publishable_abc", anon]) {
+      expect(productionProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: key })[0]).toMatch(
+        /^SUPABASE_SERVICE_ROLE_KEY is a public key/,
+      );
+    }
+    expect(productionProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_abc" })).toEqual([]);
+  });
+
   it("refuses the staging password in production", () => {
     expect(productionProblems({ ...good, STAGING_PASSWORD: "x" })).toEqual([
       "STAGING_PASSWORD must not be set in production (the public site would ask for it).",

@@ -21,6 +21,7 @@ import { pipeline } from "node:stream/promises";
 
 import { createClient } from "@supabase/supabase-js";
 
+import { isServiceKey, supabaseKeyKind } from "../../src/lib/env/supabase-key";
 import { connect, isSharedProduction, loadLocalEnv, type Sql } from "./lib";
 
 const BUCKET = "mbs-media";
@@ -183,27 +184,6 @@ export function applyDump(url: string, file: string): Promise<void> {
   });
 }
 
-/**
- * What kind of Supabase key this is, without revealing it: the new keys say it in
- * their prefix, the legacy ones carry their role inside the (public) JWT payload.
- */
-export function keyKind(key: string): string {
-  if (key.startsWith("sb_secret_")) return "secret key (sb_secret_)";
-  if (key.startsWith("sb_publishable_")) return "publishable key (public)";
-  const [, payload] = key.split(".");
-  if (key.split(".").length === 3 && payload) {
-    try {
-      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-        role?: unknown;
-      };
-      return `legacy key, role "${String(claims.role)}"`;
-    } catch {
-      // not a JWT after all
-    }
-  }
-  return `unrecognized format (${key.length} characters)`;
-}
-
 /** Copies every media file into dir: from Supabase Storage when configured, else .data/media. */
 export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
   await mkdir(dir, { recursive: true });
@@ -219,8 +199,8 @@ export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
   }
   // An anon or publishable key would list nothing without an error (RLS): a backup
   // without its photos. Only the service key (new or legacy) may run it.
-  const kind = keyKind(key);
-  if (!kind.startsWith("secret key") && !kind.includes('role "service_role"')) {
+  const kind = supabaseKeyKind(key);
+  if (!isServiceKey(key)) {
     throw new Error(
       `SUPABASE_SERVICE_ROLE_KEY is not the service (secret) key (key kind: ${kind}), so the photos would be left out of the backup.`,
     );

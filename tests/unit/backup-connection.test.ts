@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { keyKind, libpqEnv, redact } from "../../scripts/db/backup";
+import { libpqEnv, redact } from "../../scripts/db/backup";
+import {
+  isPublicKey,
+  isServiceKey,
+  supabaseKeyKind as keyKind,
+} from "../../src/lib/env/supabase-key";
 
 // pg_dump, pg_restore and psql get the connection through libpq variables, never
 // the URL: a password with "@" broke the first production backup and libpq printed
@@ -48,5 +53,11 @@ describe("keyKind", () => {
     expect(keyKind(jwt("anon"))).toBe('legacy key, role "anon"');
     expect(keyKind(jwt("service_role"))).toBe('legacy key, role "service_role"');
     expect(keyKind("something-else")).toBe("unrecognized format (14 characters)");
+    expect(isServiceKey("sb_secret_abc")).toBe(true);
+    expect(isServiceKey(jwt("service_role"))).toBe(true);
+    expect(isServiceKey(jwt("anon"))).toBe(false);
+    expect(isPublicKey("sb_publishable_abc")).toBe(true);
+    expect(isPublicKey(jwt("anon"))).toBe(true);
+    expect(isPublicKey("sb_secret_abc")).toBe(false);
   });
 });

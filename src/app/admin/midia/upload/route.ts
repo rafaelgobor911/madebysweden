@@ -7,6 +7,7 @@ import { createMedia } from "@/lib/media/library";
 import { MediaError, processImage } from "@/lib/media/process";
 import { mediaStorage } from "@/lib/media/storage";
 import { mediaUrl } from "@/lib/media/url";
+import { isKeyRefusal, recordCaught } from "@/lib/monitoring/errors";
 
 const text = (v: FormDataEntryValue | null, max: number) =>
   String(v ?? "")
@@ -56,6 +57,11 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof MediaError) return NextResponse.json({ error: e.message }, { status: 400 });
     console.error("media upload failed", e);
-    return NextResponse.json({ error: "Não foi possível salvar a imagem agora." }, { status: 500 });
+    await recordCaught(db(), e, "/admin/midia/upload");
+    // only the team reaches this route: the plain reason helps more than a generic error
+    const error = isKeyRefusal(e)
+      ? "O Supabase recusou a chave secreta (SUPABASE_SERVICE_ROLE_KEY) da Vercel. Use a chave sb_secret_ do projeto e publique de novo."
+      : "Não foi possível salvar a imagem agora. O motivo ficou registrado em Erros, no painel.";
+    return NextResponse.json({ error }, { status: 500 });
   }
 }

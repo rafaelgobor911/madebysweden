@@ -6,6 +6,7 @@ import { currentMember } from "@/lib/members/session";
 import { MediaError, processImage } from "@/lib/media/process";
 import { mediaStorage } from "@/lib/media/storage";
 import { mediaUrl } from "@/lib/media/url";
+import { recordCaught } from "@/lib/monitoring/errors";
 
 /**
  * One image per request for a topic or reply, downsized in the browser first.
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     console.error("forum image upload failed", e);
+    await recordCaught(db(), e, "/forum/imagens");
     return NextResponse.json({ error: "Não foi possível salvar a imagem agora." }, { status: 500 });
   }
 }

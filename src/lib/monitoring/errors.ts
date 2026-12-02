@@ -99,3 +99,26 @@ export async function clearErrors(sql: Sql, fingerprints: string[] | "all") {
   else if (fingerprints.length)
     await sql`delete from mbs.error_events where fingerprint in ${sql(fingerprints)}`;
 }
+
+/**
+ * For errors a route catches and answers itself (onRequestError never sees them):
+ * same record as an uncaught error, and never throws (monitoring must not break a reply).
+ */
+export async function recordCaught(sql: Sql, error: unknown, route: string, method = "POST") {
+  try {
+    const report = toReport(
+      error,
+      { path: route, method },
+      { routePath: route, routeType: "route" },
+    );
+    if (report) await recordError(sql, report);
+  } catch {
+    // the database may be the problem
+  }
+}
+
+/** Supabase refused the server key (wrong, public or legacy-disabled): say it plainly to the team. */
+export const isKeyRefusal = (error: unknown) =>
+  /api key|jwt|jws|row-level security|service_role|secret key|signature|unauthorized/i.test(
+    error instanceof Error ? error.message : String(error),
+  );

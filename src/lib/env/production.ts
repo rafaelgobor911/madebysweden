@@ -1,4 +1,5 @@
 import { databaseUrlProblem } from "./database-url";
+import { isPublicKey, supabaseKeyKind } from "./supabase-key";
 
 /**
  * Settings a Vercel production deployment must (and must not) have. Checked by
@@ -49,6 +50,12 @@ export function productionProblems(env: Record<string, string | undefined>): str
     "BMV_SUPABASE_ANON_KEY",
   ]) {
     if (!set(key)) problems.push(`${key} is required in production.`);
+  }
+  // A public key pasted as the secret one: uploads, sign-up e-mails and backups fail.
+  if (set("SUPABASE_SERVICE_ROLE_KEY") && isPublicKey(env.SUPABASE_SERVICE_ROLE_KEY!)) {
+    problems.push(
+      `SUPABASE_SERVICE_ROLE_KEY is a public key (${supabaseKeyKind(env.SUPABASE_SERVICE_ROLE_KEY!)}): use the project's secret key (sb_secret_…).`,
+    );
   }
   const dbProblem = set("DATABASE_URL") ? databaseUrlProblem(env.DATABASE_URL!) : null;
   if (dbProblem) problems.push(`DATABASE_URL: ${dbProblem}`);
