@@ -38,9 +38,48 @@ function run(cmd: string, args: string[], env: Record<string, string> = {}): Pro
     child.on("close", (code) =>
       code === 0
         ? resolve()
-        : reject(new Error(`${cmd} failed (${code}): ${stderr.trim().slice(-600)}`)),
+        : reject(new Error(redact(`${cmd} failed (${code}): ${stderr.trim().slice(-600)}`, env))),
     );
   });
+}
+
+const decode = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * libpq settings for pg_dump, pg_restore and psql, read from the connection URL.
+ * The URL never goes on their command line (it would show in the process list),
+ * and a password with "@" works even when not percent-encoded: libpq splits at the
+ * first "@" and would print the rest of the password as a host name in its error
+ * (it did, in a public Actions log, on launch day). The URL parser splits at the last.
+ */
+export function libpqEnv(url: string): Record<string, string> {
+  const parsed = new URL(url);
+  const env: Record<string, string> = {
+    PGHOST: parsed.hostname,
+    PGPORT: parsed.port || "5432",
+    PGUSER: decode(parsed.username),
+    PGPASSWORD: decode(parsed.password),
+    PGDATABASE: decode(parsed.pathname.replace(/^\//, "")) || "postgres",
+  };
+  const sslmode = parsed.searchParams.get("sslmode");
+  if (sslmode) env.PGSSLMODE = sslmode;
+  return env;
+}
+
+/** Error text without the password (and without the URL-encoded form of it). */
+export function redact(text: string, env: Record<string, string>): string {
+  const secret = env.PGPASSWORD;
+  if (!secret) return text;
+  return [secret, encodeURIComponent(secret)].reduce(
+    (out, s) => (s.length >= 4 ? out.split(s).join("***") : out),
+    text,
+  );
 }
 
 /** Row count of every table in the `mbs` schema (manifest and restore check). */
@@ -58,7 +97,11 @@ export async function tableCounts(sql: Sql): Promise<Record<string, number>> {
 
 /** pg_dump of the `mbs` schema only (custom format, with the grants RLS needs). */
 export const dumpDatabase = (url: string, file: string) =>
-  run("pg_dump", ["--format=custom", "--schema=mbs", "--no-owner", `--file=${file}`, url]);
+  run(
+    "pg_dump",
+    ["--format=custom", "--schema=mbs", "--no-owner", `--file=${file}`],
+    libpqEnv(url),
+  );
 
 export async function restoreDatabase(url: string, file: string, options: { replace: boolean }) {
   const sql = connect(url);
@@ -92,16 +135,11 @@ export function applyDump(url: string, file: string): Promise<void> {
     const restore = spawn("pg_restore", ["--no-owner", "--file=-", file], {
       stdio: ["ignore", "pipe", "pipe"],
     });
+    const connection = libpqEnv(url);
     const psql = spawn(
       "psql",
-      [
-        "--quiet",
-        "--no-psqlrc",
-        "--set=ON_ERROR_STOP=1",
-        "--single-transaction",
-        `--dbname=${url}`,
-      ],
-      { stdio: ["pipe", "ignore", "pipe"] },
+      ["--quiet", "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--single-transaction"],
+      { stdio: ["pipe", "ignore", "pipe"], env: { ...process.env, ...connection } },
     );
     const unsupported = /^SET transaction_timeout\b/;
     let rest = "";
@@ -130,7 +168,11 @@ export function applyDump(url: string, file: string): Promise<void> {
         child.on("close", (code) =>
           code === 0
             ? ok()
-            : fail(new Error(`${name} failed (${code}): ${stderr.trim().slice(-600)}`)),
+            : fail(
+                new Error(
+                  redact(`${name} failed (${code}): ${stderr.trim().slice(-600)}`, connection),
+                ),
+              ),
         );
       });
     Promise.all([
