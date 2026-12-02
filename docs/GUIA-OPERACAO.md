@@ -29,6 +29,14 @@ Os e-mails de release que chegam na caixa de releases viram **rascunhos** traduz
 2. Confira os nomes, os números e as imagens (com crédito e link da fonte) e ajuste o texto.
 3. Publique ou descarte. O **Glossário** ensina termos que a tradução deve manter.
 
+### Importar releases antigos (arquivo)
+
+Releases que já saíram (por exemplo, salvos em PDF da sala de imprensa) entram por arquivo, publicados com a data original. Cada release vira um arquivo `.md` em `content/press/<lote>/`: um cabeçalho com título, endereço, linha fina, data, categoria, modelos, fonte e foto (texto alternativo, legenda e crédito "Foto: … Volvo Cars / divulgação"), e depois o texto (`## ` intertítulo, `- ` lista, `> ` citação, `[texto](https://…)` link). Os contatos da assessoria nunca entram.
+
+1. Peça ao Claude para preparar o lote a partir dos PDFs (ou escreva os arquivos) e revise no GitHub.
+2. GitHub → **Actions** → **Conteúdo: importar releases** → **Run workflow**, primeiro sem marcar nada (lista o que seria publicado), depois com **Publicar** marcado.
+3. Os posts aparecem no site em alguns minutos. Rodar de novo não duplica: o que já existe é pulado. Para corrigir um texto depois, edite no painel.
+
 ## Moderar
 
 Painel → **Moderação**:

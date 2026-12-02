@@ -51,6 +51,7 @@ Mesma do BMV (D-01). Detalhes em `docs/ARQUITETURA.md`.
 | `npm run test:e2e`                               | Playwright, desktop + celular                                                                         |
 | `npm run check`                                  | format:check + lint + typecheck + test + build (critério de fim de fase)                              |
 | `npm run preview:export -- <url> <arquivo.html>` | Prévia estática em um arquivo, lida de um `npm start` rodando                                         |
+| `npm run content:import-press -- <pasta>`        | Importa releases guardados em arquivo (`content/press/`), publicados com a data original (`--apply`)  |
 | `npm run db:status`                              | Migrations aplicadas e pendentes do banco em `DATABASE_URL`                                           |
 | `npm run db:migrate`                             | Aplica as migrations pendentes (`supabase/migrations/`)                                               |
 | `npm run db:bootstrap`                           | Estrutura da produção, nada fictício, idempotente (D-113)                                             |
@@ -105,6 +106,8 @@ src/
 scripts/db/         CLI do banco (migrate, bootstrap, seed, reset), estrutura real (structure.ts) e backups
 scripts/data/       dados guardados no código (lista de e-mails temporários) e conferência da taxonomia com o BMV
 scripts/audit/      auditoria Lighthouse (Fase 8)
+scripts/content/    importação de releases guardados em arquivo (D-125)
+content/press/      releases em arquivo (.md + foto), um lote por pasta
 supabase/           migrations/ (schema mbs) e local/bootstrap.sql (papéis do Supabase no Postgres local)
 tests/
   e2e/              Playwright (desktop + celular), inclusive o fluxo do painel
@@ -191,6 +194,7 @@ docs/               PLANO-MBS.md, ARQUITETURA.md, DECISOES.md, PROGRESSO.md, OBS
 - Chamadas ao Claude sempre por `structuredCall` (`src/lib/ai/claude.ts`); modelos nas variáveis `ANTHROPIC_MODEL_*`. Antes de mexer, carregue a skill `claude-api`.
 - Imagens só de hosts da lista em `src/lib/releases/deps.ts`; nunca siga os links de rastreamento dos e-mails.
 - Releases reais para teste ficam em `fixtures/releases/`, sempre sem dados do destinatário (cabeçalhos, links e pixel pessoais removidos).
+- Releases antigos (arquivo) entram por `content/press/<lote>/*.md` e pelo workflow "Conteúdo: importar releases" (D-125), nunca com os contatos da assessoria; é um caminho à mão, separado do pipeline.
 
 ## Regras inegociáveis
 

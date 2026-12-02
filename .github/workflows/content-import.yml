@@ -1,0 +1,58 @@
+# Imports press releases kept as files (content/press/<batch>/*.md) into the
+# production site as published news, with the original dates (asked for by Rafa
+# on 02/12/2026 for the first archive). By hand only: run first without "apply"
+# to list what would be published. Idempotent: posts already on the site are
+# skipped. Needs the same settings as "Banco: backup": secrets
+# MIGRATION_DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY (photos), variable SUPABASE_URL.
+name: "Conteúdo: importar releases"
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Pasta com os releases"
+        type: string
+        default: content/press/2026-volvo-car-brasil
+      apply:
+        description: "Publicar (sem marcar, só lista o que seria publicado)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: content-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      FOLDER: ${{ inputs.folder }}
+    steps:
+      - name: Check settings
+        run: |
+          missing=""
+          for v in DATABASE_URL NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Faltam:$missing (Settings → Secrets and variables → Actions). NEXT_PUBLIC_SUPABASE_URL vem da variável SUPABASE_URL."
+            exit 1
+          fi
+          case "$FOLDER" in
+            content/press/*) ;;
+            *) echo "::error::A pasta precisa ficar em content/press/."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - if: ${{ !inputs.apply }}
+        run: npm run content:import-press -- "$FOLDER"
+      - if: ${{ inputs.apply }}
+        run: npm run content:import-press -- "$FOLDER" --apply

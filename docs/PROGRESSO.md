@@ -334,3 +334,4 @@
 
 - [x] Site testado pelo Rafa.
 - [x] Papéis no painel (D-124): o perfil de quem está em `ADMIN_EMAILS` passa a ser de administrador no primeiro acesso; em "Pessoas e papéis", o papel se troca na própria linha, com busca. Testes: integração (sincronização, busca, troca) e e2e (troca na linha, acessibilidade, celular).
+- [x] Arquivo inicial de notícias (D-125): 5 releases da Volvo Car Brasil (ES90, inovações de segurança, proteção igual para mulheres e homens, Safety Centre, Eletropostos) em `content/press/2026-volvo-car-brasil/`, publicados com as datas originais pelo workflow "Conteúdo: importar releases". Testes: unidade (os 5 arquivos, blocos, links, campos obrigatórios) e integração (num banco novo como a produção: datas, crédito, fonte, tópico no fórum, segunda execução sem efeito).
