@@ -217,29 +217,21 @@ export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
     if (exists) await cp(localDir, dir, { recursive: true });
     return { source: "local" as const, ...(await dirStats(dir)) };
   }
-  const client = createClient(url, key, { auth: { persistSession: false } });
-  // With an anon or publishable key, RLS hides every bucket and the listing below
-  // would come back empty without an error: a backup without its photos.
-  const { data: buckets, error: bucketsError } = await client.storage.listBuckets();
-  if (bucketsError || !buckets?.length) {
-    // the reason is Storage's own message and the key's kind (never the key itself)
-    const reason = bucketsError
-      ? `Storage said: ${bucketsError.message}`
-      : "Storage listed no bucket";
-    const direct = await fetch(`${url.replace(/\/+$/, "")}/storage/v1/bucket`, {
-      headers: { apikey: key },
-    })
-      .then(
-        async (r) =>
-          `${r.status}, ${r.ok ? `${((await r.json()) as unknown[]).length} buckets` : "refused"}`,
-      )
-      .catch((e: unknown) => (e instanceof Error ? e.message : "failed"));
+  // An anon or publishable key would list nothing without an error (RLS): a backup
+  // without its photos. Only the service key (new or legacy) may run it.
+  const kind = keyKind(key);
+  if (!kind.startsWith("secret key") && !kind.includes('role "service_role"')) {
     throw new Error(
-      `SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key of the project in SUPABASE_URL (${reason}; key kind: ${keyKind(key)}; direct request with the apikey header only: ${direct}), so the photos would be left out of the backup.`,
+      `SUPABASE_SERVICE_ROLE_KEY is not the service (secret) key (key kind: ${kind}), so the photos would be left out of the backup.`,
     );
   }
-  if (!buckets.some((b) => b.name === BUCKET))
+  const client = createClient(url, key, { auth: { persistSession: false } });
+  const { data: buckets, error: bucketsError } = await client.storage.listBuckets();
+  if (bucketsError) throw new Error(`Storage refused to list the buckets: ${bucketsError.message}`);
+  // no bucket yet: nobody has uploaded a photo
+  if (!buckets.some((b) => b.name === BUCKET)) {
     return { source: "supabase" as const, ...(await dirStats(dir)) };
+  }
   const storage = client.storage.from(BUCKET);
   const walk = async (prefix: string): Promise<string[]> => {
     const files: string[] = [];
