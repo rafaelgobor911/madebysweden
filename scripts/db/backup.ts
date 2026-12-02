@@ -201,8 +201,12 @@ export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
   // would come back empty without an error: a backup without its photos.
   const { data: buckets, error: bucketsError } = await client.storage.listBuckets();
   if (bucketsError || !buckets?.length) {
+    // the reason is Storage's own message (never the key): wrong project, a public key, a bad paste
+    const reason = bucketsError
+      ? `Storage said: ${bucketsError.message}`
+      : "Storage listed no bucket";
     throw new Error(
-      "SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key: no Storage bucket is visible, so the photos would be left out of the backup.",
+      `SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key of the project in SUPABASE_URL (${reason}), so the photos would be left out of the backup.`,
     );
   }
   if (!buckets.some((b) => b.name === BUCKET))
