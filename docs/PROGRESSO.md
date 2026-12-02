@@ -321,7 +321,9 @@
 - [x] Conferido no ar: cadeado (Let's Encrypt), `/api/health` com o banco, home, fórum, peças, Sobre, painel, sitemap (116 endereços), RSS, botão "Entrar com Google", `www` redirecionando com 308, `NEXT_PUBLIC_ALLOW_INDEXING` ligada (robots.txt libera o site e aponta o sitemap).
 - [x] Carros do BMV: a consulta dava 404 porque o `BMV_SUPABASE_URL` apontava para outro endereço; o Rafa corrigiu. O código agora guarda só a origem dos endereços do Supabase, o log mostra o host consultado e uma falha nunca fica gravada numa página pré-montada (D-122).
 - [x] GitHub: variáveis `SITE_URL`, `MONITOR_URL` e `BACKUP_ENABLED` criadas pelo Rafa (tarefas a cada 15 minutos, monitor de disponibilidade e backup diário ligados).
-- [ ] Primeiro backup à mão e teste da restauração.
+- [x] Primeiro backup à mão: **falhou** porque a senha do banco tem um `@`, e o `pg_dump` leu parte dela como nome do servidor e a imprimiu no log público do Actions. Log apagado pelo Rafa; a conexão agora vai por variáveis do libpq, nunca pelo endereço, e os erros escondem a senha (D-123). Trocar a senha fica a critério do Rafa, coordenado com o BMV (é a mesma).
+- [x] Conferência das variáveis: o banco era o projeto do BMV, mas o login, as fotos e a consulta dos carros apontavam para outro projeto do Supabase (o do staging); o Rafa trocou `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BMV_SUPABASE_*` e as do GitHub pelas do projeto do BMV. O `CRON_SECRET` do GitHub era diferente do da Vercel (tarefas com 401); valor novo nos dois.
+- [ ] Backup de novo, com restauração conferida.
 - [ ] Conta de teste: cadastro, e-mail de confirmação, apresentação aprovada no painel, depois excluída.
 - [ ] Rafa: sitemap no Search Console; aviso de cookies e Google Analytics em Tempo real.
 - [ ] Em 2 a 4 semanas sem falhas no DMARC: `p=quarantine`.
