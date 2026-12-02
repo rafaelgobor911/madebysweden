@@ -4,6 +4,8 @@
 # to list what would be published. Idempotent: posts already on the site are
 # skipped. Needs the same settings as "Banco: backup": secrets
 # MIGRATION_DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY (photos), variable SUPABASE_URL.
+# After publishing, it calls the site's publish-scheduled job (SITE_URL + CRON_SECRET),
+# which clears the public content cache, so the posts show up at once.
 name: "Conteúdo: importar releases"
 
 on:
@@ -56,3 +58,15 @@ jobs:
         run: npm run content:import-press -- "$FOLDER"
       - if: ${{ inputs.apply }}
         run: npm run content:import-press -- "$FOLDER" --apply
+      # The import writes to the database directly: a job run clears the site's content cache.
+      - if: ${{ inputs.apply && vars.SITE_URL != '' }}
+        name: Refresh the site's content cache
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          status=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 120 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "${SITE_URL%/}/api/cron/publish-scheduled") || status="000"
+          if [ "$status" != "200" ]; then
+            echo "::warning::O cache do site não foi limpo (resposta $status): os posts aparecem em até 15 minutos."
+          fi

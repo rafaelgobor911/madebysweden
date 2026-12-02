@@ -35,7 +35,7 @@ Releases que já saíram (por exemplo, salvos em PDF da sala de imprensa) entram
 
 1. Peça ao Claude para preparar o lote a partir dos PDFs (ou escreva os arquivos) e revise no GitHub.
 2. GitHub → **Actions** → **Conteúdo: importar releases** → **Run workflow**, primeiro sem marcar nada (lista o que seria publicado), depois com **Publicar** marcado.
-3. Os posts aparecem no site em alguns minutos. Rodar de novo não duplica: o que já existe é pulado. Para corrigir um texto depois, edite no painel.
+3. Os posts aparecem no site logo depois (o workflow limpa o cache do site no fim). Rodar de novo não duplica: o que já existe é pulado. Para corrigir um texto ou trocar o link da fonte depois, edite no painel.
 
 ## Moderar
 
