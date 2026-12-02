@@ -183,6 +183,27 @@ export function applyDump(url: string, file: string): Promise<void> {
   });
 }
 
+/**
+ * What kind of Supabase key this is, without revealing it: the new keys say it in
+ * their prefix, the legacy ones carry their role inside the (public) JWT payload.
+ */
+export function keyKind(key: string): string {
+  if (key.startsWith("sb_secret_")) return "secret key (sb_secret_)";
+  if (key.startsWith("sb_publishable_")) return "publishable key (public)";
+  const [, payload] = key.split(".");
+  if (key.split(".").length === 3 && payload) {
+    try {
+      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+        role?: unknown;
+      };
+      return `legacy key, role "${String(claims.role)}"`;
+    } catch {
+      // not a JWT after all
+    }
+  }
+  return `unrecognized format (${key.length} characters)`;
+}
+
 /** Copies every media file into dir: from Supabase Storage when configured, else .data/media. */
 export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
   await mkdir(dir, { recursive: true });
@@ -201,12 +222,20 @@ export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
   // would come back empty without an error: a backup without its photos.
   const { data: buckets, error: bucketsError } = await client.storage.listBuckets();
   if (bucketsError || !buckets?.length) {
-    // the reason is Storage's own message (never the key): wrong project, a public key, a bad paste
+    // the reason is Storage's own message and the key's kind (never the key itself)
     const reason = bucketsError
       ? `Storage said: ${bucketsError.message}`
       : "Storage listed no bucket";
+    const direct = await fetch(`${url.replace(/\/+$/, "")}/storage/v1/bucket`, {
+      headers: { apikey: key },
+    })
+      .then(
+        async (r) =>
+          `${r.status}, ${r.ok ? `${((await r.json()) as unknown[]).length} buckets` : "refused"}`,
+      )
+      .catch((e: unknown) => (e instanceof Error ? e.message : "failed"));
     throw new Error(
-      `SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key of the project in SUPABASE_URL (${reason}), so the photos would be left out of the backup.`,
+      `SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key of the project in SUPABASE_URL (${reason}; key kind: ${keyKind(key)}; direct request with the apikey header only: ${direct}), so the photos would be left out of the backup.`,
     );
   }
   if (!buckets.some((b) => b.name === BUCKET))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { libpqEnv, redact } from "../../scripts/db/backup";
+import { keyKind, libpqEnv, redact } from "../../scripts/db/backup";
 
 // pg_dump, pg_restore and psql get the connection through libpq variables, never
 // the URL: a password with "@" broke the first production backup and libpq printed
@@ -36,5 +36,17 @@ describe("redact", () => {
       'could not translate host name "Part2@host" … ***',
     );
     expect(redact("url postgres://u:s3cret%40Part2@h", env)).toBe("url postgres://u:***@h");
+  });
+});
+
+describe("keyKind", () => {
+  const jwt = (role: string) =>
+    `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
+  it("names the kind of key without showing it", () => {
+    expect(keyKind("sb_secret_abc123")).toBe("secret key (sb_secret_)");
+    expect(keyKind("sb_publishable_abc123")).toBe("publishable key (public)");
+    expect(keyKind(jwt("anon"))).toBe('legacy key, role "anon"');
+    expect(keyKind(jwt("service_role"))).toBe('legacy key, role "service_role"');
+    expect(keyKind("something-else")).toBe("unrecognized format (14 characters)");
   });
 });
