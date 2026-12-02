@@ -196,7 +196,18 @@ export async function collectMedia(dir: string, localDir = LOCAL_MEDIA_DIR) {
     if (exists) await cp(localDir, dir, { recursive: true });
     return { source: "local" as const, ...(await dirStats(dir)) };
   }
-  const storage = createClient(url, key, { auth: { persistSession: false } }).storage.from(BUCKET);
+  const client = createClient(url, key, { auth: { persistSession: false } });
+  // With an anon or publishable key, RLS hides every bucket and the listing below
+  // would come back empty without an error: a backup without its photos.
+  const { data: buckets, error: bucketsError } = await client.storage.listBuckets();
+  if (bucketsError || !buckets?.length) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY does not look like the service_role (secret) key: no Storage bucket is visible, so the photos would be left out of the backup.",
+    );
+  }
+  if (!buckets.some((b) => b.name === BUCKET))
+    return { source: "supabase" as const, ...(await dirStats(dir)) };
+  const storage = client.storage.from(BUCKET);
   const walk = async (prefix: string): Promise<string[]> => {
     const files: string[] = [];
     for (let offset = 0; ; offset += 1000) {

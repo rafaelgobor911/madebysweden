@@ -20,6 +20,8 @@ export interface MediaStorage {
   put(objectPath: string, data: Buffer, contentType: string): Promise<void>;
   /** Deletes files (member photos removed or an account deleted). */
   remove?(objectPaths: string[]): Promise<void>;
+  /** Fails when the storage can't be written (e.g. a key that is not the service key). */
+  check?(): Promise<void>;
 }
 
 export const LOCAL_MEDIA_DIR = path.join(process.cwd(), ".data", "media");
@@ -44,6 +46,12 @@ function supabaseStorage(url: string, secret: string): MediaStorage {
       });
       if (created.error && !/exist/i.test(created.error.message)) {
         bucketReady = null;
+        // anon or publishable key: Storage applies RLS and refuses to create the bucket
+        if (/row-level security/i.test(created.error.message)) {
+          throw new Error(
+            "SUPABASE_SERVICE_ROLE_KEY is not the service_role (secret) key: Storage refused to create the media bucket.",
+          );
+        }
         throw created.error;
       }
     })();
@@ -51,6 +59,7 @@ function supabaseStorage(url: string, secret: string): MediaStorage {
   };
   return {
     kind: "supabase",
+    check: ensureBucket,
     async put(objectPath, data, contentType) {
       await ensureBucket();
       const { error } = await storage

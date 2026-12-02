@@ -70,6 +70,10 @@ export async function importPress(
       "Image storage is not configured (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY).",
     );
   }
+  // Check the photo storage before any write (a wrong key fails on the first upload).
+  if (options.apply && items.some((i) => i.image) && options.storage?.check) {
+    await options.storage.check();
+  }
 
   const result: ImportResult = { created: [], skipped: [] };
   for (const { file, press, slug, image } of items) {
