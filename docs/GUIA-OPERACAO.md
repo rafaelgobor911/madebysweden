@@ -63,6 +63,16 @@ Restaurar troca o banco do MBS pelo da cópia: tudo o que aconteceu depois dela 
 
 A restauração é testada automaticamente a cada mudança no código (teste "backup and restore") e deve ser testada à mão no lançamento (LANCAMENTO.md, 2.8).
 
+## Trocar a senha do banco
+
+O banco é um só para o MBS e o BMV (o mesmo projeto do Supabase). Trocou a senha em Supabase → Database → Settings? Atualize **os três lugares no mesmo momento**, senão o site que ficou com a senha antiga para de abrir as páginas que leem o banco (aconteceu com o BMV em 02/12/2026):
+
+1. Vercel → projeto **buymyvolvo** → `DATABASE_URL` (Production) e **Redeploy**.
+2. Vercel → projeto **madebysweden** → `DATABASE_URL` (Production) e **Redeploy**.
+3. GitHub do MBS → Secrets → `MIGRATION_DATABASE_URL` (o endereço do **Session pooler**, porta 5432).
+
+Os dois `DATABASE_URL` usam o **Transaction pooler** (porta 6543). Depois, confira: `madebysweden.com.br/api/health` mostra `"database":true` e a home do BMV mostra os anúncios (ou "Nenhum anúncio publicado ainda"), sem "This page couldn't load".
+
 ## Modo manutenção
 
 Para parar o site público por alguns minutos (uma restauração, uma mudança grande):
