@@ -50,7 +50,9 @@ async function fetchCars(
     const res = await fetch(`${config.supabaseUrl}/rest/v1/listings?${query}`, {
       headers: {
         apikey: config.anonKey,
-        Authorization: `Bearer ${config.anonKey}`,
+        // only the legacy anon key is a JWT; the new publishable key (sb_publishable_…)
+        // goes in apikey alone, or the API refuses it as an invalid token
+        ...(config.anonKey.startsWith("eyJ") ? { Authorization: `Bearer ${config.anonKey}` } : {}),
         Prefer: "count=exact",
         Accept: "application/json",
       },
