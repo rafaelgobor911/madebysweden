@@ -11,7 +11,7 @@
 | 6    | Moderação, antispam e reputação                   | aprovada em 30/11/2026                                          |
 | 7    | Classificados de peças e integração com o BMV     | aprovada em 30/11/2026                                          |
 | 8    | SEO técnico, desempenho, acessibilidade e medição | aprovada em 30/11/2026                                          |
-| 9    | Pré-lançamento e lançamento                       | aprovada; lançamento em andamento (01/12/2026)                  |
+| 9    | Pré-lançamento e lançamento                       | aprovada; **no ar em madebysweden.com.br desde 01/12/2026**     |
 
 ## Fase 0 (branch `phase-0`)
 
@@ -311,3 +311,17 @@
 - [ ] Segredos do GitHub que faltam: `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE` (como conseguir cada um: LANCAMENTO.md, seção 1).
 - [x] Respostas do Rafa (01/12/2026): login com Google na produção, como no BMV (autoriza incluir os endereços do MBS nas Redirect URLs do Supabase compartilhado, D-80); texto da página Sobre aprovado; quase todos os itens da seção 1 do LANCAMENTO.md feitos; falta o Turnstile. Lançamento previsto para hoje.
 - [x] Fase 9 aprovada para o lançamento, com merge na `main` (sem deploy: o `vercel.json` ainda segura a `main`).
+
+## Lançamento (01 e 02/12/2026)
+
+- [x] "Pode lançar" do Rafa (01/12/2026).
+- [x] Workflow **Banco: migrations** na produção: 8 migrations e o bootstrap (+38 modelos, +7 categorias, +33 áreas do fórum, +2 páginas, +32 tópicos de boas-vindas). O segredo precisou do endereço do **Session pooler** (o direto `db.xxxx.supabase.co` só tem IPv6 e não abre no GitHub); a validação agora explica isso.
+- [x] `main` publicada pela Vercel (D-121). Dois builds caíram por um `BMV_SUPABASE_URL` malformado; a mensagem do erro agora diz o formato certo.
+- [x] Domínio: o Rafa chegou a trocar os nameservers para a Vercel, o que apagou os registros de e-mail (MX, SPF, DKIM, DMARC) e a verificação do Google; voltou para a Hostinger. Para o `A` do `@` poder ser trocado, foi preciso **desligar a CDN da Hostinger**, que também publicava dois `AAAA` (IPv6) para a hospedagem antiga. Estado final na Hostinger: `A @ 216.198.79.1`, `www` em `CNAME` para a Vercel, e-mail intacto. Lição registrada no `LANCAMENTO.md`, passo 3.
+- [x] Conferido no ar: cadeado (Let's Encrypt), `/api/health` com o banco, home, fórum, peças, Sobre, painel, sitemap (116 endereços), RSS, botão "Entrar com Google", `www` redirecionando com 308, `NEXT_PUBLIC_ALLOW_INDEXING` ligada (robots.txt libera o site e aponta o sitemap).
+- [x] Carros do BMV: a consulta dava 404 porque o `BMV_SUPABASE_URL` apontava para outro endereço; o Rafa corrigiu. O código agora guarda só a origem dos endereços do Supabase, o log mostra o host consultado e uma falha nunca fica gravada numa página pré-montada (D-122).
+- [x] GitHub: variáveis `SITE_URL`, `MONITOR_URL` e `BACKUP_ENABLED` criadas pelo Rafa (tarefas a cada 15 minutos, monitor de disponibilidade e backup diário ligados).
+- [ ] Primeiro backup à mão e teste da restauração.
+- [ ] Conta de teste: cadastro, e-mail de confirmação, apresentação aprovada no painel, depois excluída.
+- [ ] Rafa: sitemap no Search Console; aviso de cookies e Google Analytics em Tempo real.
+- [ ] Em 2 a 4 semanas sem falhas no DMARC: `p=quarantine`.

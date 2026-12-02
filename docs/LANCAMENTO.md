@@ -49,6 +49,8 @@ Não ponha em Production: `NEXT_PUBLIC_DEMO_MODE`, `ADMIN_TEST_LOGIN_EMAIL`, `ST
    - hoje há **dois registros `A` no `@`** (`91.108.100.123` e `191.101.228.13`): apague os dois e crie o `A` que a Vercel indicar;
    - hoje o **`www` é um `CNAME` para a CDN da Hostinger** (`www.madebysweden.com.br.cdn.hstgr.net`): troque pelo `CNAME` da Vercel; se o hPanel não deixar, desligue antes a CDN do site na Hostinger;
    - **não mexa** nos registros de e-mail (MX, SPF, DKIM, DMARC) nem no `google-site-verification`.
+   - **não troque os nameservers** para os da Vercel, mesmo que ela sugira: o DNS passaria a ser o da Vercel, vazio, e o e-mail e a verificação do Google parariam (aconteceu em 01/12/2026);
+   - se o hPanel der erro ao trocar o `A` do `@`, desligue antes a **CDN** do site na Hostinger (Sites → Painel → Desempenho → CDN) e apague também os `AAAA` do `@`, que levam quem usa IPv6 para a hospedagem antiga;
      A propagação leva de minutos a algumas horas.
 4. **Rafa:** com o domínio respondendo, `NEXT_PUBLIC_ALLOW_INDEXING=true` em Production e **Redeploy** (Deployments → ⋯ → Redeploy). Só agora o Google pode indexar.
 5. **Juntos, conferindo no ar:**
